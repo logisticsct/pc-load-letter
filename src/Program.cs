@@ -19,6 +19,7 @@ static class Program
         }
         ApplicationConfiguration.Initialize();
         Theme.Load();
+        Lang.Load();
         if (args is ["--printer", var level]) { PrinterWindow.Run(level); return; }
         DriveTest.CleanUp();
         // Anything unexpected goes into the log with enough detail to fix it, instead of a box in the middle of a test

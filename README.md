@@ -1,10 +1,13 @@
 # PC Load Letter
+Version 1.0.2c (also shown in Settings > Credits, in every run's log, and in the exe's Properties > Details)
 
-**A stress test and hardware monitor for Windows PCs, in one exe.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD.
+**A stress test and hardware monitor for Windows PCs, in one exe, and now for Macs.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD.
 It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**.
 
 ### [⬇ Download the latest version](https://github.com/logisticsct/pc-load-letter/releases/latest)
-Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.1a**, an early test version.
+Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.2c**, an early test version.
+
+**Mac** (new, and still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start. The rest of this page is about the Windows version.
 
 ![The dashboard during a test, in the HP Inkjet skin](docs/hp-inkjet.png)
 
@@ -30,7 +33,8 @@ The short version. Every button, card and setting is explained under [The dashbo
 | **Fans** | Every fan and pump speed the app can find |
 | **Export Specs** | A plain text file with the PC's specs, installed apps and last test results |
 | **Logs** | A log and a second-by-second CSV of every run |
-| **Seven skins** | HP Inkjet, Graphite, Original Purple, Christmas, Billiam Mode, Raccoon and Louie Mode |
+| **Nine languages** | English, Español, Français, Deutsch, Português, Русский, 中文, 日本語 and العربية, in the drop-down next to Refresh |
+| **Eight skins** | HP Inkjet, Graphite, Dark Mode, Original Purple, Christmas, Billiam Mode, Raccoon and Louie Mode |
 
 ## Screenshots
 **HP Inkjet**: the default skin. The 3D test is an inkjet printer.
@@ -45,6 +49,9 @@ The short version. Every button, card and setting is explained under [The dashbo
 **Billiam Mode**: hacker green, with falling code.
 ![Billiam Mode skin, with the Power drawer open](docs/billiam.png)
 
+**Dark Mode**: pure black with orange, and a black printer.
+![Dark Mode skin, with the 3D test running](docs/dark-mode.png)
+
 **Christmas**: snow, lights and a hat for the printer.
 ![Christmas skin, with the 3D test running](docs/christmas.png)
 
@@ -58,7 +65,7 @@ The short version. Every button, card and setting is explained under [The dashbo
 *The screenshots show the real app with sample sensor readings, on a machine without a graphics card. That is why the FPS is so low; a real graphics card is far faster.*
 
 ## First run
-1. Download the zip from [Releases](https://github.com/logisticsct/pc-load-letter/releases/latest), unzip it and open the exe. It is not code-signed, so Windows may warn you: More info > Run anyway.
+1. Open the exe. It is not code-signed, so Windows may warn you: More info > Run anyway.
 2. Accept the admin prompt. It is for reading sensors, and for the driver described below.
 3. Choose what to test and for how long, then press **START**.
 
@@ -103,6 +110,7 @@ The Performance card shows one big word for the PC, and OK or FAIL for the CPU, 
 - **START / STOP**: starts the test with the choices you made, and ends it. Stopping releases the memory and deletes the SSD test file.
 - **Memory, CPU, 3D GPU and SSD**: what to test and how hard; see **What it tests**. They cannot be changed during a test.
 - **Refresh**: reads all sensors and drives anew, for example after plugging in a drive. There is no second admin prompt and a running test carries on; temperatures, and with them the heat cutoff, can pause for a few seconds.
+- **Language** (next to Refresh): English is the default. See **Languages**.
 - **Opacity**: makes the dashboard see-through, down to 40%, so you can keep an eye on what is behind it.
 - **°C / °F**: switches the temperatures on the dashboard.
 - **Pin**: keeps the dashboard on top of other windows. Click it again to let other windows cover it.
@@ -145,6 +153,16 @@ Below the Settings tab are the **POWER** and **FANS** tabs, described further do
 **3D TEST** is the bottom tab (or the 3D button). It opens when a test starts and closes when it ends. Closing it during a test
 only hides the printer: the graphics card keeps working. Before a test it lets you pick the 3D level. On a small screen the drawers open over
 the dashboard, and only one at a time if they do not fit.
+
+## Languages
+The drop-down next to **Refresh** changes the language of the app at once, also while a test runs, and the app remembers it.
+English is the default. Also included: Español, Français, Deutsch, Português, Русский, 中文 (simplified Chinese), 日本語 and العربية.
+
+These stay in English in every language, so that support can read them wherever they come from: the saved log and CSV files, Export Specs,
+sensor and drive names as the hardware gives them, and technical messages from the sensors and from Windows.
+
+The translations were made by Claude.Ai. If a word is wrong or odd in your language, please write to support@logisticsct.com.
+They are all in one text file, `src/Languages.txt`; one line holds one text in all nine languages.
 
 ## Export Specs
 **Settings > Export Specs** saves a plain text file where you choose, and opens it. From top to bottom it holds:
@@ -199,9 +217,10 @@ purpose when they are cool. A stopped fan does not end a test or make it FAIL. T
 - Close the maker's own program (NZXT CAM, iCUE and so on) if readings come and go: two programs can get in each other's way.
 
 ## Skins
-**HP Inkjet** (default), **Graphite**, **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code), **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them) and **Louie Mode** (pyramids at dusk, hieroglyphs, Dobermans dressed as pharaohs, some showing their teeth, and one of them chasing a stampede of chicken drumsticks). The choice is remembered and also colours the 3D window, from
+**HP Inkjet** (default), **Graphite**, **Dark Mode** (pure black with orange, and a black printer), **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code), **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them) and **Louie Mode** (pyramids at dusk, hieroglyphs, Dobermans dressed as pharaohs, some showing their teeth, and one of them chasing a stampede of chicken drumsticks). The choice is remembered and also colours the 3D window, from
 the next test on. Christmas adds a hat and snow to the 3D scene, which makes it a little heavier: compare frame rates on the same skin.
 In **Louie Mode** the 3D printer makes way for Louie, a Doberman in a tuxedo and a gold collar, modelled after the real one. He sits between two obelisks with a pyramid behind him. Now and then he snarls.
+
 In **Raccoon** the 3D printer makes way for a raccoon eating pizza in a trash can and her two kits. That scene is more than twice as heavy as the printer,
 so expect a lower FPS at the same level.
 To add a skin, add an entry in `src/Skins.cs`.
@@ -309,18 +328,12 @@ agents are working, how many need you, and the last 24 hours' cost. It only read
 agentglass's access token only after the server proves it is agentglass. Without agentglass nothing is shown.
 
 ## Build
-The code is in `src`: C# and .NET 10, for 64-bit Windows only.
-
 The version number changes only when the owner decides to. It is in `InformationalVersion` and `AssemblyVersion` in `src/PCLoadMonitor.csproj`, and the top of this file.
 
 With the .NET 10 SDK: `dotnet publish src -c Release -o .`
 After changing `Printer.hlsl`, recompile each entry point into `src/Shaders` with Microsoft's fxc,
 for example `fxc /T ps_5_0 /E ScenePS /Fo Shaders/ScenePS.cso Printer.hlsl` (`vs_5_0` for `FullscreenVS`).
 `ScenePS` is the printer, `RaccoonPS` the raccoons and `LouiePS` Louie.
-
-## License
-PC Load Letter is free software under the [GNU General Public License v3.0](LICENSE). The projects it uses keep their own licenses: see [THIRD-PARTY.md](THIRD-PARTY.md).
-It comes without any warranty. A stress test pushes hardware hard, so save your work first and stay near the PC.
 
 ## Credits
 Built with:
@@ -342,7 +355,11 @@ Built with:
 - Office Space (1999), written and directed by Mike Judge, 20th Century Fox: where the app's name comes from
 
 PawnIO's official signed installer (https://pawnio.eu) is included unchanged.
+The Mac version is built with other projects; they are credited in the [Mac README](mac/README.md), with their license texts in [mac/pack/THIRD-PARTY.txt](mac/pack/THIRD-PARTY.txt).
+
 Not affiliated with or endorsed by HP or any project above. The printer model is hand-made and carries no HP logo.
+
+Languages: translations by Claude.Ai Opus 5.6. The language support uses no other project's code; the letters come from the fonts in Windows.
 
 Constructed by Claude.Ai Opus 5.6  
 Ben@LogisticsCT // [@LogisticsCT](https://x.com/LogisticsCT)

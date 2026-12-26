@@ -185,16 +185,16 @@ public sealed class MainForm : Form
 
     void RemoveCpuDriver()
     {
-        if (!CpuDriver.InstalledByUs && MessageBox.Show(_panel, "PawnIO was not installed by PC Load Letter. Another program, such as FanControl, may need it.\n\nRemove it anyway?",
-            "Remove the CPU temp driver", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (!CpuDriver.InstalledByUs && MessageBox.Show(_panel, Lang.T("PawnIO was not installed by PC Load Letter. Another program, such as FanControl, may need it. Remove it anyway?"),
+            Lang.T("Remove the CPU temp driver"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         ChangeDriver(false);
     }
 
     void ShowDriver()
     {
         var version = CpuDriver.Version;
-        _driver.Text = InstallingDriver ? "CPU temp driver: working..." : version is null ? "CPU temp driver: not installed"
-            : $"CPU temp driver: PawnIO {version}\n" + (!CpuDriver.InstalledByUs ? "Not installed by this app, so it is left alone" : _keep.Checked ? "Stays when the app closes" : "Removed when the app closes");
+        _driver.Text = InstallingDriver ? Lang.T("CPU temp driver: working...") : version is null ? Lang.T("CPU temp driver: not installed")
+            : Lang.T($"CPU temp driver: PawnIO {version}") + "\n" + Lang.T(!CpuDriver.InstalledByUs ? "Not installed by this app, so it is left alone" : _keep.Checked ? "Stays when the app closes" : "Removed when the app closes");
         _install.Enabled = version is null && !InstallingDriver && !Running;
         _remove.Enabled = version != null && !InstallingDriver && !Running;
     }
@@ -556,7 +556,8 @@ public sealed class MainForm : Form
         _gpuPanel.Changed += () => { MakeRoom(_gpuPanel); _dash.Refreshed(); };
         _gpu.SelectedIndexChanged += (_, _) => _gpuMenu.Invalidate();
         ApplySkin();
-        ShowDriver();
+        ApplyLanguage();
+        Lang.Changed += ApplyLanguage;
         _skin.SelectedIndexChanged += (_, _) =>
         {
             try { Theme.Use(Skin.All[_skin.SelectedIndex]); }
@@ -580,6 +581,37 @@ public sealed class MainForm : Form
         };
     }
 
+    readonly Dictionary<Control, (string English, string Shown)> _words = [];
+
+    /// <summary>Puts the chosen language on this window's and the settings drawer's controls; what is drawn follows by itself.</summary>
+    void ApplyLanguage()
+    {
+        void Say(Control c)
+        {
+            if (c is Label or Button or CheckBox && c != _driver && c.Text != "")
+            {
+                var english = _words.TryGetValue(c, out var w) && w.Shown == c.Text ? w.English : c.Text;
+                _words[c] = (english, Lang.T(english));
+                c.Text = Lang.T(english);
+                c.RightToLeft = Lang.Arabic(c.Text) ? RightToLeft.Yes : RightToLeft.No;
+            }
+            if (c is ComboBox list && list != _skin)
+            {
+                if (!list.FormattingEnabled) { list.FormattingEnabled = true; list.Format += (_, e) => e.Value = Lang.T(e.ListItem as string ?? ""); }
+                list.FormatString = Lang.Code; // a change makes it ask for its texts again
+            }
+            foreach (Control inner in c.Controls) Say(inner);
+        }
+        Text = Lang.T("PC Load Letter: history");
+        Say(this);
+        Say(_panel);
+        ShowDriver();
+        _gpuTest?.Speak();
+        foreach (var p in new[] { _panel, _powerPanel, _fansPanel, _gpuPanel }) p.Invalidate(true);
+        _dash.Refreshed();
+        Invalidate(true);
+    }
+
     static LinkLabel Link(string text, Action click)
     {
         var l = new LinkLabel { Text = text, AutoSize = true, LinkColor = Theme.Muted, ActiveLinkColor = Theme.Ink };
@@ -592,7 +624,7 @@ public sealed class MainForm : Form
         var now = DateTime.Now;
         var line = $"{now:HH:mm:ss}  {msg}{Environment.NewLine}";
         if (_log.TextLength > 60000) _log.Text = _log.Text[^30000..];
-        if (!_log.IsDisposed) _log.AppendText(line);
+        if (!_log.IsDisposed) _log.AppendText($"{now:HH:mm:ss}  {Lang.T(msg)}{Environment.NewLine}");
         _dash?.AddLog(now, msg);
         try { _text?.Write(line); } catch (IOException) { _text = null; }
     }, null);
@@ -647,7 +679,7 @@ public sealed class MainForm : Form
         if (_hot >= 3) Stop($"Stopped: reached {_limit.Value}°C");
         else if (_ssdHot >= 3) Stop($"Stopped: reached {SsdLimit}°C on the SSD");
         else if (DateTime.Now >= _ends) Stop("");
-        else _status.Text = $"Running, {Errors} errors, {Span(_ends - DateTime.Now)} left";
+        else _status.Text = Lang.T($"Running, {Errors} errors, {Span(_ends - DateTime.Now)} left");
     }
 
     void Stop(string why)
@@ -655,7 +687,7 @@ public sealed class MainForm : Form
         if (_run is null || _run.IsCancellationRequested) return;
         _why = why;
         Log(why == "" ? "Time is up" : why);
-        _status.Text = "Stopping...";
+        _status.Text = Lang.T("Stopping...");
         _go.Enabled = false;
         _run.Cancel();
     }
@@ -687,7 +719,7 @@ public sealed class MainForm : Form
         _powers.Clear(); // lowest and highest of this run
         SetThreadExecutionState(0x80000003); // keep the PC and screen awake during the test
         _ends = _started.AddMinutes((double)_minutes.Value);
-        _go.Text = "Stop";
+        _go.Text = Lang.T("Stop");
         SetInputs(false);
         string? csvPath = null;
         try
@@ -703,7 +735,7 @@ public sealed class MainForm : Form
             catch (Exception e) { csvPath = null; Log("No log file: " + e.Message); }
 
             Log($"PC Load Letter {Application.ProductVersion} on {Environment.MachineName}");
-            Log($"Levels: CPU {_cpuLevel.Text}, memory {_memory.Text}, 3D GPU {_gpu.Text}, SSD {_ssd.Text}, for {Span(TimeSpan.FromMinutes((double)_minutes.Value))}");
+            Log($"Levels: CPU {_cpuLevel.SelectedItem}, memory {_memory.SelectedItem}, 3D GPU {_gpu.SelectedItem}, SSD {_ssd.SelectedItem}, for {Span(TimeSpan.FromMinutes((double)_minutes.Value))}");
             Log($"STARTED for {Span(TimeSpan.FromMinutes((double)_minutes.Value))}. Stops at {_limit.Value}°C{(HaltOnError ? " or on the first error" : "; errors are counted, not stopped on")}.");
             var cpu = _cpuLevel.SelectedIndex > 0 ? CpuLevel.All[_cpuLevel.SelectedIndex - 1] : null;
             int ram = MemoryOn ? (int)_ram.Value : 0;
@@ -756,7 +788,7 @@ public sealed class MainForm : Form
             SetThreadExecutionState(0x80000000);
             run.Dispose();
             _run = null;
-            _go.Text = "Start";
+            _go.Text = Lang.T("Start");
             _go.Enabled = true;
             SetInputs(true);
             _gpuMenu.Invalidate();
@@ -801,7 +833,7 @@ public sealed class MainForm : Form
         foreach (var st in Stats.Where(x => x.Count > 0)) Log($"  {st.Name}: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");
         foreach (var (of, st) in Fans.Where(f => f.Stat.Count > 0)) Log($"  {(of == "Motherboard" || st.Name.StartsWith("GPU") ? "" : of + " ")}{st.Name} speed: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");
         if (csvPath != null) Log("Saved " + Path.GetFileName(csvPath) + " and .log");
-        _status.Text = Verdict;
+        _status.Text = Lang.T(Verdict);
         _ui.Post(_ => { _text?.Dispose(); _text = null; }, null); // after the lines above are written
     }
 

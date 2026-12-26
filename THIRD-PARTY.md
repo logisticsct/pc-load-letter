@@ -1,5 +1,5 @@
 # Third-party work in PC Load Letter
-None of these are changed. Each keeps its own license.
+This is the list for Windows; the Mac version has its own in mac/pack/THIRD-PARTY.txt. None of these are changed. Each keeps its own license.
 
 ## MPL-2.0
 Used as published on NuGet. Source code at the links; license text: https://www.mozilla.org/MPL/2.0/

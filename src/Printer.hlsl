@@ -3,7 +3,7 @@ cbuffer Frame : register(b0)
 {
     float Time; uint PassNo; uint FrameNo; float TexSize;
     float Weight; float Res; float Seed; float Pad;
-    float3 Glow; float Style;   // from the chosen skin; Style: 1 Christmas, 2 hacker
+    float3 Glow; float Style;   // from the chosen skin; Style: 1 Christmas, 2 hacker, 3 black with ink in the colour of Glow
 };
 Texture2D CaseTex : register(t0);   // R = tone, GB = surface slope, A = roughness
 Texture2D FloorTex : register(t1);
@@ -748,10 +748,10 @@ float Box(float3 d, float3 n, float3 u, float2 size)
 }
 float3 Studio(float3 d) // dark room: one white key light, white and mint strips
 {
-    float3 c = lerp(float3(0.006, 0.006, 0.007), float3(0.024, 0.026, 0.028), exp(-6 * abs(d.y - 0.02)));
+    float3 c = lerp(float3(0.006, 0.006, 0.007), float3(0.024, 0.026, 0.028), exp(-6 * abs(d.y - 0.02))) * (Style == 3 ? 0.15 : 1);
     c += Box(d, normalize(float3(-0.75, 0.55, -0.75)), normalize(float3(0.7, 0, -0.7)), float2(0.75, 0.6)) * float3(4.6, 4.8, 5.4);
     c += Box(d, normalize(float3(0.95, 0.30, -0.15)), float3(0, 1, 0), float2(1.2, 0.20)) * float3(5.6, 6.0, 6.8);
-    c += Box(d, normalize(float3(-0.95, 0.15, 0.35)), float3(0, 1, 0), float2(1.2, 0.10)) * (Louie ? float3(4.6, 3.6, 2.4) : float3(0.8, 6.0, 3.6));
+    c += Box(d, normalize(float3(-0.95, 0.15, 0.35)), float3(0, 1, 0), float2(1.2, 0.10)) * (Louie ? float3(4.6, 3.6, 2.4) : Style == 3 ? float3(6.0, 1.3, 0.1) : float3(0.8, 6.0, 3.6));
     c += Box(d, float3(0, 1, 0), float3(1, 0, 0), float2(1.2, 0.25)) * float3(2.0, 2.1, 2.3);
     return c;
 }
@@ -901,18 +901,21 @@ float4 Trace(float4 pos)
             {
                 tint = float3(0.36, 0.37, 0.385); rough = 0.30;
                 if (Style == 2) { tint = float3(0.012, 0.016, 0.013); rough = 0.16; }
+                if (Style == 3) { tint = 0.009; rough = 0.16; }
                 if (m.y > 0.9 && q.y > 0.60) ControlPanel(q.xz, tint, rough, glow);
+                if (Style == 3) { glow = Glow * max(glow.r, max(glow.g, glow.b)); tint *= 0.4; }
             }
             else if (id < 2.5) { tint = 0.03; rough = 0.5; }
-            else if (id < 3.5) { tint = float3(0.13, 0.135, 0.145); rough = 0.30; }
+            else if (id < 3.5) { tint = Style == 3 ? 0.022 : float3(0.13, 0.135, 0.145); rough = 0.30; }
             else if (id < 6.5)
             {
                 tint = id > 5.5 ? 0.52 : PrintedPage(float2(q.x, q.z - (id < 4.5 ? PageEnd : PageOut)));
                 rough = 0.7; coat = 0.02; grain = 0.02;
-                if (Style == 2) // black paper, glowing ink
+                if (Style >= 2) // black paper, glowing ink
                 {
-                    glow = id > 5.5 ? 0 : float3(0.05, 1.5, 0.28) * saturate(1 - min(tint.r, min(tint.g, tint.b)) / 0.62);
-                    tint = 0.02;
+                    glow = id > 5.5 ? 0 : (Style == 2 ? float3(0.05, 1.5, 0.28) : Glow * float3(1.25, 0.8, 1)) * saturate(1 - min(tint.r, min(tint.g, tint.b)) / 0.62);
+                    tint = Style == 3 ? 0.008 : 0.02;
+                    if (Style == 3) coat = 0.01;
                 }
             }
             else if (id > 7.5) { tint = id > 8.5 ? float3(0.50, 0.012, 0.018) : 0.62; rough = 0.8; coat = 0.01; grain = 0.12; }
@@ -937,6 +940,7 @@ float4 Trace(float4 pos)
             float2 g = abs(frac(p.xz * 1.6 + float2(0, Time * 0.12)) - 0.5);
             float gd = 0.5 - max(g.x, g.y);
             if (!Raccoons && !Louie) light += carry * Glow * (exp(-gd * 90) * 0.9 + exp(-gd * 14) * 0.035) * exp(-0.16 * dot(p.xz, p.xz));
+            if (Style == 3) tint *= 0.4;
             rough = 0.06 + 0.22 * s.w;
             metal = 0;
             if (Louie) Sand(ToPrinter(p), s, tint, rough, coat, n);

@@ -37,8 +37,8 @@ public sealed class FansMenu : Control
         using var name = new Font(Theme.Mono, 12, FontStyle.Bold, GraphicsUnit.Pixel);
         using var value = new Font(Theme.Mono, 17, FontStyle.Bold, GraphicsUnit.Pixel);
         using var fit = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-        void Say(string s, Font f, Color c, float x, float y) { using var b = new SolidBrush(c); g.DrawString(s, f, b, x, y, StringFormat.GenericTypographic); }
-        void Right(string s, Font f, Color c, float x, float y) => Say(s, f, c, x - g.MeasureString(s, f, 1000, StringFormat.GenericTypographic).Width, y);
+        void Say(string s, Font f, Color c, float x, float y, float room = 0) { using var b = new SolidBrush(c); Lang.Put(g, s, f, b, x, y, StringFormat.GenericTypographic, room); }
+        void Right(string s, Font f, Color c, float x, float y) => Say(s, f, c, x - Lang.Size(g, s, f, 1000, StringFormat.GenericTypographic).Width, y);
 
         var fans = _main.Fans;
         Say("Fans", title, Theme.Ink, 14, 10);
@@ -46,7 +46,7 @@ public sealed class FansMenu : Control
         if (fans.Count == 0)
         {
             using var b = new SolidBrush(Theme.Muted);
-            g.DrawString("No fan speeds found yet. " + (_main.SensorStatus == "OK" ? "This motherboard may not be supported; see the README." : _main.SensorStatus), text, b, new RectangleF(12, 50, W - 24, 80));
+            Lang.Put(g, "No fan speeds found yet. " + (_main.SensorStatus == "OK" ? "This motherboard may not be supported; see the README." : _main.SensorStatus), text, b, new RectangleF(12, 50, W - 24, 80));
         }
         _top = Math.Clamp(_top, 0, Math.Max(0, fans.Count - Fits));
         float y = ListTop;
@@ -62,8 +62,8 @@ public sealed class FansMenu : Control
             Blades(g, r.X + 21, r.Y + r.Height / 2, tone);
             using var ink = new SolidBrush(Theme.Ink);
             using var muted = new SolidBrush(Theme.Muted);
-            g.DrawString(s.Name, name, ink, new RectangleF(r.X + 38, r.Y + 6, 134, 16), fit);
-            g.DrawString(fan.Group, small, muted, new RectangleF(r.X + 38, r.Y + 25, 118, 14), fit);
+            Lang.Put(g, s.Name, name, ink, new RectangleF(r.X + 38, r.Y + 6, 134, 16), fit);
+            Lang.Put(g, fan.Group, small, muted, new RectangleF(r.X + 38, r.Y + 25, 118, 14), fit);
             Right(s.Now is not { } v ? "--" : v > 0 ? $"{v:0} RPM" : "STOPPED", value, tone, r.Right - 12, r.Y + 4);
             if (s.Count > 0) Right($"low {s.Min:0}  high {s.Max:0}", small, Theme.Muted, r.Right - 12, r.Y + 27);
             y += Row;

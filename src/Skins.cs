@@ -35,6 +35,8 @@ public sealed record Skin(string Name, bool Dark)
     public bool Festive { get; init; }
     /// <summary>The 3D printer turns black and prints in glowing green.</summary>
     public bool Hacker { get; init; }
+    /// <summary>The printer turns black, with ink that glows in the colour of Glow.</summary>
+    public bool Black { get; init; }
     /// <summary>Raccoons take the printer's place, in 3D and in the pictures.</summary>
     public bool Raccoon { get; init; }
     /// <summary>Louie the Doberman takes the printer's place, in 3D and in the pictures.</summary>
@@ -65,6 +67,21 @@ public sealed record Skin(string Name, bool Dark)
         Ink = Hex(0xfafafa), Muted = Hex(0xa1a1a1), Faint = Hex(0x808080), Accent = Hex(0x86efac), Button = Hex(0x86efac),
         Good = Hex(0x86efac), Amber = Hex(0xfbbf24), Hot = Hex(0xff6568), Info = Hex(0x60a5fa), Tag = Hex(0x2b3748), Meter = Hex(0xe5e5e5),
         LineA = Hex(0x4f8fe0), LineB = Hex(0x3fa86a), Glow = Color.FromArgb(51, 217, 107),
+    };
+
+    static readonly Skin Ember = new("Dark Mode", true) // black with orange; warnings are yellow here, so that they stand apart from it
+    {
+        Page = Hex(0x000000), Surface = Hex(0x000000), CardTop = Hex(0x000000), Raised = Hex(0x141414), Track = Hex(0x2a2a2a), Grid = Hex(0x202020), Edge = Hex(0x343434),
+        Ink = Hex(0xf7f7f7), Muted = Hex(0xadadb2), Faint = Hex(0x87878d), Accent = Hex(0xff8a1f), Button = Hex(0xff7a00),
+        Good = Hex(0x4ade80), Amber = Hex(0xffe04a), Hot = Hex(0xff4d5e), Info = Hex(0xffa552), Tag = Hex(0x3a2008), Meter = Hex(0xff7a00),
+        LineA = Hex(0xff8a1f), LineB = Hex(0xd4d4d8), Glow = Color.FromArgb(255, 52, 0), Corner = 10, Black = true, // the brightness of the 3D scene turns this red into orange
+        Backdrop = (_, _, _) => { }, // nothing but black
+        Trim = (g, r) =>
+        {
+            var line = new RectangleF(r.X, r.Y, r.Width * 0.45f, 2); // an ember along the top edge that fades out
+            using var b = new LinearGradientBrush(new RectangleF(line.X - 1, line.Y, line.Width + 2, 2), Hex(0xff7a00), Color.FromArgb(0, 0xff, 0x7a, 0x00), 0f);
+            g.FillRectangle(b, line);
+        },
     };
 
     static readonly Skin Purple = new("Original Purple", true) // the app's first dashboard, after agentglass (MIT)
@@ -135,7 +152,7 @@ public sealed record Skin(string Name, bool Dark)
         Greeting = "Pharaoh Louie is watching. Press START", Backdrop = Dobermans.Yard, Trim = Dobermans.Satin, Chase = Dobermans.Chase,
     };
 
-    public static readonly Skin[] All = [Inkjet, Graphite, Purple, Christmas, Billiam, Coons, Doberman];
+    public static readonly Skin[] All = [Inkjet, Graphite, Ember, Purple, Christmas, Billiam, Coons, Doberman];
 
     // ---- decorations ----
 

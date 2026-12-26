@@ -13,8 +13,8 @@
     <AssemblyTitle>PC Load Letter</AssemblyTitle>
     <RootNamespace>PCLoadMonitor</RootNamespace>
     <!-- Change both together, and only when the owner says so: the first is what people see, the second must be plain numbers -->
-    <InformationalVersion>1.0.1a</InformationalVersion>
-    <AssemblyVersion>1.0.1.1</AssemblyVersion>
+    <InformationalVersion>1.0.2c</InformationalVersion>
+    <AssemblyVersion>1.0.2.3</AssemblyVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
@@ -31,7 +31,8 @@
     <!-- Compiled from Printer.hlsl; see README -->
     <EmbeddedResource Include="ThirdParty/PawnIO_setup.exe" LogicalName="PawnIO_setup.exe" />
     <EmbeddedResource Include="Printer.ico" LogicalName="Printer.ico" />
-    <EmbeddedResource Include="Printer.png" LogicalName="Printer.png" />
+    <EmbeddedResource Include="Printer.png;PrinterBlack.png" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Languages.txt" LogicalName="Languages.txt" />
     <EmbeddedResource Include="Shaders/*.cso" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -148,7 +148,7 @@ public sealed class SidePanel : Form
             using var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             g.TranslateTransform(x, Height / 2f);
             g.RotateTransform(90);
-            g.DrawString(string.Join(' ', _panel._label.ToCharArray()), font, ink, 0, 0, mid);
+            Lang.Put(g, Lang.Apart(_panel._label), font, ink, 0, 0, mid);
         }
     }
 }
@@ -202,10 +202,10 @@ public sealed class GpuMenu : Control
         using var muted = new SolidBrush(Theme.Muted);
         using var accent = new SolidBrush(Theme.Accent);
         using var mid = new StringFormat { Alignment = StringAlignment.Center };
-        g.DrawString("3D GPU test", title, ink, new RectangleF(0, 142, 420, 28), mid);
+        Lang.Put(g, "3D GPU test", title, ink, new RectangleF(0, 142, 420, 28), mid);
         string say = Idle ? _main.GpuChoice > 0 ? Theme.Now.Louie ? "Pick a level, then press START. Louie guards the pyramid here." : Theme.Now.Raccoon ? "Pick a level, then press START. The raccoons eat here." : "Pick a level, then press START. The printer runs here." : "The 3D test is off. Pick a level to turn it on."
             : _main.GpuChoice > 0 ? _main.GpuStopped ? "The 3D test is not running. See the live log." : "Starting the 3D test..." : "The 3D test is off for this run.";
-        g.DrawString(say, text, muted, new RectangleF(0, 178, 420, 34), mid);
+        Lang.Put(g, say, text, muted, new RectangleF(0, 178, 420, 34), mid);
         for (int i = 0; i < 4; i++)
         {
             var r = Row(i);
@@ -214,8 +214,8 @@ public sealed class GpuMenu : Control
             using (var fill = new SolidBrush(on ? Theme.Track : _over == i ? Theme.Raised : Theme.Surface))
             using (var edge = new Pen(on ? Theme.Accent : Theme.Edge)) { g.FillPath(fill, p); g.DrawPath(edge, p); }
             var l = i > 0 ? GpuLevel.All[i - 1] : null;
-            g.DrawString(l?.Name ?? "Off", name, on ? accent : ink, r.X + 12, r.Y + 5);
-            g.DrawString(l is null ? "No load on the graphics card" : $"{l.Resolution}×{l.Resolution}, {l.Passes} rays/pixel, up to {l.TextureSize / 1024}K textures, {l.MemoryShare:0%} of memory",
+            Lang.Put(g, l?.Name ?? "Off", name, on ? accent : ink, r.X + 12, r.Y + 5);
+            Lang.Put(g, l is null ? "No load on the graphics card" : $"{l.Resolution}×{l.Resolution}, {l.Passes} rays/pixel, up to {l.TextureSize / 1024}K textures, {l.MemoryShare:0%} of memory",
                 text, muted, r.X + 12, r.Y + 24);
         }
     }

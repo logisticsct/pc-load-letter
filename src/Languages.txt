@@ -1,0 +1,422 @@
+# One line for each text: English|Spanish|French|German|Portuguese|Russian|Chinese|Japanese|Arabic
+# {0}, {1}... stand for numbers and names. The first line that fits a text is used. Shared by the Windows and Mac versions.
+agent|agente|agent|Agent|agente|агент|代理|エージェント|عامل
+agents|agentes|agents|Agenten|agentes|агентов|代理|エージェント|عوامل
+CPU workers|hilos CPU|threads CPU|CPU-Threads|threads CPU|потоков CPU|CPU 线程|CPUスレッド|خيوط CPU
+memory|memoria|mémoire|Speicher|memória|память|内存|メモリ|ذاكرة
+Memory|Memoria|Mémoire|Speicher|Memória|Память|内存|メモリ|الذاكرة
+Refresh|Actualizar|Actualiser|Neu laden|Atualizar|Обновить|刷新|更新|تحديث
+Refreshing|Actualizando|Actualisation|Lädt neu|Atualizando|Обновление|刷新中|更新中|جارٍ التحديث
+Ready. Nothing is running|Listo. No hay nada en marcha|Prêt. Rien n'est lancé|Bereit. Es läuft nichts|Pronto. Nada em execução|Готово. Ничего не запущено|就绪，未在运行|準備完了。停止中です|جاهز. لا شيء قيد التشغيل
+Wake up, Billiam... press START|Despierta, Billiam... pulsa INICIAR|Réveille-toi, Billiam... appuie sur LANCER|Wach auf, Billiam... drück START|Acorde, Billiam... aperte INICIAR|Проснись, Billiam... жми СТАРТ|醒醒，Billiam……按下 开始|起きて、Billiam… 開始を押して|استيقظ يا Billiam... اضغط ابدأ
+Trash night. Press START|Noche de basura. Pulsa INICIAR|Soirée poubelles. Appuyez sur LANCER|Müllnacht. START drücken|Noite do lixo. Aperte INICIAR|Ночь у мусорки. Жмите СТАРТ|翻垃圾之夜，按 开始|ゴミの夜。開始を押して|ليلة القمامة. اضغط ابدأ
+Pharaoh Louie is watching. Press START|El faraón Louie vigila. Pulsa INICIAR|Le pharaon Louie veille. Appuyez sur LANCER|Pharao Louie wacht. START drücken|O faraó Louie está de olho. Aperte INICIAR|Фараон Louie следит. Жмите СТАРТ|法老 Louie 在看着你，按 开始|ファラオLouieが見ている。開始を押して|الفرعون Louie يراقب. اضغط ابدأ
+Stopping|Deteniendo|Arrêt en cours|Wird gestoppt|Parando|Остановка|正在停止|停止中|جارٍ الإيقاف
+Stress test running, no errors|Prueba en marcha, sin errores|Test en cours, aucune erreur|Stresstest läuft, keine Fehler|Teste em execução, sem erros|Тест идёт, ошибок нет|压力测试进行中，无错误|テスト実行中、エラーなし|الاختبار يعمل، بلا أخطاء
+{0} error found, see the log|{0} error, mira el registro|{0} erreur, voir le journal|{0} Fehler, siehe Protokoll|{0} erro, veja o registro|Ошибок: {0}, см. журнал|发现 {0} 个错误，请看日志|エラー{0}件、ログを確認|خطأ {0}، راجع السجل
+{0} errors found, see the log|{0} errores, mira el registro|{0} erreurs, voir le journal|{0} Fehler, siehe Protokoll|{0} erros, veja o registro|Ошибок: {0}, см. журнал|发现 {0} 个错误，请看日志|エラー{0}件、ログを確認|الأخطاء: {0}، راجع السجل
+agentglass: {0} working, {1} need you, ${2}/24h|agentglass: {0} activos, {1} te necesitan, ${2}/24h|agentglass : {0} actifs, {1} vous attendent, ${2}/24h|agentglass: {0} aktiv, {1} brauchen dich, ${2}/24h|agentglass: {0} ativos, {1} precisam de você, ${2}/24h|agentglass: {0} работают, {1} ждут вас, ${2}/24ч|agentglass：{0} 个工作中，{1} 个需要你，${2}/24h|agentglass: {0}件作業中、{1}件要対応、${2}/24h|agentglass: ‏{0} يعمل، {1} يحتاجك، ${2}/24h
+Off|No|Non|Aus|Não|Выкл|关|オフ|إيقاف
+On|Sí|Oui|Ein|Sim|Вкл|开|オン|تشغيل
+Moderate|Media|Moyen|Mittel|Médio|Средне|中等|標準|متوسط
+High|Alta|Élevé|Hoch|Alto|Высоко|高|高|عالٍ
+Max|Máx|Max|Max|Máx|Макс|最高|最大|أقصى
+Opacity|Opacidad|Opacité|Deckkraft|Opacidade|Прозрачность|不透明度|不透明度|الشفافية
+Pin|Fijar|Épingler|Anheften|Fixar|Закрепить|置顶|固定|تثبيت
+Fans|Ventiladores|Ventilateurs|Lüfter|Ventoinhas|Кулеры|风扇|ファン|المراوح
+FANS|VENTILADOR|VENTILOS|LÜFTER|VENTOINHAS|КУЛЕРЫ|风扇|ファン|المراوح
+Power|Energía|Énergie|Strom|Energia|Питание|电源|電力|الطاقة
+Power |Consumo|Conso.|Watt|Consumo|Мощн.|功耗|電力|طاقة
+POWER|ENERGÍA|ÉNERGIE|STROM|ENERGIA|ПИТАНИЕ|电源|電力|الطاقة
+Settings|Ajustes|Réglages|Optionen|Ajustes|Настройки|设置|設定|الإعدادات
+SETTINGS|AJUSTES|RÉGLAGES|OPTIONEN|AJUSTES|НАСТРОЙКИ|设置|設定|الإعدادات
+3D TEST|PRUEBA 3D|TEST 3D|3D-TEST|TESTE 3D|ТЕСТ 3D|3D 测试|3Dテスト|اختبار 3D
+Logs|Registros|Journaux|Protokolle|Registros|Журналы|日志|ログ|السجلات
+START|INICIAR|LANCER|START|INICIAR|СТАРТ|开始|開始|ابدأ
+STOP|PARAR|ARRÊTER|STOPP|PARAR|СТОП|停止|停止|إيقاف
+STOPPING|PARANDO|ARRÊT...|STOPPT...|PARANDO|СТОП...|停止中|停止中|يتوقف
+Run the stress test|Iniciar la prueba de estrés|Lancer le test de stress|Stresstest starten|Iniciar o teste de estresse|Запустить стресс-тест|运行压力测试|ストレステストを実行|تشغيل اختبار الإجهاد
+End the test and release everything|Terminar la prueba y liberar todo|Terminer le test et tout libérer|Test beenden und alles freigeben|Encerrar o teste e liberar tudo|Завершить тест и всё освободить|结束测试并释放资源|テストを終了して解放|إنهاء الاختبار وتحرير كل شيء
+Finishing up|Terminando|Finalisation|Wird abgeschlossen|Finalizando|Завершение|正在收尾|終了処理中|جارٍ الإنهاء
+TIME RUN|TIEMPO|DURÉE|LAUFZEIT|TEMPO|ВРЕМЯ|运行时间|経過時間|وقت التشغيل
+{0} left|quedan {0}|reste {0}|noch {0}|restam {0}|осталось {0}|剩余 {0}|残り {0}|متبقٍ {0}
+Run for|Durar|Durée|Dauer|Durar|Длит.|时长|時間|المدة
+of heat limit|del límite|de la limite|vom Limit|do limite|от предела|温度上限|温度上限比|من حد الحرارة
+WORKING|ACTIVOS|ACTIFS|AKTIV|ATIVOS|РАБОТАЮТ|工作中|稼働中|تعمل
+CHECKS / SEC|PRUEBAS / S|TESTS / S|CHECKS / S|TESTES / S|ПРОВЕРОК/С|检查 / 秒|検査 / 秒|فحص / ثانية
+RAM TRAFFIC|TRÁFICO RAM|TRAFIC RAM|RAM-VERKEHR|TRÁFEGO RAM|ТРАФИК RAM|内存流量|RAM転送量|حركة RAM
+Wrong results|Hay errores|Résultats faux|Falsche Werte|Há erros|Есть ошибки|结果错误|結果に誤り|نتائج خاطئة
+All verified|Todo correcto|Tout vérifié|Alle geprüft|Tudo certo|Всё верно|全部正确|すべて正常|كلها صحيحة
+{0} full pass|{0} pasada|{0} passe|{0} Durchlauf|{0} passagem|Проходов: {0}|完整 {0} 轮|{0}周完了|دورات: {0}
+{0} full passes|{0} pasadas|{0} passes|{0} Durchläufe|{0} passagens|Проходов: {0}|完整 {0} 轮|{0}周完了|دورات: {0}
+Idle|Inactivo|Inactif|Leerlauf|Inativo|Простой|空闲|待機|خامل
+idle|inactivo|inactif|Leerlauf|inativo|простой|空闲|待機|خامل
+ERRORS|ERRORES|ERREURS|FEHLER|ERROS|ОШИБКИ|错误|エラー|الأخطاء
+HOTTEST|MÁXIMA|MAXIMUM|HEISSESTE|MÁXIMA|МАКСИМУМ|最高温|最高温度|الأعلى حرارة
+On error: stop|Si falla: parar|Si erreur : stop|Bei Fehler: Stopp|Se falhar: parar|При ошибке: стоп|出错时：停止|エラー時:停止|عند الخطأ: توقف
+On error: go on|Si falla: seguir|Si erreur : suite|Bei Fehler: weiter|Se falhar: seguir|При ошибке: дальше|出错时：继续|エラー時:続行|عند الخطأ: تابع
+Stops at {0}|Para a {0}|Max. {0}|Max. {0}|Máx. {0}|Стоп: {0}|{0} 时停止|{0}で停止|يتوقف عند {0}
+WORKERS|HILOS|THREADS|THREADS|THREADS|ПОТОКИ|线程|スレッド|الخيوط
+Every CPU worker|Todos los hilos de CPU|Tous les threads CPU|Alle CPU-Threads|Todos os threads da CPU|Все потоки CPU|所有 CPU 线程|すべてのCPUスレッド|كل خيوط المعالج
+{0} live of {1}|{0} de {1} activos|{0} actifs sur {1}|{0} von {1} aktiv|{0} de {1} ativos|{0} из {1}|{0} / {1} 运行|{0} / {1} 稼働|{0} من {1} تعمل
+{0} wrong result|{0} error|{0} résultat faux|{0} falscher Wert|{0} erro|Ошибок: {0}|{0} 个错误结果|誤り{0}件|أخطاء: {0}
+{0} wrong results|{0} errores|{0} résultats faux|{0} falsche Werte|{0} erros|Ошибок: {0}|{0} 个错误结果|誤り{0}件|أخطاء: {0}
+checking math, {0}/s|calculando, {0}/s|calculs, {0}/s|rechnet, {0}/s|calculando, {0}/s|считает, {0}/с|运算检查 {0}/秒|演算を検査 {0}/秒|يتحقق من الحساب، {0}/ث
+{0} checks|{0} pruebas|{0} tests|{0} Prüfungen|{0} testes|проверок: {0}|{0} 次检查|検査{0}回|{0} فحص
+thread {0}|hilo {0}|thread {0}|Thread {0}|thread {0}|поток {0}|线程 {0}|スレッド{0}|خيط {0}
+CPU errors|errores de CPU|erreurs CPU|CPU-Fehler|erros de CPU|ошибки CPU|CPU 错误|CPUエラー|أخطاء CPU
+Processor|Procesador|Processeur|Prozessor|Processador|Процессор|处理器|プロセッサ|المعالج
+Graphics card|Tarjeta gráfica|Carte graphique|Grafikkarte|Placa de vídeo|Видеокарта|显卡|グラフィックカード|بطاقة الرسومات
+Graphics|Gráficos|Graphismes|Grafik|Gráficos|Графика|图形|グラフィックス|الرسومات
+this run|esta prueba|ce test|dieser Lauf|este teste|этот тест|本次|今回|هذا الاختبار
+last run|última prueba|dernier test|letzter Lauf|último teste|прошлый тест|上次|前回|آخر اختبار
+since opened|desde el inicio|depuis l'ouverture|seit Start|desde a abertura|с запуска|打开至今|起動後|منذ الفتح
+now|ahora|actuel|jetzt|agora|сейчас|当前|現在|الآن
+avg|media|moy.|Mittel|média|средн.|平均|平均|متوسط
+lowest|mínimo|minimum|Minimum|mínimo|мин.|最低|最低|الأدنى
+highest|máximo|maximum|Maximum|máximo|макс.|最高|最高|الأعلى
+low|mín|min|min|mín|мин.|最低|最低|أدنى
+high|máx|max|max|máx|макс.|最高|最高|أعلى
+Temp|Temp|Temp|Temp|Temp|Темп|温度|温度|حرارة
+Speed|Veloc|Vitesse|Takt|Veloc|Частота|频率|速度|سرعة
+Load|Carga|Charge|Last|Carga|Нагр.|负载|負荷|حمل
+Read|Lect.|Lecture|Lesen|Leit.|Чтение|读取|読込|قراءة
+Write|Escr.|Écrit.|Schr.|Escr.|Запись|写入|書込|كتابة
+Busy|Uso|Usage|Aktiv|Uso|Занят|占用|使用|مشغول
+LIVE|EN VIVO|EN DIRECT|LIVE|AO VIVO|СЕЙЧАС|实时|ライブ|مباشر
+Live log|Registro en vivo|Journal en direct|Live-Protokoll|Registro ao vivo|Живой журнал|实时日志|ライブログ|السجل المباشر
+All|Todo|Tout|Alle|Tudo|Все|全部|すべて|الكل
+Errors|Errores|Erreurs|Fehler|Erros|Ошибки|错误|エラー|الأخطاء
+● Following live|● En vivo|● En direct|● Live|● Ao vivo|● Онлайн|● 实时跟随|● ライブ表示|● متابعة مباشرة
+Back to live|Volver a vivo|Revenir au direct|Zurück zu Live|Voltar ao vivo|К новым|返回实时|最新へ戻る|عودة للمباشر
+No memory is being tested|No se está probando la memoria|Aucune mémoire en test|Es wird kein Speicher getestet|Nenhuma memória em teste|Память не проверяется|未在测试内存|メモリはテストしていません|لا يجري اختبار الذاكرة
+Reserving  {0}|Reservando  {0}|Réservation  {0}|Reserviert  {0}|Reservando  {0}|Выделение  {0}|分配中  {0}|確保中  {0}|حجز  {0}
+Writing   {0}  block {1}  {2}|Escribiendo  {0}  bloque {1}  {2}|Écriture  {0}  bloc {1}  {2}|Schreibt  {0}  Block {1}  {2}|Gravando  {0}  bloco {1}  {2}|Запись  {0}  блок {1}  {2}|写入  {0}  块 {1}  {2}|書込  {0}  ブロック {1}  {2}|كتابة  {0}  كتلة {1}  {2}
+Checking  {0}  block {1}  {2}|Verificando  {0}  bloque {1}  {2}|Vérification  {0}  bloc {1}  {2}|Prüft  {0}  Block {1}  {2}|Verificando  {0}  bloco {1}  {2}|Проверка  {0}  блок {1}  {2}|检查  {0}  块 {1}  {2}|検査  {0}  ブロック {1}  {2}|فحص  {0}  كتلة {1}  {2}
+SENSORS|SENSORES|CAPTEURS|SENSOREN|SENSORES|ДАТЧИКИ|传感器|センサー|الحساسات
+Running temps|Temperaturas|Températures|Temperaturen|Temperaturas|Температуры|当前温度|現在の温度|درجات الحرارة
+Installing...|Instalando...|Installation...|Installiert...|Instalando...|Установка...|正在安装……|インストール中…|جارٍ التثبيت...
+Turn on temps (needs admin)|Activar temp. (administrador)|Activer les temp. (admin)|Temperaturen an (Admin)|Ativar temp. (admin)|Включить датчики (админ)|开启温度（需管理员）|温度を有効化(要管理者)|تفعيل الحرارة (مسؤول)
+Show CPU temps: install driver|Ver temp. CPU: instalar driver|Temp. CPU : installer pilote|CPU-Temp.: Treiber installieren|Temp. da CPU: instalar driver|Темп. CPU: установить драйвер|显示 CPU 温度：安装驱动|CPU温度:ドライバー導入|حرارة CPU: ثبّت التعريف
+Read the sensors again|Leer los sensores otra vez|Relire les capteurs|Sensoren neu lesen|Ler os sensores de novo|Прочитать датчики снова|重新读取传感器|センサーを再読込|إعادة قراءة الحساسات
+No sensor readings yet. {0}|Aún no hay lecturas. {0}|Pas encore de mesures. {0}|Noch keine Messwerte. {0}|Ainda sem leituras. {0}|Показаний пока нет. {0}|暂无传感器读数。{0}|まだ測定値がありません。{0}|لا قراءات بعد. {0}
+Starting|Iniciando|Démarrage|Startet|Iniciando|Запуск|正在启动|開始中|جارٍ البدء
+Starting the sensors|Iniciando los sensores|Démarrage des capteurs|Sensoren starten|Iniciando os sensores|Запуск датчиков|正在启动传感器|センサーを起動中|تشغيل الحساسات
+Starting the sensors again|Reiniciando los sensores|Redémarrage des capteurs|Sensoren starten neu|Reiniciando os sensores|Перезапуск датчиков|正在重启传感器|センサーを再起動中|إعادة تشغيل الحساسات
+The sensors could not be read on this Mac|No se pudieron leer los sensores de este Mac|Capteurs illisibles sur ce Mac|Sensoren dieses Macs nicht lesbar|Não foi possível ler os sensores deste Mac|Не удалось прочитать датчики этого Mac|无法读取这台 Mac 的传感器|このMacのセンサーを読めません|تعذرت قراءة حساسات هذا الـ Mac
+Waiting for the admin prompt|Esperando el permiso de administrador|En attente de l'autorisation admin|Wartet auf die Admin-Abfrage|Aguardando a permissão de administrador|Ожидание прав администратора|等待管理员授权|管理者の許可を待っています|بانتظار إذن المسؤول
+The admin prompt was declined|Se rechazó el permiso de administrador|Autorisation admin refusée|Admin-Abfrage abgelehnt|A permissão de administrador foi negada|Права администратора не даны|管理员授权被拒绝|管理者の許可が拒否されました|رُفض إذن المسؤول
+The sensor reader stopped|El lector de sensores se detuvo|La lecture des capteurs s'est arrêtée|Der Sensorleser wurde beendet|O leitor de sensores parou|Чтение датчиков остановлено|传感器读取已停止|センサー読取が停止しました|توقف قارئ الحساسات
+The sensor reader failed: {0}|Falló el lector de sensores: {0}|Échec de lecture des capteurs : {0}|Sensorleser fehlgeschlagen: {0}|Falha no leitor de sensores: {0}|Сбой чтения датчиков: {0}|传感器读取失败：{0}|センサー読取に失敗: {0}|فشل قارئ الحساسات: {0}
+The sensors stopped answering|Los sensores no responden|Les capteurs ne répondent plus|Die Sensoren antworten nicht|Os sensores não respondem|Датчики не отвечают|传感器无响应|センサーが応答しません|الحساسات لا تستجيب
+Reading the hardware|Leyendo el hardware|Lecture du matériel|Hardware wird gelesen|Lendo o hardware|Чтение оборудования|正在读取硬件|ハードウェアを読取中|قراءة العتاد
+No CPU temperature yet; the log says what was found|Aún sin temperatura de CPU; mira el registro|Pas encore de température CPU ; voir le journal|Noch keine CPU-Temperatur; siehe Protokoll|Ainda sem temperatura da CPU; veja o registro|Температуры CPU пока нет; см. журнал|暂无 CPU 温度，请看日志|CPU温度はまだありません。ログを確認|لا حرارة للمعالج بعد؛ راجع السجل
+CPU temperature needs a driver|La temperatura de CPU necesita un driver|La température CPU nécessite un pilote|CPU-Temperatur braucht einen Treiber|A temperatura da CPU precisa de um driver|Для температуры CPU нужен драйвер|CPU 温度需要驱动|CPU温度にはドライバーが必要です|حرارة المعالج تحتاج إلى تعريف
+MEMORY|MEMORIA|MÉMOIRE|SPEICHER|MEMÓRIA|ПАМЯТЬ|内存|メモリ|الذاكرة
+{0} of {1} GB, {2}%|{0} de {1} GB, {2}%|{0} sur {1} Go, {2}%|{0} von {1} GB, {2}%|{0} de {1} GB, {2}%|{0} из {1} ГБ, {2}%|{0} / {1} GB，{2}%|{0} / {1} GB、{2}%|{0} من {1} GB، {2}%
+pass {0}|pasada {0}|passe {0}|Durchlauf {0}|passagem {0}|проход {0}|第 {0} 轮|{0}周目|الدورة {0}
+test patterns|patrones de prueba|motifs de test|Testmuster|padrões de teste|шаблоны теста|测试图案|テストパターン|أنماط الاختبار
+{0}% of this pass|{0}% de esta pasada|{0}% de cette passe|{0}% dieses Durchlaufs|{0}% desta passagem|{0}% прохода|本轮 {0}%|この周の{0}%|{0}% من هذه الدورة
+reserving|reservando|réservation|reserviert|reservando|выделение|分配中|確保中|حجز
+all zeros|todo ceros|tout à zéro|alles Nullen|tudo zero|все нули|全 0|すべて0|كلها أصفار
+all ones|todo unos|tout à un|alles Einsen|tudo um|все единицы|全 1|すべて1|كلها آحاد
+own address|dirección|adresse|Adresse|endereço|свой адрес|自身地址|アドレス値|العنوان نفسه
+random|aleatorio|aléatoire|zufällig|aleatório|случайные|随机|ランダム|عشوائي
+SSD TEST|TEST SSD|TEST SSD|SSD-TEST|TESTE SSD|ТЕСТ SSD|SSD 测试|SSDテスト|اختبار SSD
+DRIVE|DISCO|DISQUE|LAUFWERK|DISCO|ДИСК|硬盘|ドライブ|القرص
+Mac drive|Disco del Mac|Disque du Mac|Mac-Laufwerk|Disco do Mac|Диск Mac|Mac 硬盘|Macドライブ|قرص الـ Mac
+Disk {0}  not mounted|Disco {0}  sin montar|Disque {0}  non monté|Disk {0}  nicht aktiv|Disco {0}  não montado|Диск {0}  не подключён|磁盘 {0}  未装载|ディスク{0}  未マウント|القرص {0}  غير مركّب
+Disk {0}  no letter|Disco {0}  sin letra|Disque {0}  sans lettre|Disk {0}  kein Buchst.|Disco {0}  sem letra|Диск {0}  без буквы|磁盘 {0}  无盘符|ディスク{0}  文字なし|القرص {0}  بلا حرف
+Disk {0}  {1}|Disco {0}  {1}|Disque {0}  {1}|Disk {0}  {1}|Disco {0}  {1}|Диск {0}  {1}|磁盘 {0}  {1}|ディスク{0}  {1}|القرص {0}  {1}
+Drive {0}|Disco {0}|Disque {0}|Laufwerk {0}|Disco {0}|Диск {0}|硬盘 {0}|ドライブ{0}|القرص {0}
+reading|leyendo|lecture|liest|lendo|чтение|读取中|読取中|قراءة
+not available|no disponible|indisponible|nicht verfügbar|indisponível|недоступно|不可用|利用不可|غير متاح
+{0}% life left|{0}% de vida|{0}% de vie|{0}% Lebensdauer|{0}% de vida útil|ресурс {0}%|剩余寿命 {0}%|残り寿命{0}%|العمر المتبقي {0}%
+drive health|estado del disco|santé du disque|Zustand|saúde do disco|состояние|硬盘健康|ドライブ状態|صحة القرص
+SMART GOOD|SMART BIEN|SMART BON|SMART GUT|SMART BOM|SMART НОРМА|SMART 良好|SMART 正常|SMART جيد
+SMART CAUTION|SMART ATENCIÓN|SMART ATTENTION|SMART VORSICHT|SMART ATENÇÃO|SMART ВНИМАНИЕ|SMART 注意|SMART 注意|SMART تحذير
+SMART BAD|SMART MAL|SMART MAUVAIS|SMART DEFEKT|SMART RUIM|SMART ПЛОХО|SMART 损坏|SMART 異常|SMART سيئ
+{0}% full|{0}% lleno|{0}% plein|{0}% voll|{0}% cheio|занято {0}%|已用 {0}%|使用{0}%|{0}% ممتلئ
+{0} GB checked|{0} GB verificados|{0} Go vérifiés|{0} GB geprüft|{0} GB verificados|проверено {0} ГБ|已检查 {0} GB|{0} GB検査済|فُحص {0} GB
+{0} of {1} GB used|{0} de {1} GB usados|{0} sur {1} Go utilisés|{0} von {1} GB belegt|{0} de {1} GB usados|{0} из {1} ГБ|已用 {0} / {1} GB|{0} / {1} GB使用|{0} من {1} GB مستخدم
+Test ready|Listo|Test prêt|Test bereit|Pronto|Тест готов|测试就绪|テスト準備完了|الاختبار جاهز
+Test off|Desactivada|Test désactivé|Test aus|Desativado|Тест выкл.|测试关闭|テストオフ|الاختبار متوقف
+pass {0}, writing {1}%|pasada {0}, escribe {1}%|passe {0}, écriture {1}%|Lauf {0}, schreibt {1}%|passagem {0}, grava {1}%|проход {0}, запись {1}%|第 {0} 轮，写入 {1}%|{0}周目、書込{1}%|الدورة {0}، كتابة {1}%
+pass {0}, checking {1}%|pasada {0}, verifica {1}%|passe {0}, contrôle {1}%|Lauf {0}, prüft {1}%|passagem {0}, verifica {1}%|проход {0}, проверка {1}%|第 {0} 轮，检查 {1}%|{0}周目、検査{1}%|الدورة {0}، فحص {1}%
+PERFORMANCE|RESULTADO|RÉSULTAT|ERGEBNIS|RESULTADO|РЕЗУЛЬТАТ|结果|結果|النتيجة
+This run|Esta prueba|Ce test|Dieser Lauf|Este teste|Этот тест|本次测试|今回のテスト|هذا الاختبار
+Last run|Última prueba|Dernier test|Letzter Lauf|Último teste|Прошлый тест|上次测试|前回のテスト|آخر اختبار
+checking now|probando ahora|en cours|prüft gerade|testando agora|идёт проверка|正在检查|検査中|يفحص الآن
+ran {0}|duró {0}|durée {0}|lief {0}|durou {0}|длился {0}|运行了 {0}|実行 {0}|استمر {0}
+READY|LISTO|PRÊT|BEREIT|PRONTO|ГОТОВ|就绪|準備完了|جاهز
+STABLE|ESTABLE|STABLE|STABIL|ESTÁVEL|СТАБИЛЬНО|稳定|安定|مستقر
+FAIL|FALLO|ÉCHEC|FEHLER|FALHA|СБОЙ|失败|失敗|فشل
+TOO HOT|MUY CALIENTE|TROP CHAUD|ZU HEISS|MUITO QUENTE|ПЕРЕГРЕВ|过热|高温|ساخن جدًا
+TESTING|PROBANDO|EN TEST|TESTET|TESTANDO|ПРОВЕРКА|测试中|テスト中|يختبر
+INCOMPLETE|INCOMPLETO|INCOMPLET|UNVOLLSTÄNDIG|INCOMPLETO|НЕ ЗАВЕРШЁН|未完成|未完了|غير مكتمل
+Failed: {0}|Falló: {0}|Échec : {0}|Fehler: {0}|Falhou: {0}|Сбой: {0}|失败：{0}|失敗: {0}|فشل: {0}
+Windows logged a fault|Windows registró un fallo|Windows a noté une panne|Windows meldet einen Fehler|O Windows registrou uma falha|Windows записал сбой|Windows 记录了故障|Windowsが障害を記録|سجّل Windows عطلًا
+macOS logged a fault|macOS registró un fallo|macOS a noté une panne|macOS meldet einen Fehler|O macOS registrou uma falha|macOS записала сбой|macOS 记录了故障|macOSが障害を記録|سجّل macOS عطلًا
+No errors so far|Sin errores por ahora|Aucune erreur pour l'instant|Bisher keine Fehler|Sem erros até agora|Пока без ошибок|目前没有错误|今のところエラーなし|لا أخطاء حتى الآن
+No errors, stopped early|Sin errores, parada antes|Sans erreur, arrêt anticipé|Keine Fehler, früh beendet|Sem erros, parado antes|Без ошибок, прерван|无错误，提前停止|エラーなし、途中停止|لا أخطاء، أوقف مبكرًا
+No errors, full run|Sin errores, completa|Aucune erreur, test complet|Keine Fehler, voller Lauf|Sem erros, completo|Без ошибок, полностью|无错误，完整运行|エラーなし、完走|لا أخطاء، اختبار كامل
+Reached the heat limit|Llegó al límite de calor|Limite de chaleur atteinte|Hitzelimit erreicht|Atingiu o limite de calor|Достигнут предел нагрева|达到温度上限|温度上限に到達|بلغ حد الحرارة
+First checks running|Primeras comprobaciones|Premières vérifications|Erste Prüfungen laufen|Primeiras verificações|Первые проверки|正在进行首次检查|最初の検査中|أول الفحوص جارية
+Not everything ran|No se probó todo|Tout n'a pas été testé|Nicht alles lief|Nem tudo foi testado|Проверено не всё|并非全部运行|一部未実行|لم يُختبر كل شيء
+Press START to test|Pulsa INICIAR para probar|Appuyez sur LANCER|START drücken zum Testen|Aperte INICIAR para testar|Нажмите СТАРТ|按 开始 进行测试|開始を押してテスト|اضغط ابدأ للاختبار
+OK|OK|OK|OK|OK|OK|正常|OK|سليم
+HOT|CALOR|CHAUD|HEISS|CALOR|ЖАРКО|过热|高温|ساخن
+OFF|NO|NON|AUS|NÃO|ВЫКЛ|关|オフ|متوقف
+no errors|sin errores|sans erreur|fehlerfrei|sem erros|без ошибок|无错误|エラーなし|بلا أخطاء
+{0} error|{0} error|{0} erreur|{0} Fehler|{0} erro|ошибок: {0}|{0} 个错误|エラー{0}件|أخطاء: {0}
+{0} errors|{0} errores|{0} erreurs|{0} Fehler|{0} erros|ошибок: {0}|{0} 个错误|エラー{0}件|أخطاء: {0}
+at limit|en el límite|à la limite|am Limit|no limite|на пределе|达上限|上限到達|عند الحد
+waiting|en espera|en attente|wartet|aguardando|ожидание|等待中|待機中|بالانتظار
+not run|sin probar|non lancé|lief nicht|não rodou|не запущен|未运行|未実行|لم يعمل
+not tested|sin probar|non testé|kein Test|sem teste|нет теста|未测试|未テスト|لم يُختبر
+Each part shows OK or FAIL once it has been checked.|Cada parte muestra OK o FALLO tras comprobarse.|Chaque pièce affiche OK ou ÉCHEC une fois vérifiée.|Jedes Teil zeigt nach der Prüfung OK oder FEHLER.|Cada parte mostra OK ou FALHA depois de verificada.|После проверки у каждой части будет OK или СБОЙ.|每个部件检查后会显示正常或失败。|各部品は検査後にOKか失敗と表示されます。|يظهر لكل جزء سليم أو فشل بعد فحصه.
+{0} CPU checks, {1} GB memory traffic, {2} full passes, SSD {3} GB written and {4} GB checked|{0} pruebas CPU, {1} GB de memoria, {2} pasadas, SSD {3} GB escritos y {4} GB verificados|{0} tests CPU, {1} Go de mémoire, {2} passes, SSD {3} Go écrits et {4} Go vérifiés|{0} CPU-Prüfungen, {1} GB Speicher, {2} Durchläufe, SSD {3} GB geschrieben, {4} GB geprüft|{0} testes CPU, {1} GB de memória, {2} passagens, SSD {3} GB gravados e {4} GB verificados|CPU: {0} проверок, память: {1} ГБ, проходов: {2}, SSD: записано {3} ГБ, проверено {4} ГБ|{0} 次 CPU 检查，{1} GB 内存流量，{2} 轮，SSD 写入 {3} GB、检查 {4} GB|CPU検査{0}回、メモリ{1} GB、{2}周、SSD書込{3} GB・検査{4} GB|{0} فحص CPU، {1} GB ذاكرة، {2} دورة، SSD كُتب {3} GB وفُحص {4} GB
+{0} CPU checks, {1} GB memory traffic, {2} full passes|{0} pruebas de CPU, {1} GB de memoria, {2} pasadas|{0} tests CPU, {1} Go de mémoire, {2} passes|{0} CPU-Prüfungen, {1} GB Speicherverkehr, {2} Durchläufe|{0} testes de CPU, {1} GB de memória, {2} passagens|CPU: {0} проверок, память: {1} ГБ, проходов: {2}|{0} 次 CPU 检查，{1} GB 内存流量，{2} 轮|CPU検査{0}回、メモリ{1} GB、{2}周|{0} فحص CPU، {1} GB ذاكرة، {2} دورة
+PC LOAD LETTER SESSION ACTIVITY|ACTIVIDAD DE LA SESIÓN|ACTIVITÉ DE LA SESSION|SITZUNGSAKTIVITÄT|ATIVIDADE DA SESSÃO|АКТИВНОСТЬ СЕАНСА|会话活动|セッションの動き|نشاط الجلسة
+Activity over time|Actividad en el tiempo|Activité dans le temps|Verlauf|Atividade ao longo do tempo|График активности|活动曲线|動作の推移|النشاط عبر الوقت
+errors|errores|erreurs|Fehler|erros|ошибки|错误|エラー|أخطاء
+GPU load|carga GPU|charge GPU|GPU-Last|carga GPU|нагр. GPU|GPU 负载|GPU負荷|حمل GPU
+CPU load|carga CPU|charge CPU|CPU-Last|carga CPU|нагр. CPU|CPU 负载|CPU負荷|حمل CPU
+RADAR|RADAR|RADAR|RADAR|RADAR|РАДАР|雷达|レーダー|الرادار
+Live radar|Radar en vivo|Radar en direct|Live-Radar|Radar ao vivo|Живой радар|实时雷达|ライブレーダー|رادار مباشر
+edge = slowest|borde = lento|bord = lent|Rand = langsam|borda = lento|край = медленно|边缘 = 最慢|外側 = 低速|الحافة = الأبطأ
+working {0}|activos {0}|actifs {0}|aktiv {0}|ativos {0}|работают {0}|工作 {0}|稼働 {0}|تعمل {0}
+errored {0}|con error {0}|en erreur {0}|Fehler {0}|com erro {0}|с ошибкой {0}|出错 {0}|エラー {0}|بخطأ {0}
+idle    {0}|inactivos {0}|inactifs {0}|Leerlauf {0}|inativos {0}|простой {0}|空闲 {0}|待機 {0}|خاملة {0}
+Skin|Tema|Thème|Design|Tema|Тема|皮肤|スキン|المظهر
+3D GPU test|Prueba 3D de GPU|Test 3D du GPU|3D-GPU-Test|Teste 3D da GPU|3D-тест GPU|3D GPU 测试|3D GPUテスト|اختبار GPU ثلاثي الأبعاد
+CPU test|Prueba de CPU|Test du CPU|CPU-Test|Teste da CPU|Тест CPU|CPU 测试|CPUテスト|اختبار CPU
+SSD test (Windows drive)|Prueba SSD (disco Windows)|Test SSD (disque Windows)|SSD-Test (Windows)|Teste SSD (disco Windows)|Тест SSD (диск Windows)|SSD 测试（系统盘）|SSDテスト(Windows)|اختبار SSD (قرص Windows)
+SSD test (Mac drive)|Prueba SSD (Mac)|Test SSD (Mac)|SSD-Test (Mac)|Teste SSD (Mac)|Тест SSD (Mac)|SSD 测试（Mac）|SSDテスト(Mac)|اختبار SSD ‏(Mac)
+Memory test|Prueba de memoria|Test mémoire|Speichertest|Teste de memória|Тест памяти|内存测试|メモリテスト|اختبار الذاكرة
+Memory to test (% of free)|Memoria a probar (% libre)|Mémoire à tester (% libre)|Testspeicher (% vom freien)|Memória a testar (% livre)|Проверять память (% своб.)|测试内存（空闲的 %）|テストするメモリ(空きの%)|الذاكرة المختبَرة (% من الحرة)
+Memory (% of free)|Memoria (% libre)|Mémoire (% libre)|Speicher (% frei)|Memória (% livre)|Память (% своб.)|内存（空闲的 %）|メモリ(空きの%)|الذاكرة (% من الحرة)
+Run for (minutes)|Duración (minutos)|Durée (minutes)|Dauer (Minuten)|Duração (minutos)|Длительность (мин)|运行时长（分钟）|実行時間(分)|المدة (دقائق)
+Stop if CPU/GPU hits (°C)|Parar si CPU/GPU llega a (°C)|Arrêt si CPU/GPU atteint (°C)|Stopp bei CPU/GPU (°C)|Parar se CPU/GPU chegar a (°C)|Стоп при CPU/GPU (°C)|CPU/GPU 达到时停止 （°C）|CPU/GPUの停止温度 (°C)|توقف إذا بلغ CPU/GPU ‏(°C)
+Stop if CPU/GPU hits|Parar si llega a|Arrêt si atteint|Stopp bei|Parar se chegar a|Стоп при|达到时停止|停止温度|توقف عند
+CPU temp driver: working...|Driver de temp. CPU: trabajando...|Pilote temp. CPU : en cours...|CPU-Temp.-Treiber: arbeitet...|Driver de temp. da CPU: trabalhando...|Драйвер темп. CPU: работа...|CPU 温度驱动：处理中……|CPU温度ドライバー: 処理中…|تعريف حرارة CPU: جارٍ العمل...
+CPU temp driver: not installed|Driver de temp. CPU: no instalado|Pilote temp. CPU : non installé|CPU-Temp.-Treiber: nicht installiert|Driver de temp. da CPU: não instalado|Драйвер темп. CPU: не установлен|CPU 温度驱动：未安装|CPU温度ドライバー: 未導入|تعريف حرارة CPU: غير مثبت
+CPU temp driver: {0}|Driver de temp. CPU: {0}|Pilote temp. CPU : {0}|CPU-Temp.-Treiber: {0}|Driver de temp. da CPU: {0}|Драйвер темп. CPU: {0}|CPU 温度驱动：{0}|CPU温度ドライバー: {0}|تعريف حرارة CPU: {0}
+Not installed by this app, so it is left alone|No lo instaló esta app; no se toca|Pas installé par cette appli ; conservé|Nicht von dieser App; bleibt unberührt|Não foi instalado por este app; será mantido|Установлен не этим приложением; остаётся|并非本应用安装，保持不动|このアプリの導入ではないため残します|لم يثبته هذا التطبيق، فيُترك كما هو
+Stays when the app closes|Se queda al cerrar la app|Reste à la fermeture|Bleibt nach dem Schließen|Fica ao fechar o app|Остаётся после закрытия|关闭应用后保留|アプリ終了後も残ります|يبقى عند إغلاق التطبيق
+Removed when the app closes|Se quita al cerrar la app|Supprimé à la fermeture|Wird beim Schließen entfernt|Removido ao fechar o app|Удаляется при закрытии|关闭应用时移除|アプリ終了時に削除|يُزال عند إغلاق التطبيق
+Install driver|Instalar driver|Installer le pilote|Treiber installieren|Instalar driver|Установить драйвер|安装驱动|ドライバーを導入|تثبيت التعريف
+Remove driver|Quitar driver|Supprimer le pilote|Treiber entfernen|Remover driver|Удалить драйвер|移除驱动|ドライバーを削除|إزالة التعريف
+Keep the CPU temp driver installed|Conservar el driver de temp. CPU|Garder le pilote temp. CPU|CPU-Temp.-Treiber behalten|Manter o driver de temp. da CPU|Не удалять драйвер темп. CPU|保留 CPU 温度驱动|CPU温度ドライバーを残す|إبقاء تعريف حرارة CPU
+Remove the CPU temp driver|Quitar el driver de temp. CPU|Supprimer le pilote temp. CPU|CPU-Temp.-Treiber entfernen|Remover o driver de temp. da CPU|Удалить драйвер темп. CPU|移除 CPU 温度驱动|CPU温度ドライバーを削除|إزالة تعريف حرارة CPU
+PawnIO was not installed by PC Load Letter. Another program, such as FanControl, may need it. Remove it anyway?|PC Load Letter no instaló PawnIO. Otro programa, como FanControl, puede necesitarlo. ¿Quitarlo de todos modos?|PawnIO n'a pas été installé par PC Load Letter. Un autre programme, comme FanControl, peut en avoir besoin. Le supprimer quand même ?|PawnIO wurde nicht von PC Load Letter installiert. Ein anderes Programm wie FanControl braucht es vielleicht. Trotzdem entfernen?|O PawnIO não foi instalado pelo PC Load Letter. Outro programa, como o FanControl, pode precisar dele. Remover mesmo assim?|PawnIO установлен не PC Load Letter. Он может быть нужен другой программе, например FanControl. Всё равно удалить?|PawnIO 不是由 PC Load Letter 安装的，其他程序（如 FanControl）可能需要它。仍要移除吗？|PawnIOはPC Load Letterが導入したものではありません。FanControlなど他のプログラムが必要とする場合があります。それでも削除しますか?|لم يثبّت PC Load Letter برنامج PawnIO، وقد يحتاجه برنامج آخر مثل FanControl. هل تريد إزالته رغم ذلك؟
+History charts|Gráficas|Graphiques|Verlauf|Gráficos|Графики|历史图表|履歴グラフ|الرسوم البيانية
+Export Specs|Exportar datos|Exporter la config|Daten exportieren|Exportar dados|Экспорт данных|导出配置|スペック出力|تصدير المواصفات
+Credits|Créditos|Crédits|Mitwirkende|Créditos|Авторы|致谢|クレジット|شكر وتقدير
+Language|Idioma|Langue|Sprache|Idioma|Язык|语言|言語|اللغة
+The test choices are fixed while a test runs.|No se puede cambiar durante la prueba.|Choix bloqués pendant un test.|Während des Tests gesperrt.|Não dá para mudar durante o teste.|Во время теста изменить нельзя.|测试运行时无法更改选项。|テスト中は変更できません。|لا يمكن تغيير الخيارات أثناء الاختبار.
+The SSD test writes to the drive, so it is off|La prueba SSD escribe en el disco; está|Le test SSD écrit sur le disque ; il est|Der SSD-Test schreibt auf das Laufwerk und ist|O teste SSD grava no disco; fica|Тест SSD пишет на диск, поэтому он|SSD 测试会写入硬盘，因此默认|SSDテストは書き込みを行うため、|اختبار SSD يكتب على القرص، لذلك هو
+unless you turn it on.|apagada hasta que la actives.|désactivé par défaut.|aus, bis Sie ihn einschalten.|desligado até você ativar.|выключен, пока вы его не включите.|关闭，需手动开启。|オンにするまで無効です。|متوقف حتى تشغّله.
+WHOLE PC|TODO EL PC|PC COMPLET|GESAMTER PC|PC INTEIRO|ВЕСЬ ПК|整机|PC全体|الجهاز كله
+WHOLE MAC|TODO EL MAC|MAC COMPLET|GESAMTER MAC|MAC INTEIRO|ВЕСЬ MAC|整机|Mac全体|الـ Mac كله
+CPU + GRAPHICS CARD|CPU + GRÁFICA|CPU + CARTE GRAPHIQUE|CPU + GRAFIKKARTE|CPU + PLACA DE VÍDEO|CPU + ВИДЕОКАРТА|CPU + 显卡|CPU+グラフィック|CPU + بطاقة الرسومات
+CPU + GRAPHICS|CPU + GRÁFICOS|CPU + GRAPHISMES|CPU + GRAFIK|CPU + GRÁFICOS|CPU + ГРАФИКА|CPU + 图形|CPU+グラフィック|CPU + الرسومات
+GRAPHICS CARD ONLY|SOLO GRÁFICA|CARTE GRAPHIQUE SEULE|NUR GRAFIKKARTE|SÓ PLACA DE VÍDEO|ТОЛЬКО ВИДЕОКАРТА|仅显卡|グラフィックのみ|بطاقة الرسومات فقط
+GRAPHICS ONLY|SOLO GRÁFICOS|GRAPHISMES SEULS|NUR GRAFIK|SÓ GRÁFICOS|ТОЛЬКО ГРАФИКА|仅图形|グラフィックのみ|الرسومات فقط
+CPU ONLY|SOLO CPU|CPU SEUL|NUR CPU|SÓ CPU|ТОЛЬКО CPU|仅 CPU|CPUのみ|CPU فقط
+Drawn from the battery|De la batería|Depuis la batterie|Aus dem Akku|Da bateria|От батареи|来自电池|バッテリーから|من البطارية
+Measured by the power supply|Medido por la fuente|Mesuré par l'alimentation|Vom Netzteil gemessen|Medido pela fonte|Измерено блоком питания|由电源测量|電源ユニットで測定|يقيسها مزود الطاقة
+Measured by the Mac itself|Medido por el propio Mac|Mesuré par le Mac|Vom Mac selbst gemessen|Medido pelo próprio Mac|Измерено самим Mac|由 Mac 自身测量|Mac自身で測定|يقيسها الـ Mac نفسه
+Running on the battery|Funciona con batería|Sur batterie|Läuft mit Akku|Usando a bateria|Работает от батареи|正在使用电池|バッテリーで動作中|يعمل على البطارية
+Plugged in, {0} W adapter|Enchufado, adaptador de {0} W|Branché, adaptateur {0} W|Am Netz, {0}-W-Netzteil|Na tomada, adaptador de {0} W|От сети, адаптер {0} Вт|已接电源，{0} W 适配器|電源接続、{0} Wアダプター|موصول، محول {0} W
+Not the whole PC: no sensor for that found|No es todo el PC: sin sensor para ello|Pas le PC complet : aucun capteur|Nicht der ganze PC: kein Sensor dafür|Não é o PC inteiro: sem sensor|Не весь ПК: такого датчика нет|非整机：未找到整机传感器|PC全体ではありません: センサーなし|ليس الجهاز كله: لا حساس لذلك
+Not the whole Mac: no sensor for that found|No es todo el Mac: sin sensor para ello|Pas le Mac complet : aucun capteur|Nicht der ganze Mac: kein Sensor dafür|Não é o Mac inteiro: sem sensor|Не весь Mac: такого датчика нет|非整机：未找到整机传感器|Mac全体ではありません: センサーなし|ليس الـ Mac كله: لا حساس لذلك
+no sensor|sin sensor|sans capteur|kein Sensor|sem sensor|нет датчика|无传感器|センサーなし|لا حساس
+bad reading|lectura mala|mesure fausse|Messfehler|leitura ruim|неверно|读数异常|測定異常|قراءة خاطئة
+OK (est.)|OK (est.)|OK (est.)|OK (ca.)|OK (est.)|OK (прим.)|正常（估）|OK(推定)|سليم (تقديري)
+LOW (est.)|BAJO (est.)|BAS (est.)|NIEDRIG (ca.)|BAIXO (est.)|НИЗКО (прим.)|偏低（估）|低い(推定)|منخفض (تقديري)
+HIGH (est.)|ALTO (est.)|HAUT (est.)|HOCH (ca.)|ALTO (est.)|ВЫСОКО (прим.)|偏高（估）|高い(推定)|مرتفع (تقديري)
+LOW|BAJO|BAS|NIEDRIG|BAIXO|НИЗКО|偏低|低い|منخفض
+HIGH|ALTO|HAUT|HOCH|ALTO|ВЫСОКО|偏高|高い|مرتفع
+BATTERY|BATERÍA|BATTERIE|AKKU|BATERIA|БАТАРЕЯ|电池|バッテリー|البطارية
+HEALTH|SALUD|SANTÉ|ZUSTAND|SAÚDE|РЕСУРС|健康度|状態|الصحة
+CYCLES|CICLOS|CYCLES|ZYKLEN|CICLOS|ЦИКЛЫ|循环次数|充放電回数|الدورات
+charging|cargando|en charge|lädt|carregando|заряжается|充电中|充電中|يشحن
+plugged in|enchufado|branché|am Netz|na tomada|от сети|已接电源|電源接続|موصول
+in use|en uso|utilisée|in Betrieb|em uso|в работе|使用中|使用中|قيد الاستخدام
+none found|no hay|aucune|keiner|nenhuma|не найдена|未找到|なし|لا توجد
+not given|sin dato|non fourni|unbekannt|sem dado|нет данных|未提供|情報なし|غير معطى
+SERVICE|REVISAR|À RÉVISER|WARTUNG|REVISAR|СЕРВИС|需维修|要修理|صيانة
+made for {0}|diseño: {0}|prévu : {0}|für {0}|previsto: {0}|норма {0}|设计 {0}|設計{0}回|مصممة لـ {0}
+charges so far|cargas hasta hoy|charges totales|bisher|cargas até hoje|всего|累计充电|これまでの回数|شحنات حتى الآن
+No power sensors found yet. {0}|Aún no hay sensores de energía. {0}|Aucun capteur d'énergie. {0}|Noch keine Stromsensoren. {0}|Ainda sem sensores de energia. {0}|Датчиков питания пока нет. {0}|暂未找到电源传感器。{0}|電力センサーがまだ見つかりません。{0}|لا حساسات طاقة بعد. {0}
+This PC may not have any that can be read.|Puede que este PC no tenga ninguno legible.|Ce PC n'en a peut-être aucun lisible.|Dieser PC hat vielleicht keine lesbaren.|Talvez este PC não tenha nenhum legível.|Возможно, у этого ПК их нет.|这台电脑可能没有可读取的传感器。|このPCには読めるものがない可能性があります。|قد لا يكون في هذا الجهاز ما يمكن قراءته.
+This Mac may not have any that can be read.|Puede que este Mac no tenga ninguno legible.|Ce Mac n'en a peut-être aucun lisible.|Dieser Mac hat vielleicht keine lesbaren.|Talvez este Mac não tenha nenhum legível.|Возможно, у этого Mac их нет.|这台 Mac 可能没有可读取的传感器。|このMacには読めるものがない可能性があります。|قد لا يكون في هذا الـ Mac ما يمكن قراءته.
+(est.): from this maker's usual board wiring|(est.): según el cableado habitual de la marca|(est.) : câblage habituel de ce fabricant|(ca.): nach üblicher Verdrahtung des Herstellers|(est.): conforme a fiação usual da marca|(прим.): по обычной разводке производителя|（估）：按该厂商常见布线推算|(推定): このメーカーの一般的な配線から|(تقديري): حسب توصيلات الشركة المعتادة
+Scroll for more. Board readings can be a bit off.|Desplaza para ver más. Pueden variar un poco.|Faites défiler. Mesures approximatives.|Scrollen für mehr. Werte können leicht abweichen.|Role para ver mais. Pode haver pequena variação.|Прокрутите. Показания платы неточны.|滚动查看更多。主板读数略有偏差。|スクロールで続き。多少の誤差があります。|مرّر للمزيد. قراءات اللوحة تقريبية.
+Board readings can be a bit off.|Las lecturas de la placa pueden variar un poco.|Mesures de la carte approximatives.|Board-Werte können leicht abweichen.|As leituras da placa podem variar um pouco.|Показания платы могут быть неточны.|主板读数可能略有偏差。|ボードの測定値には多少の誤差があります。|قراءات اللوحة قد تكون تقريبية.
+Scroll for more.|Desplaza para ver más.|Faites défiler.|Scrollen für mehr.|Role para ver mais.|Прокрутите дальше.|滚动查看更多。|スクロールで続き。|مرّر للمزيد.
+No fan speeds found yet. {0}|Aún no hay ventiladores. {0}|Aucun ventilateur trouvé. {0}|Noch keine Lüfter gefunden. {0}|Ainda sem ventoinhas. {0}|Кулеры пока не найдены. {0}|暂未找到风扇转速。{0}|ファンがまだ見つかりません。{0}|لم يُعثر على مراوح بعد. {0}
+This motherboard may not be supported; see the README.|Quizá esta placa no sea compatible; ver README.|Carte mère peut-être non prise en charge ; voir README.|Board vielleicht nicht unterstützt; siehe README.|Talvez esta placa não seja compatível; veja o README.|Плата может не поддерживаться; см. README.|可能不支持此主板，请看 README。|このマザーボードは非対応の可能性があります。READMEを参照。|قد لا تكون اللوحة مدعومة؛ راجع README.
+This Mac may not have any: a MacBook Air with an M-series chip has none.|Quizá este Mac no tenga: el MacBook Air con chip M no lleva.|Ce Mac n'en a peut-être pas : le MacBook Air à puce M n'en a aucun.|Dieser Mac hat vielleicht keine: Ein MacBook Air mit M-Chip hat keinen.|Talvez este Mac não tenha: o MacBook Air com chip M não tem.|Возможно, их нет: в MacBook Air с чипом M кулеров нет.|这台 Mac 可能没有风扇：M 系列 MacBook Air 无风扇。|このMacにはない可能性があります: Mシリーズ搭載MacBook Airはファンレスです。|قد لا يحتوي هذا الـ Mac على مراوح: ‏MacBook Air بشريحة M بلا مراوح.
+STOPPED|PARADO|ARRÊTÉ|STEHT|PARADA|СТОИТ|已停转|停止|متوقفة
+low {0}  high {1}|mín {0}  máx {1}|min {0}  max {1}|min {0}  max {1}|mín {0}  máx {1}|мин {0}  макс {1}|最低 {0}  最高 {1}|最低{0}  最高{1}|أدنى {0}  أعلى {1}
+{0} fans. Scroll for more.|{0} ventiladores. Desplaza para ver más.|{0} ventilateurs. Faites défiler.|{0} Lüfter. Scrollen für mehr.|{0} ventoinhas. Role para ver mais.|Кулеров: {0}. Прокрутите.|{0} 个风扇，滚动查看更多。|ファン{0}台。スクロールで続き。|{0} مراوح. مرّر للمزيد.
+Fan headers with nothing on them are left out.|Los conectores vacíos no se muestran.|Les connecteurs vides sont masqués.|Leere Lüfteranschlüsse werden weggelassen.|Conectores vazios não aparecem.|Пустые разъёмы не показаны.|未接风扇的接口不显示。|未接続の端子は表示しません。|لا تظهر المنافذ الفارغة.
+A Mac stops its fans while it is cool.|El Mac para los ventiladores si está frío.|Un Mac arrête ses ventilateurs à froid.|Ein kühler Mac stoppt seine Lüfter.|O Mac para as ventoinhas quando está frio.|Холодный Mac останавливает кулеры.|Mac 温度低时会停转风扇。|Macは低温時にファンを止めます。|يوقف الـ Mac مراوحه عندما يكون باردًا.
+Cooling|Refrigeración|Refroidissement|Kühlung|Refrigeração|Охлаждение|散热|冷却|التبريد
+Motherboard|Placa base|Carte mère|Mainboard|Placa-mãe|Материнская плата|主板|マザーボード|اللوحة الأم
+Power supply|Fuente de alimentación|Alimentation|Netzteil|Fonte|Блок питания|电源|電源ユニット|مزود الطاقة
+CPU cores|Núcleos CPU|Cœurs CPU|CPU-Kerne|Núcleos da CPU|Ядра CPU|CPU 核心|CPUコア|أنوية CPU
+Whole Mac|Todo el Mac|Mac complet|Gesamter Mac|Mac inteiro|Весь Mac|整机|Mac全体|الـ Mac كله
+Battery|Batería|Batterie|Akku|Bateria|Батарея|电池|バッテリー|البطارية
+Power adapter|Adaptador|Adaptateur|Netzteil|Adaptador|Адаптер|电源适配器|電源アダプター|محول الطاقة
+Screen|Pantalla|Écran|Bildschirm|Tela|Экран|屏幕|画面|الشاشة
+Main board|Placa base|Carte mère|Hauptplatine|Placa-mãe|Плата|主板|メインボード|اللوحة الرئيسية
+Neural Engine|Neural Engine|Neural Engine|Neural Engine|Neural Engine|Neural Engine|神经网络引擎|Neural Engine|المحرك العصبي
+Total|Total|Total|Gesamt|Total|Всего|总计|合計|الإجمالي
+Charge|Carga|Charge|Ladung|Carga|Заряд|电量|充電量|الشحن
+Health|Salud|Santé|Zustand|Saúde|Состояние|健康度|状態|الصحة
+Drawn|Consumo|Consommé|Entnahme|Consumo|Расход|消耗|消費|المسحوب
+Charging with|Cargando a|Charge à|Lädt mit|Carregando a|Зарядка|充电功率|充電電力|يشحن بـ
+Voltage|Voltaje|Tension|Spannung|Tensão|Напряжение|电压|電圧|الجهد
+Current|Corriente|Courant|Strom|Corrente|Ток|电流|電流|التيار
+Coming in|Entrada|Entrée|Eingang|Entrada|Вход|输入|入力|الداخل
+Package total|Total del chip|Total puce|Chip gesamt|Total do chip|Весь чип|封装总计|パッケージ合計|إجمالي الشريحة
+Cores|Núcleos|Cœurs|Kerne|Núcleos|Ядра|核心|コア|الأنوية
+Fast cores|Núcleos rápidos|Cœurs rapides|Schnelle Kerne|Núcleos rápidos|Быстрые ядра|性能核心|高性能コア|الأنوية السريعة
+Small cores|Núcleos pequeños|Petits cœurs|Kleine Kerne|Núcleos pequenos|Малые ядра|小核心|小型コア|الأنوية الصغيرة
+Backlight|Retroiluminación|Rétroéclairage|Beleuchtung|Retroiluminação|Подсветка|背光|バックライト|الإضاءة الخلفية
+Intel graphics|Gráficos Intel|Graphismes Intel|Intel-Grafik|Gráficos Intel|Графика Intel|Intel 显卡|Intelグラフィック|رسومات Intel
+AMD graphics|Gráficos AMD|Graphismes AMD|AMD-Grafik|Gráficos AMD|Графика AMD|AMD 显卡|AMDグラフィック|رسومات AMD
+Left fan|Ventilador izq.|Ventilateur g.|Linker Lüfter|Ventoinha esq.|Левый кулер|左风扇|左ファン|المروحة اليسرى
+Right fan|Ventilador der.|Ventilateur d.|Rechter Lüfter|Ventoinha dir.|Правый кулер|右风扇|右ファン|المروحة اليمنى
+Fan|Ventilador|Ventilateur|Lüfter|Ventoinha|Кулер|风扇|ファン|المروحة
+Fan {0}|Ventilador {0}|Ventilateur {0}|Lüfter {0}|Ventoinha {0}|Кулер {0}|风扇 {0}|ファン{0}|المروحة {0}
+CPU hottest|CPU máxima|CPU maximum|CPU heißeste|CPU máxima|CPU максимум|CPU 最高|CPU最高|أعلى حرارة CPU
+CPU average|CPU media|CPU moyenne|CPU Mittel|CPU média|CPU среднее|CPU 平均|CPU平均|متوسط CPU
+CPU core {0}|Núcleo {0}|Cœur {0}|CPU-Kern {0}|Núcleo {0}|Ядро {0}|CPU 核心 {0}|CPUコア{0}|نواة {0}
+Efficiency cores|Núcleos eficientes|Cœurs efficaces|Effizienzkerne|Núcleos eficientes|Экон. ядра|能效核心|高効率コア|أنوية الكفاءة
+GPU hottest|GPU máxima|GPU maximum|GPU heißeste|GPU máxima|GPU максимум|GPU 最高|GPU最高|أعلى حرارة GPU
+GPU average|GPU media|GPU moyenne|GPU Mittel|GPU média|GPU среднее|GPU 平均|GPU平均|متوسط GPU
+Chip hottest|Chip máxima|Puce maximum|Chip heißeste|Chip máxima|Чип максимум|芯片最高|チップ最高|أعلى حرارة الشريحة
+Chip average|Chip media|Puce moyenne|Chip Mittel|Chip média|Чип среднее|芯片平均|チップ平均|متوسط الشريحة
+Battery cell {0}|Celda {0}|Cellule {0}|Akkuzelle {0}|Célula bateria {0}|Ячейка {0}|电池芯 {0}|電池セル{0}|خلية البطارية {0}
+Memory {0}|Memoria {0}|Mémoire {0}|Speicher {0}|Memória {0}|Память {0}|内存 {0}|メモリ{0}|الذاكرة {0}
+Airflow left|Aire izquierda|Flux d'air gauche|Luft links|Ar esquerda|Поток слева|左侧气流|左の気流|تدفق الهواء يسار
+Airflow right|Aire derecha|Flux d'air droit|Luft rechts|Ar direita|Поток справа|右侧气流|右の気流|تدفق الهواء يمين
+Ambient|Ambiente|Ambiante|Umgebung|Ambiente|Окружение|环境|周囲|المحيط
+Pick a level, then press START. The printer runs here.|Elige un nivel y pulsa INICIAR. La impresora saldrá aquí.|Choisissez un niveau, puis LANCER. L'imprimante tourne ici.|Stufe wählen, dann START. Hier läuft der Drucker.|Escolha um nível e aperte INICIAR. A impressora roda aqui.|Выберите уровень и нажмите СТАРТ. Принтер будет здесь.|选择等级后按 开始，打印机将在此运行。|レベルを選んで開始を押すと、プリンターがここで動きます。|اختر مستوى ثم اضغط ابدأ. ستعمل الطابعة هنا.
+Pick a level, then press START. The raccoons eat here.|Elige un nivel y pulsa INICIAR. Aquí comen los mapaches.|Choisissez un niveau, puis LANCER. Les ratons mangent ici.|Stufe wählen, dann START. Hier fressen die Waschbären.|Escolha um nível e aperte INICIAR. Os guaxinins comem aqui.|Выберите уровень и нажмите СТАРТ. Здесь едят еноты.|选择等级后按 开始，浣熊在这里开饭。|レベルを選んで開始を押すと、アライグマがここで食べます。|اختر مستوى ثم اضغط ابدأ. حيوانات الراكون تأكل هنا.
+Pick a level, then press START. Louie guards the pyramid here.|Elige un nivel y pulsa INICIAR. Louie guarda la pirámide.|Choisissez un niveau, puis LANCER. Louie garde la pyramide.|Stufe wählen, dann START. Louie bewacht die Pyramide.|Escolha um nível e aperte INICIAR. Louie guarda a pirâmide.|Выберите уровень и нажмите СТАРТ. Louie охраняет пирамиду.|选择等级后按 开始，Louie 在此守护金字塔。|レベルを選んで開始を押すと、Louieがピラミッドを守ります。|اختر مستوى ثم اضغط ابدأ. ‏Louie يحرس الهرم هنا.
+The 3D test is off. Pick a level to turn it on.|La prueba 3D está apagada. Elige un nivel para activarla.|Le test 3D est désactivé. Choisissez un niveau pour l'activer.|Der 3D-Test ist aus. Stufe wählen zum Einschalten.|O teste 3D está desligado. Escolha um nível para ligar.|3D-тест выключен. Выберите уровень, чтобы включить.|3D 测试已关闭，选择等级即可开启。|3Dテストはオフです。レベルを選ぶとオンになります。|اختبار 3D متوقف. اختر مستوى لتشغيله.
+The 3D test is not running. See the live log.|La prueba 3D no funciona. Mira el registro.|Le test 3D ne tourne pas. Voir le journal.|Der 3D-Test läuft nicht. Siehe Protokoll.|O teste 3D não está rodando. Veja o registro.|3D-тест не работает. См. журнал.|3D 测试未运行，请看实时日志。|3Dテストは動いていません。ログを確認。|اختبار 3D لا يعمل. راجع السجل.
+Starting the 3D test...|Iniciando la prueba 3D...|Démarrage du test 3D...|3D-Test startet...|Iniciando o teste 3D...|Запуск 3D-теста...|正在启动 3D 测试……|3Dテストを開始中…|جارٍ بدء اختبار 3D...
+The 3D test is off for this run.|La prueba 3D está apagada esta vez.|Le test 3D est désactivé cette fois.|Der 3D-Test ist diesmal aus.|O teste 3D está desligado desta vez.|3D-тест в этот раз выключен.|本次未开启 3D 测试。|今回は3Dテストがオフです。|اختبار 3D متوقف في هذه المرة.
+No load on the graphics card|Sin carga en la gráfica|Aucune charge graphique|Keine Last auf der Grafikkarte|Sem carga na placa de vídeo|Без нагрузки на видеокарту|显卡无负载|グラフィックに負荷なし|بلا حمل على بطاقة الرسومات
+No load on the graphics|Sin carga gráfica|Aucune charge graphique|Keine Grafiklast|Sem carga gráfica|Без нагрузки на графику|图形无负载|グラフィックに負荷なし|بلا حمل على الرسومات
+{0}, {1} rays/pixel, up to {2} textures, {3} of memory|{0}, {1} rayos/píxel, texturas {2}, {3} de memoria|{0}, {1} rayons/pixel, textures {2}, {3} de mémoire|{0}, {1} Strahlen/Pixel, bis {2}, {3} Speicher|{0}, {1} raios/pixel, texturas {2}, {3} da memória|{0}, {1} луч./пикс., до {2}, {3} памяти|{0}，每像素 {1} 光线，{2} 纹理，{3} 显存|{0}、{1}レイ/画素、最大{2}、メモリ{3}|{0}، {1} شعاع/بكسل، حتى {2}، {3} من الذاكرة
+{0}, {1} rays/pixel, {2} textures, {3} GB|{0}, {1} rayos/píxel, {2} texturas, {3} GB|{0}, {1} rayons/pixel, {2} textures, {3} Go|{0}, {1} Strahlen/Pixel, {2} Texturen, {3} GB|{0}, {1} raios/pixel, {2} texturas, {3} GB|{0}, {1} луч./пикс., {2} текстур, {3} ГБ|{0}，每像素 {1} 光线，{2} 纹理，{3} GB|{0}、{1}レイ/画素、{2}テクスチャ、{3} GB|{0}، {1} شعاع/بكسل، {2} خامات، {3} GB
+Loading textures: {0} GB|Cargando texturas: {0} GB|Chargement des textures : {0} Go|Texturen laden: {0} GB|Carregando texturas: {0} GB|Загрузка текстур: {0} ГБ|正在加载纹理：{0} GB|テクスチャ読込: {0} GB|تحميل الخامات: {0} GB
+Starting graphics|Iniciando gráficos|Démarrage graphique|Grafik startet|Iniciando gráficos|Запуск графики|正在启动图形|グラフィック起動中|بدء الرسومات
+FPS|FPS|IPS|FPS|FPS|FPS|帧率|FPS|إطار/ث
+GPU TEMP|TEMP GPU|TEMP GPU|GPU-TEMP|TEMP GPU|ТЕМП GPU|GPU 温度|GPU温度|حرارة GPU
+GPU LOAD|CARGA GPU|CHARGE GPU|GPU-LAST|CARGA GPU|НАГР. GPU|GPU 负载|GPU負荷|حمل GPU
+CPU usage|Uso de CPU|Utilisation CPU|CPU-Auslastung|Uso da CPU|Загрузка CPU|CPU 使用率|CPU使用率|استخدام CPU
+Memory usage|Uso de memoria|Utilisation mémoire|Speichernutzung|Uso de memória|Память|内存使用率|メモリ使用率|استخدام الذاكرة
+Temperature|Temperatura|Température|Temperatur|Temperatura|Температура|温度|温度|الحرارة
+{0} of {1} GB|{0} de {1} GB|{0} sur {1} Go|{0} von {1} GB|{0} de {1} GB|{0} из {1} ГБ|{0} / {1} GB|{0} / {1} GB|{0} من {1} GB
+Version {0}|Versión {0}|Version {0}|Version {0}|Versão {0}|Версия {0}|版本 {0}|バージョン {0}|الإصدار {0}
+Built with the work of these people. Thank you.|Hecho con el trabajo de estas personas. Gracias.|Réalisé grâce au travail de ces personnes. Merci.|Entstanden mit der Arbeit dieser Menschen. Danke.|Feito com o trabalho destas pessoas. Obrigado.|Создано благодаря труду этих людей. Спасибо.|本应用离不开以下各位的工作，谢谢。|この方々の成果で作られています。ありがとうございます。|بُني بفضل عمل هؤلاء الأشخاص. شكرًا لهم.
+PC Load Letter: history|PC Load Letter: historial|PC Load Letter : historique|PC Load Letter: Verlauf|PC Load Letter: histórico|PC Load Letter: история|PC Load Letter：历史|PC Load Letter: 履歴|PC Load Letter: السجل الزمني
+PC Load Letter: credits|PC Load Letter: créditos|PC Load Letter : crédits|PC Load Letter: Mitwirkende|PC Load Letter: créditos|PC Load Letter: авторы|PC Load Letter：致谢|PC Load Letter: クレジット|PC Load Letter: شكر وتقدير
+Start|Iniciar|Lancer|Start|Iniciar|Старт|开始|開始|ابدأ
+Stop|Parar|Arrêter|Stopp|Parar|Стоп|停止|停止|إيقاف
+Running, {0} errors, {1} left|En marcha, {0} errores, quedan {1}|En cours, {0} erreurs, reste {1}|Läuft, {0} Fehler, noch {1}|Em execução, {0} erros, restam {1}|Идёт, ошибок: {0}, осталось {1}|运行中，{0} 个错误，剩余 {1}|実行中、エラー{0}件、残り{1}|يعمل، أخطاء: {0}، متبقٍ {1}
+Stopping...|Deteniendo...|Arrêt...|Stoppt...|Parando...|Остановка...|正在停止……|停止中…|جارٍ الإيقاف...
+Nothing selected to test|No hay nada elegido para probar|Rien à tester|Nichts zum Testen gewählt|Nada selecionado para testar|Ничего не выбрано|未选择测试项目|テスト対象が未選択です|لم يُحدد شيء للاختبار
+Not enough free space for the SSD test|Falta espacio libre para la prueba SSD|Pas assez d'espace pour le test SSD|Zu wenig Platz für den SSD-Test|Falta espaço livre para o teste SSD|Мало места для теста SSD|空间不足，无法测试 SSD|SSDテストの空き容量不足|لا مساحة كافية لاختبار SSD
+Please use the Apple silicon (M-series) version on this Mac|Usa la versión Apple silicon (serie M) en este Mac|Utilisez la version Apple silicon (série M) sur ce Mac|Bitte die Apple-silicon-Version (M-Serie) verwenden|Use a versão Apple silicon (série M) neste Mac|Для этого Mac нужна версия Apple silicon (серия M)|请在这台 Mac 上使用 Apple 芯片（M 系列）版本|このMacではAppleシリコン(Mシリーズ)版をお使いください|استخدم إصدار Apple silicon ‏(سلسلة M) على هذا الـ Mac
+FAIL, halted: {0} error|FALLO, detenida: {0} error|ÉCHEC, arrêté : {0} erreur|FEHLER, gestoppt: {0} Fehler|FALHA, parado: {0} erro|СБОЙ, остановлен, ошибок: {0}|失败，已停止：{0} 个错误|失敗、停止: エラー{0}件|فشل، أوقف. الأخطاء: {0}
+FAIL, halted: {0} errors|FALLO, detenida: {0} errores|ÉCHEC, arrêté : {0} erreurs|FEHLER, gestoppt: {0} Fehler|FALHA, parado: {0} erros|СБОЙ, остановлен, ошибок: {0}|失败，已停止：{0} 个错误|失敗、停止: エラー{0}件|فشل، أوقف. الأخطاء: {0}
+FAIL: {0} error|FALLO: {0} error|ÉCHEC : {0} erreur|FEHLER: {0} Fehler|FALHA: {0} erro|СБОЙ, ошибок: {0}|失败：{0} 个错误|失敗: エラー{0}件|فشل. الأخطاء: {0}
+FAIL: {0} errors|FALLO: {0} errores|ÉCHEC : {0} erreurs|FEHLER: {0} Fehler|FALHA: {0} erros|СБОЙ, ошибок: {0}|失败：{0} 个错误|失敗: エラー{0}件|فشل. الأخطاء: {0}
+INCOMPLETE: no errors, but not tested: {0}|INCOMPLETO: sin errores, pero sin probar: {0}|INCOMPLET : aucune erreur, mais non testé : {0}|UNVOLLSTÄNDIG: keine Fehler, nicht getestet: {0}|INCOMPLETO: sem erros, mas sem testar: {0}|НЕ ЗАВЕРШЁН: ошибок нет, не проверено: {0}|未完成：无错误，但未测试：{0}|未完了: エラーなし、未テスト: {0}|غير مكتمل: بلا أخطاء، لم يُختبر: {0}
+STABLE: no errors|ESTABLE: sin errores|STABLE : aucune erreur|STABIL: keine Fehler|ESTÁVEL: sem erros|СТАБИЛЬНО: ошибок нет|稳定：无错误|安定: エラーなし|مستقر: بلا أخطاء
+TOO HOT: {0}|MUY CALIENTE: {0}|TROP CHAUD : {0}|ZU HEISS: {0}|MUITO QUENTE: {0}|ПЕРЕГРЕВ: {0}|过热：{0}|高温: {0}|ساخن جدًا: {0}
+Stopped early, no errors|Detenida antes, sin errores|Arrêt anticipé, aucune erreur|Früh beendet, keine Fehler|Parado antes, sem erros|Остановлен раньше, ошибок нет|提前停止，无错误|途中停止、エラーなし|أوقف مبكرًا، بلا أخطاء
+Stopped: reached {0} on the SSD|Detenida: el SSD llegó a {0}|Arrêté : SSD à {0}|Gestoppt: SSD erreichte {0}|Parado: o SSD chegou a {0}|Остановлен: SSD нагрелся до {0}|已停止：SSD 达到 {0}|停止: SSDが{0}に到達|أوقف: بلغ SSD ‏{0}
+Stopped: reached {0}|Detenida: se llegó a {0}|Arrêté : {0} atteints|Gestoppt: {0} erreicht|Parado: chegou a {0}|Остановлен: достигнуто {0}|已停止：达到 {0}|停止: {0}に到達|أوقف: بلغ {0}
+Ready. Nothing is running; press START when you are.|Listo. No hay nada en marcha; pulsa INICIAR cuando quieras.|Prêt. Rien n'est lancé ; appuyez sur LANCER quand vous voulez.|Bereit. Es läuft nichts; START drücken, wenn Sie so weit sind.|Pronto. Nada em execução; aperte INICIAR quando quiser.|Готово. Ничего не запущено; нажмите СТАРТ, когда будете готовы.|就绪。当前没有运行任何测试，准备好后请按 开始。|準備完了。用意ができたら開始を押してください。|جاهز. لا شيء قيد التشغيل؛ اضغط ابدأ متى أردت.
+Time is up|Se acabó el tiempo|Temps écoulé|Die Zeit ist um|O tempo acabou|Время вышло|时间到|時間になりました|انتهى الوقت
+Stopped by you|Detenida por ti|Arrêté par vous|Von Ihnen gestoppt|Parado por você|Остановлено вами|已由你停止|手動で停止しました|أوقفته أنت
+Window closed|Ventana cerrada|Fenêtre fermée|Fenster geschlossen|Janela fechada|Окно закрыто|窗口已关闭|ウィンドウを閉じました|أُغلقت النافذة
+HALTED: an error was found|DETENIDA: se encontró un error|ARRÊTÉ : une erreur a été trouvée|GESTOPPT: Fehler gefunden|PARADO: um erro foi encontrado|ОСТАНОВЛЕНО: найдена ошибка|已停止：发现错误|停止: エラーが見つかりました|أوقف: عُثر على خطأ
+Memory released|Memoria liberada|Mémoire libérée|Speicher freigegeben|Memória liberada|Память освобождена|内存已释放|メモリを解放しました|حُررت الذاكرة
+SSD test file removed|Archivo de prueba SSD borrado|Fichier de test SSD supprimé|SSD-Testdatei gelöscht|Arquivo de teste SSD removido|Тестовый файл SSD удалён|SSD 测试文件已删除|SSDテストファイルを削除しました|حُذف ملف اختبار SSD
+Saved {0} and .log|Guardado {0} y .log|Enregistré {0} et .log|Gespeichert: {0} und .log|Salvo {0} e .log|Сохранено: {0} и .log|已保存 {0} 和 .log|{0}と.logを保存しました|حُفظ {0} و .log
+Refreshing all sensors and drives|Actualizando sensores y discos|Actualisation des capteurs et disques|Alle Sensoren und Laufwerke werden neu gelesen|Atualizando sensores e discos|Обновление всех датчиков и дисков|正在刷新所有传感器和硬盘|センサーとドライブを更新中|تحديث كل الحساسات والأقراص
+Exporting specs...|Exportando datos...|Exportation...|Daten werden exportiert...|Exportando dados...|Экспорт данных...|正在导出配置……|スペックを出力中…|جارٍ تصدير المواصفات...
+Specs exported to {0}|Datos exportados a {0}|Config exportée vers {0}|Daten exportiert nach {0}|Dados exportados para {0}|Данные сохранены: {0}|配置已导出到 {0}|スペックの保存先: {0}|صُدّرت المواصفات إلى {0}
+Export Specs failed: {0}|No se pudo exportar: {0}|Échec de l'exportation : {0}|Export fehlgeschlagen: {0}|Falha ao exportar: {0}|Ошибка экспорта: {0}|导出失败：{0}|出力に失敗: {0}|فشل التصدير: {0}
+Levels: CPU {0}, memory {1}, 3D GPU {2}, SSD {3}, for {4}|Niveles: CPU {0}, memoria {1}, 3D GPU {2}, SSD {3}, durante {4}|Niveaux : CPU {0}, mémoire {1}, 3D GPU {2}, SSD {3}, pendant {4}|Stufen: CPU {0}, Speicher {1}, 3D GPU {2}, SSD {3}, für {4}|Níveis: CPU {0}, memória {1}, 3D GPU {2}, SSD {3}, por {4}|Уровни: CPU {0}, память {1}, 3D GPU {2}, SSD {3}, на {4}|等级：CPU {0}，内存 {1}，3D GPU {2}，SSD {3}，时长 {4}|レベル: CPU {0}、メモリ {1}、3D GPU {2}、SSD {3}、{4}|المستويات: CPU {0}، الذاكرة {1}، 3D GPU {2}، SSD {3}، لمدة {4}
+STARTED for {0}. Stops at {1} or on the first error.|INICIADA por {0}. Para a {1} o al primer error.|LANCÉ pour {0}. Arrêt à {1} ou à la première erreur.|GESTARTET für {0}. Stoppt bei {1} oder beim ersten Fehler.|INICIADO por {0}. Para em {1} ou no primeiro erro.|ЗАПУЩЕНО на {0}. Стоп при {1} или первой ошибке.|已开始，时长 {0}。达到 {1} 或首次出错时停止。|開始しました({0})。{1}または最初のエラーで停止します。|بدأ لمدة {0}. يتوقف عند {1} أو عند أول خطأ.
+STARTED for {0}. Stops at {1}; errors are counted, not stopped on.|INICIADA por {0}. Para a {1}; los errores solo se cuentan.|LANCÉ pour {0}. Arrêt à {1} ; les erreurs sont seulement comptées.|GESTARTET für {0}. Stoppt bei {1}; Fehler werden nur gezählt.|INICIADO por {0}. Para em {1}; os erros são só contados.|ЗАПУЩЕНО на {0}. Стоп при {1}; ошибки только считаются.|已开始，时长 {0}。达到 {1} 时停止；错误仅计数。|開始しました({0})。{1}で停止。エラーは数えるだけです。|بدأ لمدة {0}. يتوقف عند {1}؛ الأخطاء تُحصى فقط.
+No temperature readings: heat cutoff is OFF|Sin temperaturas: el corte por calor está APAGADO|Aucune température : la coupure thermique est INACTIVE|Keine Temperaturen: Hitzeabschaltung ist AUS|Sem temperaturas: o corte por calor está DESLIGADO|Температур нет: защита от перегрева ВЫКЛЮЧЕНА|无温度读数：过热停止功能已失效|温度なし: 過熱停止は無効です|لا قراءات حرارة: القطع الحراري متوقف
+No CPU temperature: heat cutoff only watches the GPU|Sin temperatura de CPU: el corte solo vigila la GPU|Aucune température CPU : seule la GPU est surveillée|Keine CPU-Temperatur: nur die GPU wird überwacht|Sem temperatura da CPU: o corte só vigia a GPU|Нет температуры CPU: защита следит только за GPU|无 CPU 温度：过热停止仅监视 GPU|CPU温度なし: 過熱停止はGPUのみ監視|لا حرارة CPU: القطع الحراري يراقب GPU فقط
+Not started: everything is off. Turn on Memory, CPU, 3D GPU or SSD first.|No se inició: todo está apagado. Activa memoria, CPU, 3D GPU o SSD.|Non lancé : tout est désactivé. Activez mémoire, CPU, 3D GPU ou SSD.|Nicht gestartet: alles ist aus. Erst Speicher, CPU, 3D GPU oder SSD einschalten.|Não iniciado: tudo desligado. Ative memória, CPU, 3D GPU ou SSD.|Не запущено: всё выключено. Включите память, CPU, 3D GPU или SSD.|未开始：所有项目均已关闭。请先开启内存、CPU、3D GPU 或 SSD。|開始できません: すべてオフです。メモリ、CPU、3D GPU、SSDのいずれかをオンにしてください。|لم يبدأ: كل شيء متوقف. شغّل الذاكرة أو CPU أو 3D GPU أو SSD أولًا.
+{0} threads, {1}: {2} load, {3}, every result checked|{0} hilos, {1}: {2} de carga, {3}, todo verificado|{0} threads, {1} : charge {2}, {3}, tout est vérifié|{0} Threads, {1}: {2} Last, {3}, jedes Ergebnis geprüft|{0} threads, {1}: {2} de carga, {3}, tudo verificado|{0} потоков, {1}: нагрузка {2}, {3}, всё проверяется|{0} 线程，{1}：负载 {2}，{3}，逐一核对结果|{0}スレッド、{1}: 負荷{2}、{3}、全結果を検査|{0} خيطًا، {1}: حمل {2}، {3}، كل نتيجة تُفحص
+mixed math|cálculo mixto|calculs mixtes|gemischte Rechnung|cálculo misto|смешанные вычисления|混合运算|混合演算|حساب مختلط
+reserving {0} GB of {1} GB free|reservando {0} GB de {1} GB libres|réservation de {0} Go sur {1} Go libres|reserviert {0} GB von {1} GB frei|reservando {0} GB de {1} GB livres|выделение {0} ГБ из {1} ГБ свободных|正在分配 {0} GB（空闲 {1} GB）|空き{1} GBのうち{0} GBを確保中|حجز {0} GB من {1} GB حرة
+testing {0} GB, addresses {1} to {2}|probando {0} GB, direcciones {1} a {2}|test de {0} Go, adresses {1} à {2}|testet {0} GB, Adressen {1} bis {2}|testando {0} GB, endereços {1} a {2}|проверка {0} ГБ, адреса {1} – {2}|正在测试 {0} GB，地址 {1} 至 {2}|{0} GBをテスト中、アドレス{1}~{2}|اختبار {0} GB، العناوين {1} إلى {2}
+pass {0}, writing "{1}"|pasada {0}, escribiendo "{1}"|passe {0}, écriture « {1} »|Durchlauf {0}, schreibt „{1}“|passagem {0}, gravando "{1}"|проход {0}, запись «{1}»|第 {0} 轮，写入“{1}”|{0}周目、「{1}」を書込|الدورة {0}، كتابة "{1}"
+pass {0}, checking "{1}"|pasada {0}, verificando "{1}"|passe {0}, contrôle « {1} »|Durchlauf {0}, prüft „{1}“|passagem {0}, verificando "{1}"|проход {0}, проверка «{1}»|第 {0} 轮，检查“{1}”|{0}周目、「{1}」を検査|الدورة {0}، فحص "{1}"
+pass {0} complete in {1}, {2}|pasada {0} completa en {1}, {2}|passe {0} terminée en {1}, {2}|Durchlauf {0} fertig in {1}, {2}|passagem {0} completa em {1}, {2}|проход {0} завершён за {1}, {2}|第 {0} 轮完成，用时 {1}，{2}|{0}周目完了({1})、{2}|اكتملت الدورة {0} في {1}، {2}
+{0}, {1} GB test file on {2}, writes at most {3} GB this run, every byte checked|{0}, archivo de {1} GB en {2}, escribe {3} GB como máximo, todo verificado|{0}, fichier de {1} Go sur {2}, {3} Go écrits au maximum, tout est vérifié|{0}, {1}-GB-Testdatei auf {2}, schreibt höchstens {3} GB, jedes Byte geprüft|{0}, arquivo de {1} GB em {2}, grava no máximo {3} GB, tudo verificado|{0}, файл {1} ГБ на {2}, запись не более {3} ГБ, проверяется каждый байт|{0}，{2} 上的 {1} GB 测试文件，本次最多写入 {3} GB，逐字节检查|{0}、{2}に{1} GBのテストファイル、書込は最大{3} GB、全バイト検査|{0}، ملف {1} GB على {2}، يكتب {3} GB كحد أقصى، كل بايت يُفحص
+the Mac's drive|el disco del Mac|le disque du Mac|dem Mac-Laufwerk|o disco do Mac|диске Mac|Mac 硬盘|Macのドライブ|قرص الـ Mac
+pass {0}, writing {1} GB|pasada {0}, escribiendo {1} GB|passe {0}, écriture de {1} Go|Durchlauf {0}, schreibt {1} GB|passagem {0}, gravando {1} GB|проход {0}, запись {1} ГБ|第 {0} 轮，写入 {1} GB|{0}周目、{1} GBを書込|الدورة {0}، كتابة {1} GB
+pass {0}, reading back and checking|pasada {0}, leyendo y verificando|passe {0}, relecture et contrôle|Durchlauf {0}, liest zurück und prüft|passagem {0}, lendo e verificando|проход {0}, чтение и проверка|第 {0} 轮，回读并检查|{0}周目、読み戻して検査|الدورة {0}، قراءة وفحص
+pass {0} checked at {1} MB/s, {2}|pasada {0} verificada a {1} MB/s, {2}|passe {0} contrôlée à {1} Mo/s, {2}|Durchlauf {0} geprüft mit {1} MB/s, {2}|passagem {0} verificada a {1} MB/s, {2}|проход {0} проверен на {1} МБ/с, {2}|第 {0} 轮检查完成，{1} MB/s，{2}|{0}周目の検査 {1} MB/s、{2}|فُحصت الدورة {0} بسرعة {1} MB/s، {2}
+write limit reached to spare the drive; reading and checking from here on|límite de escritura alcanzado; desde ahora solo lee y verifica|limite d'écriture atteinte ; lecture et contrôle seulement|Schreiblimit erreicht; ab jetzt nur Lesen und Prüfen|limite de gravação atingido; agora só lê e verifica|лимит записи достигнут; дальше только чтение и проверка|已达写入上限以保护硬盘，之后仅读取检查|書込上限に到達。以後は読込と検査のみ|بلغ حد الكتابة لحماية القرص؛ من الآن قراءة وفحص فقط
+CPU {0}, GPU {1}, memory {2}, {3} errors|CPU {0}, GPU {1}, memoria {2}, {3} errores|CPU {0}, GPU {1}, mémoire {2}, {3} erreurs|CPU {0}, GPU {1}, Speicher {2}, {3} Fehler|CPU {0}, GPU {1}, memória {2}, {3} erros|CPU {0}, GPU {1}, память {2}, ошибок: {3}|CPU {0}，GPU {1}，内存 {2}，{3} 个错误|CPU {0}、GPU {1}、メモリ{2}、エラー{3}件|CPU {0}، GPU {1}، الذاكرة {2}، أخطاء: {3}
+Result: {0}. {1}|Resultado: {0}. {1}|Résultat : {0}. {1}|Ergebnis: {0}. {1}|Resultado: {0}. {1}|Результат: {0}. {1}|结果：{0}。{1}|結果: {0}。{1}|النتيجة: {0}. {1}
+{0}: average {1}, lowest {2}, highest {3}|{0}: media {1}, mínimo {2}, máximo {3}|{0} : moyenne {1}, minimum {2}, maximum {3}|{0}: Mittel {1}, Minimum {2}, Maximum {3}|{0}: média {1}, mínimo {2}, máximo {3}|{0}: среднее {1}, мин. {2}, макс. {3}|{0}：平均 {1}，最低 {2}，最高 {3}|{0}: 平均{1}、最低{2}、最高{3}|{0}: المتوسط {1}، الأدنى {2}، الأعلى {3}
+CPU temp|Temp. CPU|Temp. CPU|CPU-Temp.|Temp. da CPU|Темп. CPU|CPU 温度|CPU温度|حرارة CPU
+GPU temp|Temp. GPU|Temp. GPU|GPU-Temp.|Temp. da GPU|Темп. GPU|GPU 温度|GPU温度|حرارة GPU
+CPU speed|Velocidad CPU|Vitesse CPU|CPU-Takt|Velocidade da CPU|Частота CPU|CPU 频率|CPU速度|سرعة CPU
+GPU speed|Velocidad GPU|Vitesse GPU|GPU-Takt|Velocidade da GPU|Частота GPU|GPU 频率|GPU速度|سرعة GPU
+CPU power|Consumo CPU|Puissance CPU|CPU-Leistung|Consumo da CPU|Мощность CPU|CPU 功耗|CPU電力|طاقة CPU
+GPU power|Consumo GPU|Puissance GPU|GPU-Leistung|Consumo da GPU|Мощность GPU|GPU 功耗|GPU電力|طاقة GPU
+Memory used|Memoria usada|Mémoire utilisée|Speicher belegt|Memória usada|Занято памяти|已用内存|メモリ使用|الذاكرة المستخدمة
+3D frame rate|Fotogramas 3D|Images 3D|3D-Bildrate|Quadros 3D|Кадры 3D|3D 帧率|3Dフレーム数|إطارات 3D
+RAM temp|Temp. RAM|Temp. RAM|RAM-Temp.|Temp. da RAM|Темп. RAM|内存温度|RAM温度|حرارة RAM
+Drive temp|Temp. disco|Temp. disque|Laufwerkstemp.|Temp. do disco|Темп. диска|硬盘温度|ドライブ温度|حرارة القرص
+Drive read|Lectura disco|Lecture disque|Laufwerk lesen|Leitura do disco|Чтение диска|硬盘读取|ドライブ読込|قراءة القرص
+Drive write|Escritura disco|Écriture disque|Laufwerk schreiben|Gravação no disco|Запись диска|硬盘写入|ドライブ書込|كتابة القرص
+Drive busy|Uso del disco|Activité disque|Laufwerk aktiv|Uso do disco|Занятость диска|硬盘占用|ドライブ使用|انشغال القرص
+Whole PC power|Consumo total|Puissance totale|Gesamtleistung|Consumo total|Мощность ПК|整机功耗|PC全体の電力|طاقة الجهاز كله
+Whole Mac power|Consumo total|Puissance totale|Gesamtleistung|Consumo total|Мощность Mac|整机功耗|Mac全体の電力|طاقة الـ Mac كله
+WINDOWS ERROR: {0}|ERROR DE WINDOWS: {0}|ERREUR WINDOWS : {0}|WINDOWS-FEHLER: {0}|ERRO DO WINDOWS: {0}|ОШИБКА WINDOWS: {0}|WINDOWS 错误：{0}|WINDOWSエラー: {0}|خطأ WINDOWS: {0}
+MACOS ERROR: {0}|ERROR DE MACOS: {0}|ERREUR MACOS : {0}|MACOS-FEHLER: {0}|ERRO DO MACOS: {0}|ОШИБКА MACOS: {0}|MACOS 错误：{0}|MACOSエラー: {0}|خطأ MACOS: {0}
+CPU ERROR: wrong result on logical processor {0}|ERROR DE CPU: resultado erróneo en el procesador lógico {0}|ERREUR CPU : résultat faux sur le processeur logique {0}|CPU-FEHLER: falsches Ergebnis auf logischem Prozessor {0}|ERRO DE CPU: resultado errado no processador lógico {0}|ОШИБКА CPU: неверный результат, логический процессор {0}|CPU 错误：逻辑处理器 {0} 结果错误|CPUエラー: 論理プロセッサ{0}の結果が誤り|خطأ CPU: نتيجة خاطئة على المعالج المنطقي {0}
+CPU ERROR: wrong result in CPU worker {0}|ERROR DE CPU: resultado erróneo en el hilo {0}|ERREUR CPU : résultat faux dans le thread {0}|CPU-FEHLER: falsches Ergebnis in Thread {0}|ERRO DE CPU: resultado errado no thread {0}|ОШИБКА CPU: неверный результат в потоке {0}|CPU 错误：线程 {0} 结果错误|CPUエラー: スレッド{0}の結果が誤り|خطأ CPU: نتيجة خاطئة في الخيط {0}
+MEMORY ERROR at {0}: wrote {1}, read {2}|ERROR DE MEMORIA en {0}: escrito {1}, leído {2}|ERREUR MÉMOIRE à {0} : écrit {1}, lu {2}|SPEICHERFEHLER bei {0}: geschrieben {1}, gelesen {2}|ERRO DE MEMÓRIA em {0}: gravado {1}, lido {2}|ОШИБКА ПАМЯТИ по адресу {0}: записано {1}, прочитано {2}|内存错误 {0}：写入 {1}，读出 {2}|メモリエラー {0}: 書込{1}、読込{2}|خطأ ذاكرة عند {0}: كُتب {1} وقُرئ {2}
+3D test failed: {0}|Falló la prueba 3D: {0}|Échec du test 3D : {0}|3D-Test fehlgeschlagen: {0}|Falha no teste 3D: {0}|Сбой 3D-теста: {0}|3D 测试失败：{0}|3Dテスト失敗: {0}|فشل اختبار 3D: {0}
+3D test did not start: {0}|La prueba 3D no se inició: {0}|Le test 3D n'a pas démarré : {0}|3D-Test startete nicht: {0}|O teste 3D não iniciou: {0}|3D-тест не запустился: {0}|3D 测试未启动：{0}|3Dテストを開始できません: {0}|لم يبدأ اختبار 3D: {0}
+SSD test did not start: {0}|La prueba SSD no se inició: {0}|Le test SSD n'a pas démarré : {0}|SSD-Test startete nicht: {0}|O teste SSD não iniciou: {0}|Тест SSD не запустился: {0}|SSD 测试未启动：{0}|SSDテストを開始できません: {0}|لم يبدأ اختبار SSD: {0}
+Result|Resultado|Résultat|Ergebnis|Resultado|Итог|结果|結果|النتيجة
+Status|Estado|État|Status|Estado|Статус|状态|状況|الحالة
+Sensors|Sensores|Capteurs|Sensoren|Sensores|Датчики|传感器|センサー|الحساسات
+Installing the CPU temperature driver|Instalando el driver de temperatura de CPU|Installation du pilote de température CPU|CPU-Temperaturtreiber wird installiert|Instalando o driver de temperatura da CPU|Установка драйвера температуры CPU|正在安装 CPU 温度驱动|CPU温度ドライバーを導入中|تثبيت تعريف حرارة المعالج
+Removing the CPU temperature driver|Quitando el driver de temperatura de CPU|Suppression du pilote de température CPU|CPU-Temperaturtreiber wird entfernt|Removendo o driver de temperatura da CPU|Удаление драйвера температуры CPU|正在移除 CPU 温度驱动|CPU温度ドライバーを削除中|إزالة تعريف حرارة المعالج
+PawnIO installed. The CPU temperature should appear in a few seconds.|PawnIO instalado. La temperatura de CPU aparecerá en unos segundos.|PawnIO installé. La température CPU apparaîtra dans quelques secondes.|PawnIO installiert. Die CPU-Temperatur erscheint in wenigen Sekunden.|PawnIO instalado. A temperatura da CPU aparecerá em alguns segundos.|PawnIO установлен. Температура CPU появится через несколько секунд.|PawnIO 已安装，CPU 温度将在几秒内显示。|PawnIOを導入しました。数秒でCPU温度が表示されます。|ثُبّت PawnIO. ستظهر حرارة المعالج خلال ثوانٍ.
+PawnIO removed. The CPU temperature is off until it is installed again.|PawnIO quitado. Sin temperatura de CPU hasta instalarlo otra vez.|PawnIO supprimé. Pas de température CPU jusqu'à sa réinstallation.|PawnIO entfernt. Ohne ihn keine CPU-Temperatur.|PawnIO removido. Sem temperatura da CPU até instalar de novo.|PawnIO удалён. Температуры CPU не будет до новой установки.|PawnIO 已移除，重新安装前不显示 CPU 温度。|PawnIOを削除しました。再導入までCPU温度は表示されません。|أُزيل PawnIO. لن تظهر حرارة المعالج حتى يُثبّت من جديد.
+The sensors are still starting. Try again in a moment.|Los sensores aún se están iniciando. Inténtalo en un momento.|Les capteurs démarrent encore. Réessayez dans un instant.|Die Sensoren starten noch. Gleich noch einmal versuchen.|Os sensores ainda estão iniciando. Tente em instantes.|Датчики ещё запускаются. Повторите чуть позже.|传感器仍在启动，请稍后再试。|センサーを起動中です。少し待ってからお試しください。|الحساسات ما زالت تبدأ. حاول بعد لحظة.
+PawnIO was not installed; no CPU temperature.|PawnIO no se instaló; sin temperatura de CPU.|PawnIO n'a pas été installé ; pas de température CPU.|PawnIO wurde nicht installiert; keine CPU-Temperatur.|O PawnIO não foi instalado; sem temperatura da CPU.|PawnIO не установлен; температуры CPU нет.|PawnIO 未安装，无 CPU 温度。|PawnIOは導入されませんでした。CPU温度はありません。|لم يُثبّت PawnIO؛ لا حرارة للمعالج.
+PawnIO could not be removed. Close other programs that show temperatures, then try again.|No se pudo quitar PawnIO. Cierra otros programas de temperaturas e inténtalo de nuevo.|Impossible de supprimer PawnIO. Fermez les autres programmes de température, puis réessayez.|PawnIO konnte nicht entfernt werden. Andere Temperaturprogramme schließen und erneut versuchen.|Não foi possível remover o PawnIO. Feche outros programas de temperatura e tente de novo.|Не удалось удалить PawnIO. Закройте другие программы с температурами и повторите.|无法移除 PawnIO。请关闭其他显示温度的程序后重试。|PawnIOを削除できません。温度を表示する他のプログラムを閉じてお試しください。|تعذرت إزالة PawnIO. أغلق البرامج الأخرى التي تعرض الحرارة وحاول مجددًا.
+Nothing changed: the admin prompt was declined.|Sin cambios: se rechazó el permiso de administrador.|Rien n'a changé : autorisation admin refusée.|Nichts geändert: Admin-Abfrage abgelehnt.|Nada mudou: permissão de administrador negada.|Без изменений: права администратора не даны.|未作更改：管理员授权被拒绝。|変更なし: 管理者の許可が拒否されました。|لم يتغير شيء: رُفض إذن المسؤول.
+Not started: the SSD test needs at least 11 GB free on the Windows drive. Free some space or set SSD to Off.|No se inició: la prueba SSD necesita 11 GB libres en el disco de Windows. Libera espacio o apaga SSD.|Non lancé : le test SSD demande 11 Go libres sur le disque Windows. Libérez de l'espace ou désactivez SSD.|Nicht gestartet: Der SSD-Test braucht 11 GB frei auf dem Windows-Laufwerk. Platz schaffen oder SSD ausschalten.|Não iniciado: o teste SSD precisa de 11 GB livres no disco do Windows. Libere espaço ou desligue SSD.|Не запущено: тесту SSD нужно 11 ГБ свободно на диске Windows. Освободите место или выключите SSD.|未开始：SSD 测试需要系统盘至少有 11 GB 可用空间。请清理空间或关闭 SSD。|開始できません: SSDテストにはWindowsドライブに11 GBの空きが必要です。空きを増やすかSSDをオフにしてください。|لم يبدأ: يحتاج اختبار SSD إلى 11 GB حرة على قرص Windows. وفّر مساحة أو أوقف SSD.
+Not started: the SSD test needs at least 11 GB free on this Mac. Free some space or set SSD to Off.|No se inició: la prueba SSD necesita 11 GB libres en este Mac. Libera espacio o apaga SSD.|Non lancé : le test SSD demande 11 Go libres sur ce Mac. Libérez de l'espace ou désactivez SSD.|Nicht gestartet: Der SSD-Test braucht 11 GB frei auf diesem Mac. Platz schaffen oder SSD ausschalten.|Não iniciado: o teste SSD precisa de 11 GB livres neste Mac. Libere espaço ou desligue SSD.|Не запущено: тесту SSD нужно 11 ГБ свободно на этом Mac. Освободите место или выключите SSD.|未开始：SSD 测试需要这台 Mac 至少有 11 GB 可用空间。请清理空间或关闭 SSD。|開始できません: SSDテストにはこのMacに11 GBの空きが必要です。空きを増やすかSSDをオフにしてください。|لم يبدأ: يحتاج اختبار SSD إلى 11 GB حرة على هذا الـ Mac. وفّر مساحة أو أوقف SSD.
+{0} speed|{0}, velocidad|{0}, vitesse|{0}, Drehzahl|{0}, velocidade|{0}, скорость|{0}转速|{0} 回転数|سرعة {0}
+Max (RTX 5090)|Máx (RTX 5090)|Max (RTX 5090)|Max (RTX 5090)|Máx (RTX 5090)|Макс (RTX 5090)|最高（RTX 5090）|最大(RTX 5090)|أقصى (RTX 5090)
+Total watts|Vatios totales|Watts au total|Watt gesamt|Watts no total|Всего ватт|总功率|合計ワット|إجمالي الواط

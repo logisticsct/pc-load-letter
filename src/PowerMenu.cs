@@ -57,8 +57,8 @@ public sealed class PowerMenu : Control
         using var value = new Font(Theme.Mono, 17, FontStyle.Bold, GraphicsUnit.Pixel);
         using var big = new Font(Theme.Mono, 26, FontStyle.Bold, GraphicsUnit.Pixel);
         using var fit = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-        void Say(string s, Font f, Color c, float x, float y) { using var b = new SolidBrush(c); g.DrawString(s, f, b, x, y, StringFormat.GenericTypographic); }
-        void Right(string s, Font f, Color c, float x, float y) => Say(s, f, c, x - g.MeasureString(s, f, 1000, StringFormat.GenericTypographic).Width, y);
+        void Say(string s, Font f, Color c, float x, float y, float room = 0) { using var b = new SolidBrush(c); Lang.Put(g, s, f, b, x, y, StringFormat.GenericTypographic, room); }
+        void Right(string s, Font f, Color c, float x, float y) => Say(s, f, c, x - Lang.Size(g, s, f, 1000, StringFormat.GenericTypographic).Width, y);
         void Box(RectangleF r)
         {
             using var p = Ui.Rounded(r, 8);
@@ -107,17 +107,17 @@ public sealed class PowerMenu : Control
         if (lines.Count == 0)
         {
             using var b = new SolidBrush(Theme.Muted);
-            g.DrawString("No power sensors found yet. " + (_main.SensorStatus == "OK" ? "This PC may not have any that can be read." : _main.SensorStatus), text, b, new RectangleF(12, ListTop + 6, W - 24, 80));
+            Lang.Put(g, "No power sensors found yet. " + (_main.SensorStatus == "OK" ? "This PC may not have any that can be read." : _main.SensorStatus), text, b, new RectangleF(12, ListTop + 6, W - 24, 80));
         }
         _top = Math.Clamp(_top, 0, Math.Max(0, lines.Count - Fits));
         float y = ListTop;
         foreach (var (heading, stat) in lines.Skip(_top).Take(Fits))
         {
             using var ink = new SolidBrush(heading != null ? Theme.Accent : Theme.Ink);
-            if (stat is null) g.DrawString(heading, bold, ink, new RectangleF(11, y, W - 24, Line), fit);
+            if (stat is null) Lang.Put(g, heading!, bold, ink, new RectangleF(11, y, W - 24, Line), fit);
             else
             {
-                g.DrawString(stat.Name, text, ink, new RectangleF(17, y, 140, Line), fit);
+                Lang.Put(g, stat.Name, text, ink, new RectangleF(17, y, 140, Line), fit);
                 Right(stat.Now is { } v ? Short(stat, v) + stat.Unit : "--", bold, Theme.Ink, 206, y + 1);
                 Right(stat.Count > 0 ? Short(stat, stat.Min) : "--", text, Theme.Muted, 256, y + 1);
                 Right(stat.Count > 0 ? Short(stat, stat.Max) : "--", text, Theme.Muted, 306, y + 1);

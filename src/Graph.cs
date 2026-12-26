@@ -38,7 +38,7 @@ public sealed class Graph : Control
         using var titleFont = new Font("Segoe UI Semibold", 10f);
 
         float left = 190 * k;
-        g.DrawString(_title, titleFont, muted, 12 * k, 10 * k);
+        Lang.Put(g, _title, titleFont, muted, 12 * k, 10 * k);
         float y = 32 * k;
         var now = _data.Count > 0 ? _data[^1] : null;
         foreach (var s in _series)
@@ -49,13 +49,13 @@ public sealed class Graph : Control
             {
                 using var key = new SolidBrush(s.Color);
                 g.FillRectangle(key, x + 2 * k, y + 17 * k, 14 * k, 3 * k);
-                g.DrawString(s.Name, small, muted, x + 20 * k, y + 10 * k);
+                Lang.Put(g, s.Name, small, muted, x + 20 * k, y + 10 * k);
                 x += 56 * k;
             }
-            g.DrawString(v is null ? "--" : $"{v:0}{_unit}", big, ink, x, y - 2 * k);
+            Lang.Put(g, v is null ? "--" : $"{v:0}{_unit}", big, ink, x, y - 2 * k);
             y += 38 * k;
         }
-        if (Detail != "") g.DrawString(Detail, small, muted, new RectangleF(12 * k, y + 2 * k, left - 24 * k, Math.Max(1, Height - y)));
+        if (Detail != "") Lang.Put(g, Detail, small, muted, new RectangleF(12 * k, y + 2 * k, left - 24 * k, Math.Max(1, Height - y)));
 
         var plot = new RectangleF(left + 34 * k, 14 * k, Width - left - 50 * k, Height - 28 * k);
         if (plot.Width < 20 || plot.Height < 20) return;
@@ -65,7 +65,7 @@ public sealed class Graph : Control
         foreach (var t in new[] { 0, 50, 100 })
         {
             g.DrawLine(grid, plot.Left, Y(t), plot.Right, Y(t));
-            g.DrawString($"{t}{_unit}", small, muted, new RectangleF(left - 20 * k, Y(t) - 10 * k, 50 * k, 20 * k), right);
+            Lang.Put(g, $"{t}{_unit}", small, muted, new RectangleF(left - 20 * k, Y(t) - 10 * k, 50 * k, 20 * k), right);
         }
 
         int count = Math.Min(_data.Count, _window), first = _data.Count - count;
@@ -88,11 +88,11 @@ public sealed class Graph : Control
             g.DrawLine(cross, X(i), plot.Top, X(i), plot.Bottom);
             var parts = _series.Select(s => $"{(_series.Length > 1 ? s.Name + " " : "")}{(s.Get(_data[i]) is { } v ? $"{v:0.0}{_unit}" : "--")}");
             var text = $"{_data[i].Time:HH:mm:ss}   {string.Join("   ", parts)}";
-            var size = g.MeasureString(text, small);
+            var size = Lang.Size(g, text, small, 4000);
             float tx = X(i) + 8 * k + size.Width > plot.Right ? X(i) - 8 * k - size.Width : X(i) + 8 * k;
             using var bg = new SolidBrush(Theme.Grid);
             g.FillRectangle(bg, tx, plot.Top, size.Width, size.Height + 2 * k);
-            g.DrawString(text, small, ink, tx, plot.Top + k);
+            Lang.Put(g, text, small, ink, tx, plot.Top + k);
         }
     }
 }

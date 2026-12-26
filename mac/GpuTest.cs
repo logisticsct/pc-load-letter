@@ -1,0 +1,69 @@
+using System.Diagnostics;
+
+namespace PCLoadMonitor;
+
+/// <summary>Starts and stops the 3D test's process and hands over its pictures.</summary>
+public sealed class GpuTest : IDisposable
+{
+    readonly Process _proc;
+    readonly string _file = Path.Combine(Path.GetTempPath(), $"pc-load-letter-{Environment.ProcessId}-{Environment.TickCount64}.view");
+    readonly SharedView _view;
+    volatile bool _stopping;
+    double _fps = -1;
+
+    /// <summary>The 3D test was running and died with a graphics error.</summary>
+    public bool Failed { get; private set; }
+
+    public double? Fps => Volatile.Read(ref _fps) is >= 0 and var f && !_proc.HasExited ? f : null;
+
+    /// <summary>Raised on another thread: the graphics are up, or its process is gone.</summary>
+    public event Action? Ready, Ended;
+
+    /// <summary>What it is doing, for the line under the picture.</summary>
+    public string Note { get; private set; } = "Starting";
+    /// <summary>The newest finished picture, and its number. 0 until there is one.</summary>
+    public SharedView View => _view;
+
+    public GpuTest(int level, Action<string> log)
+    {
+        _view = new SharedView(_file);
+        _proc = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["--printer", level.ToString(), _file])
+            { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true })
+            ?? throw new InvalidOperationException("The 3D test did not start.");
+        _ = Task.Run(async () =>
+        {
+            bool failed = false, up = false;
+            while (await _proc.StandardOutput.ReadLineAsync() is { } line)
+            {
+                var p = line.Split(';', 2);
+                if (p.Length < 2) continue;
+                if (p[0] == "READY") { up = true; Ready?.Invoke(); }
+                else if (p[0] == "FPS") Volatile.Write(ref _fps, Sensors.Parse(p[1]) ?? 0);
+                else if (p[0] == "ERR") { failed = true; Failed = up; log((up ? "3D test failed: " : "3D test did not start: ") + p[1]); }
+                else if (p[0] == "NOTE") Note = p[1];
+                else log("3D: " + p[1]);
+            }
+            // Nobody can close it by hand, so if it goes by itself, it crashed
+            if (!_stopping && !failed)
+            {
+                Failed = up; // before that nothing had run yet, which says nothing about the chip
+                log(up ? "3D test failed: it crashed. The graphics chip may be unstable" : $"3D test did not start: macOS {Mac.Version} would not run it" + (Mac.Is && Mac.Major < 14 ? ". It is made for macOS 14 and newer" : ""));
+            }
+            Ended?.Invoke();
+        });
+    }
+
+    public void Dispose()
+    {
+        _stopping = true;
+        try
+        {
+            _proc.StandardInput.Close(); // it ends by itself when its input ends
+            if (!_proc.WaitForExit(6000)) _proc.Kill();
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException) { }
+        _proc.Dispose();
+        _view.Dispose();
+        try { File.Delete(_file); } catch (IOException) { }
+    }
+}

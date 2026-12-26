@@ -39,7 +39,7 @@ public sealed class Credits : Form
 
     Credits()
     {
-        Text = "PC Load Letter: credits";
+        Text = Lang.T("PC Load Letter: credits");
         Icon = Ui.AppIcon;
         Font = new Font("Segoe UI", 9f);
         (BackColor, ForeColor) = (Theme.Page, Theme.Ink);
@@ -57,11 +57,11 @@ public sealed class Credits : Form
         top.Controls.Add(new PictureBox { Image = Ui.Mascot, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(72, 72), Margin = new Padding(0, 0, 14, 0), Anchor = AnchorStyles.None });
         var who = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0), Anchor = AnchorStyles.Left };
         who.Controls.Add(Line("PC Load Letter", Theme.Ink, 20, true));
-        who.Controls.Add(Line("Version " + Application.ProductVersion, Theme.Muted, 10));
+        who.Controls.Add(Line(Lang.T("Version " + Application.ProductVersion), Theme.Muted, 10));
         top.Controls.Add(who);
 
         var list = _list = new TableLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(16, 4, 16, 8) };
-        _title = Line("Credits", Theme.Ink, 18, true);
+        _title = Line(Lang.T("Credits"), Theme.Ink, 18, true);
         foreach (var w in All)
         {
             var head = Pair(Link(w.Name, w.Url, 10), Line("by " + w.By, Theme.Ink, 9));
@@ -71,11 +71,12 @@ public sealed class Credits : Form
         // Styled like the names above, but there is no page to link to
         _entries.Add(Entry(Line("Billiam", Theme.Accent, 10, true), Line("Creator of Billy 11 - the most advanced Windows 11 installer", Theme.Muted, 9)));
         _entries.Add(Entry(Line("Office Space (1999)", Theme.Accent, 10, true), Line("Written and directed by Mike Judge, 20th Century Fox. Where the app's name comes from", Theme.Muted, 9)));
+        _entries.Add(Entry(Line("Languages", Theme.Accent, 10, true), Line("Translations by Claude.Ai Opus 5.6. Corrections: support@logisticsct.com", Theme.Muted, 9)));
         _entries.Add(Line("Not affiliated with or endorsed by HP or any project above.", Theme.Faint, 8.5f, top: 12));
         Arrange(1);
 
         var foot = _foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 1, Padding = new Padding(16, 8, 16, 10), BackColor = Theme.Surface };
-        foot.Controls.Add(Line("Built with the work of these people. Thank you.", Theme.Ink, 10, true));
+        foot.Controls.Add(Line(Lang.T("Built with the work of these people. Thank you."), Theme.Ink, 10, true));
         foot.Controls.Add(Line("Constructed by Claude.Ai Opus 5.6", Theme.Ink, 11, true, 10));
         foot.Controls.Add(Pair(Line("Ben@LogisticsCT", Theme.Ink, 11, true), Line("//", Theme.Muted, 11), Link("@LogisticsCT", "https://x.com/LogisticsCT", 11)));
         foot.Controls[^1].Margin = new Padding(0, 4, 0, 0);

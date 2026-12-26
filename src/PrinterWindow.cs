@@ -91,6 +91,7 @@ public sealed class PrinterWindow : Form
         while (Console.In.ReadLine() is { } line)
         {
             if (line.StartsWith("PLACE;")) { var n = line.Split(';').Skip(1).Select(int.Parse).ToArray(); Post(() => Place(new(n[0], n[1], n[2], n[3]), n[4], n[5] == 1, n[6] == 1)); continue; }
+            if (line.StartsWith("LANG;")) { Post(() => { Lang.Load(); _hud.Invalidate(); }); continue; }
             var v = line.Split(';').Select(Sensors.Parse).ToArray();
             if (v.Length >= 4) Post(() => { (_hud.Temp, _hud.Load, _hud.Mhz, _hud.Watts) = (v[0], v[1], v[2], v[3]); _hud.Invalidate(); });
         }
@@ -155,10 +156,10 @@ public sealed class PrinterWindow : Form
             float cw = (Width - 16 * k) / cells.Length;
             for (int i = 0; i < cells.Length; i++)
             {
-                g.DrawString(cells[i].Item1, small, muted, 10 * k + i * cw, 3 * k);
-                g.DrawString(cells[i].Item2, big, ink, 8 * k + i * cw, 15 * k);
+                Lang.Put(g, cells[i].Item1, small, muted, 10 * k + i * cw, 3 * k);
+                Lang.Put(g, cells[i].Item2, big, ink, 8 * k + i * cw, 15 * k);
             }
-            g.DrawString(Note, small, muted, 10 * k, 45 * k);
+            Lang.Put(g, Note, small, muted, 10 * k, 45 * k);
         }
     }
 }
@@ -330,7 +331,7 @@ sealed class PrinterRenderer : IDisposable
             _next %= _textures.Count;
             Draw(_hdrRtv, _level.Resolution, _level.Resolution, 4,
                 new FrameData { Time = time, Pass = p, FrameNo = _frame, TexSize = TextureSize, Weight = 1f / _level.Passes, Res = _level.Resolution,
-                    GlowR = Theme.Now.Glow.R / 255f, GlowG = Theme.Now.Glow.G / 255f, GlowB = Theme.Now.Glow.B / 255f, Style = Theme.Now.Festive ? 1 : Theme.Now.Hacker ? 2 : 0 });
+                    GlowR = Theme.Now.Glow.R / 255f, GlowG = Theme.Now.Glow.G / 255f, GlowB = Theme.Now.Glow.B / 255f, Style = Theme.Now.Festive ? 1 : Theme.Now.Hacker ? 2 : Theme.Now.Black ? 3 : 0 });
         }
         _frame++;
 

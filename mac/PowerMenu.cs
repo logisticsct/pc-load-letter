@@ -1,0 +1,132 @@
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+
+namespace PCLoadMonitor;
+
+
+/// <summary>What the POWER drawer shows: watts, the battery, and every power sensor that was found.</summary>
+public sealed class PowerMenu : Control
+{
+    const int W = 320, H = 468, ListTop = 214, Line = 17;
+    readonly MainForm _main;
+    int _top; // first line of the list on show
+
+    public PowerMenu(MainForm main)
+    {
+        _main = main;
+    }
+
+    float K => Width / (float)W;
+    static int Fits => (H - 26 - ListTop) / Line;
+
+    protected override void OnMouseWheel(MouseEventArgs e) { _top -= Math.Sign(e.Delta) * 3; Invalidate(); }
+
+    /// <summary>The list: a heading for each piece of hardware, then its sensors.</summary>
+    List<(string? Heading, Stat? Stat)> Lines()
+    {
+        // The sensor thread finds them in any order; show the ones people look for first
+        string[] order = ["Whole Mac", "Battery", "Power adapter", "Processor", "Graphics"], last = ["Memory", "Screen", "Main board", "Thunderbolt"];
+        int Place(string g) => Array.IndexOf(order, g) is >= 0 and var a ? a : Array.IndexOf(last, g) is >= 0 and var b ? 20 + b : 10;
+        var lines = new List<(string?, Stat?)>();
+        foreach (var g in _main.Powers.Where(p => p.Stat.Unit != "RPM").GroupBy(p => p.Group).OrderBy(g => Place(g.Key)))
+        {
+            lines.Add((g.Key, null));
+            lines.AddRange(g.OrderBy(p => p.Stat.Unit switch { "%" => 0, "W" => 1, "V" => 2, _ => 3 }).Select(p => ((string?)null, (Stat?)p.Stat)));
+        }
+        return lines;
+    }
+
+    protected override void OnPaint(PaintEventArgs e) => Theme.With(Theme.Chosen, () => Draw(e));
+    void Draw(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(Theme.Page);
+        g.ScaleTransform(K, K);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        using var title = new Font("Segoe UI Semibold", 17, GraphicsUnit.Pixel);
+        using var small = new Font(Theme.Mono, 10, GraphicsUnit.Pixel);
+        using var text = new Font(Theme.Mono, 11, GraphicsUnit.Pixel);
+        using var bold = new Font(Theme.Mono, 11, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var value = new Font(Theme.Mono, 17, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var big = new Font(Theme.Mono, 26, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var fit = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        void Say(string s, Font f, Color c, float x, float y, float room = 0) { using var b = new SolidBrush(c); Lang.Put(g, s, f, b, x, y, StringFormat.GenericTypographic, room); }
+        void Right(string s, Font f, Color c, float x, float y) => Say(s, f, c, x - Lang.Size(g, s, f, 1000, StringFormat.GenericTypographic).Width, y);
+        void Box(RectangleF r)
+        {
+            using var p = Ui.Rounded(r, 8);
+            using var fill = new SolidBrush(Theme.Raised);
+            using var edge = new Pen(Theme.Edge);
+            g.FillPath(fill, p);
+            g.DrawPath(edge, p);
+        }
+
+        Say("Power", title, Theme.Ink, 14, 10);
+        Right(_main.ReadingSpan, small, Theme.Muted, W - 14, 16);
+
+        // Watts
+        Box(new RectangleF(12, 40, W - 24, 78));
+        var whole = _main.WholeMac;
+        double? parts = (_main.Last?.CpuWatts ?? 0) + (_main.Last?.GpuWatts ?? 0) is > 0 and var sum ? sum : null;
+        bool both = _main.Last is { CpuWatts: not null, GpuWatts: not null };
+        Say(whole != null ? "WHOLE MAC" : both || parts is null ? "CPU + GRAPHICS" : _main.Last?.CpuWatts is null ? "GRAPHICS ONLY" : "CPU ONLY", small, Theme.Ink, 24, 50);
+        Say(whole is { Stat.Now: { } w } ? $"{w:0} W" : parts is { } p2 ? $"{p2:0} W" : "-- W", big, whole != null || parts != null ? Theme.Accent : Theme.Muted, 23, 63);
+        Say(whole != null ? _main.Battery is { PluggedIn: false } ? "Running on the battery" : _main.Battery is { AdapterWatts: { } a } ? $"Plugged in, {a:0} W adapter" : "Measured by the Mac itself" : "Not the whole Mac: no sensor for that found", small, Theme.Muted, 24, 99);
+
+        // Battery
+        var cells = new RectangleF(12, 126, W - 24, 70);
+        Box(cells);
+        var b0 = _main.Battery;
+        (string Name, string Value, string State, Color Tone)[] three = b0 is null ? [("BATTERY", "--", _main.SensorStatus == "OK" ? "none found" : "reading", Theme.Muted), ("HEALTH", "--", "", Theme.Muted), ("CYCLES", "--", "", Theme.Muted)] :
+        [
+            ("BATTERY", $"{b0.Percent:0}%", b0.Charging ? "charging" : b0.PluggedIn ? "plugged in" : "in use", b0.Percent < 15 && !b0.PluggedIn ? Theme.Amber : Theme.Mint),
+            // Apple calls for service below 80% of what the battery held when new
+            ("HEALTH", b0.Health is { } h ? $"{Math.Min(h, 100):0}%" : "--", b0.Health is not { } h2 ? "not given" : h2 >= 80 ? "OK" : "SERVICE", b0.Health is null ? Theme.Muted : b0.Health >= 80 ? Theme.Mint : Theme.Amber),
+            ("CYCLES", b0.Cycles is { } n ? $"{n}" : "--", b0.RatedCycles is > 0 and { } of ? $"made for {of}" : "charges so far", b0.Cycles > b0.RatedCycles && b0.RatedCycles > 0 ? Theme.Amber : Theme.Ink),
+        ];
+        for (int i = 0; i < 3; i++)
+        {
+            float x = cells.X + i * cells.Width / 3;
+            if (i > 0) using (var line = new Pen(Theme.Edge)) g.DrawLine(line, x, cells.Y, x, cells.Bottom);
+            Say(three[i].Name, small, Theme.Ink, x + 10, cells.Y + 9);
+            Say(three[i].Value, value, three[i].Tone, x + 9, cells.Y + 23);
+            Say(three[i].State, small, three[i].Tone == Theme.Ink ? Theme.Muted : three[i].Tone, x + 10, cells.Y + 49);
+        }
+
+        // Everything
+        var lines = Lines();
+        Right("now", small, Theme.Faint, 206, 200);
+        Right("low", small, Theme.Faint, 256, 200);
+        Right("high", small, Theme.Faint, 306, 200);
+        if (lines.Count == 0)
+        {
+            using var b = new SolidBrush(Theme.Muted);
+            Lang.Put(g, "No power sensors found yet. " + (_main.SensorStatus == "OK" ? "This Mac may not have any that can be read." : _main.SensorStatus), text, b, new RectangleF(12, ListTop + 6, W - 24, 80));
+        }
+        _top = Math.Clamp(_top, 0, Math.Max(0, lines.Count - Fits));
+        float y = ListTop;
+        foreach (var (heading, stat) in lines.Skip(_top).Take(Fits))
+        {
+            using var ink = new SolidBrush(heading != null ? Theme.Accent : Theme.Ink);
+            if (stat is null) Lang.Put(g, heading!, bold, ink, new RectangleF(11, y, W - 24, Line), fit);
+            else
+            {
+                Lang.Put(g, stat.Name, text, ink, new RectangleF(17, y, 140, Line), fit);
+                Right(stat.Now is { } v ? Short(stat, v) + stat.Unit : "--", bold, Theme.Ink, 206, y + 1);
+                Right(stat.Count > 0 ? Short(stat, stat.Min) : "--", text, Theme.Muted, 256, y + 1);
+                Right(stat.Count > 0 ? Short(stat, stat.Max) : "--", text, Theme.Muted, 306, y + 1);
+            }
+            y += Line;
+        }
+        if (lines.Count > Fits)
+        {
+            float all = Fits * Line, bar = Math.Max(20, all * Fits / lines.Count);
+            using var back = new SolidBrush(Theme.Track);
+            g.FillRectangle(back, W - 6, ListTop + (all - bar) * _top / (lines.Count - Fits), 3, bar);
+        }
+        Say(lines.Count > Fits ? "Scroll for more." : "", small, Theme.Faint, 14, H - 18);
+    }
+
+    static string Short(Stat s, double v) => s.Format(v)[..^s.Unit.Length].TrimEnd();
+}

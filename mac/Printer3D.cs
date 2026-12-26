@@ -1,0 +1,427 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
+using System.Text;
+using Silk.NET.WebGPU;
+using Silk.NET.WebGPU.Extensions.WGPU;
+using Buffer = Silk.NET.WebGPU.Buffer;
+
+namespace PCLoadMonitor;
+
+/// <summary>How hard the 3D test works. Resolution is the render size; the drawer shows it shrunk down.</summary>
+public sealed record GpuLevel(string Name, int Resolution, int Passes, int TextureSize, double MemoryShare, int MaxTextures)
+{
+    public static readonly GpuLevel[] All =
+    [
+        new("Moderate", 1536, 2, 4096, 0.10, 4),
+        new("High", 2560, 4, 8192, 0.40, 32),
+        new("Max", 3840, 8, 16384, 0.75, 20),
+    ];
+}
+
+/// <summary>
+/// The finished pictures, handed from the 3D process to the dashboard through a small shared file.
+/// Two pictures take turns, and the number at the start says which one is complete.
+/// </summary>
+public sealed unsafe class SharedView : IDisposable
+{
+    public const int Size = 840, Bytes = Size * Size * 4, Header = 64;
+    readonly MemoryMappedFile _file;
+    readonly MemoryMappedViewAccessor _view;
+    readonly byte* _at;
+
+    public SharedView(string path)
+    {
+        _file = MemoryMappedFile.CreateFromFile(path, FileMode.OpenOrCreate, null, Header + 2L * Bytes);
+        _view = _file.CreateViewAccessor();
+        _view.SafeMemoryMappedViewHandle.AcquirePointer(ref _at);
+    }
+
+    public int Number => Volatile.Read(ref *(int*)_at);
+    public ReadOnlySpan<byte> Latest => new(_at + Header + (long)(Number & 1) * Bytes, Bytes);
+    public Span<byte> Next => new(_at + Header + (long)((Number + 1) & 1) * Bytes, Bytes);
+    public void Done() => Volatile.Write(ref *(int*)_at, Number + 1);
+
+    public void Dispose() { _view.SafeMemoryMappedViewHandle.ReleasePointer(); _view.Dispose(); _file.Dispose(); }
+}
+
+/// <summary>
+/// The 3D test's own process ("--printer level file"), so that a graphics crash cannot take the monitor down.
+/// It has no window: it draws out of sight, puts the pictures in the shared file, and reports on stdout until stdin closes.
+/// </summary>
+public static class Printer3D
+{
+    static volatile bool _quit;
+    static readonly Lock Out = new();
+    static void Send(string s) { lock (Out) try { Console.Out.WriteLine(s); Console.Out.Flush(); } catch (IOException) { } }
+
+    public static void Run(string level, string file)
+    {
+        // "size,passes,texture,memoryShare,maxTextures" is accepted too, for custom loads.
+        var p = level.Split(',');
+        var l = int.TryParse(p[0], out var i) && p.Length == 1 ? GpuLevel.All[Math.Clamp(i, 0, GpuLevel.All.Length - 1)]
+            : new GpuLevel("Custom", int.Parse(p[0]), int.Parse(p[1]), int.Parse(p[2]), double.Parse(p[3], CultureInfo.InvariantCulture), int.Parse(p[4]));
+        new Thread(() => { try { while (Console.In.ReadLine() is not null) { } } catch (IOException) { } _quit = true; }) { IsBackground = true }.Start();
+        try { Work(l, file); }
+        catch (Exception e) { Send("ERR;" + e.Message.ReplaceLineEndings(" ")); Environment.Exit(1); }
+        Environment.Exit(0); // leaves the driver's cleanup to the system, which cannot hang
+    }
+
+    static void Work(GpuLevel level, string file)
+    {
+        using var view = new SharedView(file);
+        var r = new PrinterRenderer(level);
+        Send("INFO;" + r.AdapterName);
+        Send("READY;");
+        r.LoadTextures(() => _quit, gb => Send(string.Create(CultureInfo.InvariantCulture, $"NOTE;Loading textures: {gb:0.0} GB")));
+        var note = $"{level.Resolution}×{level.Resolution}, {level.Passes} rays/pixel, {r.TextureCount} × {r.TextureSize / 1024}K textures, {r.TextureGb:0.0} GB";
+        Send("INFO;" + note);
+        Send("NOTE;" + note);
+        var clock = Stopwatch.StartNew();
+        double mark = 0, shown = -1;
+        int frames = 0;
+        while (!_quit)
+        {
+            if (!r.Frame((float)clock.Elapsed.TotalSeconds, () => _quit)) break;
+            frames++;
+            double now = clock.Elapsed.TotalSeconds;
+            if (now - shown > 0.03) { r.Picture(view.Next); view.Done(); shown = now; }
+            now = clock.Elapsed.TotalSeconds;
+            if (now - mark < 1) continue;
+            Send(string.Create(CultureInfo.InvariantCulture, $"FPS;{frames / (now - mark):0.00}"));
+            (mark, frames) = (now, 0);
+        }
+    }
+}
+
+/// <summary>Draws the scene through WebGPU, which is Metal on a Mac.</summary>
+sealed unsafe class PrinterRenderer
+{
+    [StructLayout(LayoutKind.Sequential)]
+    struct FrameData { public float Time; public uint Pass, FrameNo; public float TexSize, Weight, Res, Seed, Pad, GlowR, GlowG, GlowB, Style; }
+
+    const TextureFormat Color = TextureFormat.Rgba8Unorm, Light = TextureFormat.Rgba16float;
+    const int Uniforms = 256, Slots = 64;
+    readonly WebGPU _gpu;
+    readonly Wgpu _native;
+    readonly Adapter* _adapter;
+    readonly Device* _dev;
+    readonly Queue* _queue;
+    readonly BindGroupLayout* _layout;
+    readonly PipelineLayout* _pipes;
+    readonly RenderPipeline* _gen, _scene, _present, _shrinkColor, _shrinkLight;
+    readonly Buffer* _cb, _back;
+    readonly Sampler* _wrap;
+    readonly Texture* _hdr, _out;
+    readonly TextureView* _hdrTop, _hdrAll, _outView;
+    readonly BindGroup* _presentWith;
+    readonly List<(nint Tex, nint View)> _textures = [];
+    readonly Dictionary<(int, int), nint> _pairs = [];
+    readonly GpuLevel _level;
+    readonly uint _largest;
+    readonly bool _ownMemory;
+    static string? _fault;
+    static readonly PfnErrorCallback Fault = PfnErrorCallback.From((type, message, _) => _fault ??= $"{type}: {Marshal.PtrToStringUTF8((nint)message)}");
+    static bool _mapped;
+    static readonly PfnBufferMapCallback Mapped = PfnBufferMapCallback.From((status, _) => { if (status == BufferMapAsyncStatus.Success) _mapped = true; else _fault ??= "the picture could not be read back: " + status; });
+    uint _frame;
+    int _next, _slot;
+    double _lines = 32; // how many rows of pixels go to the graphics chip at a time
+
+    public string AdapterName { get; }
+    public int TextureSize { get; private set; }
+    public int TextureCount => _textures.Count;
+    public double TextureGb => _textures.Count * Bytes(TextureSize) / (1024.0 * 1024 * 1024);
+    static double Bytes(int size) => 4.0 * size * size * 4 / 3; // RGBA8 plus mip levels
+
+    public PrinterRenderer(GpuLevel level)
+    {
+        _level = level;
+        _gpu = WebGPU.GetApi();
+        if (!_gpu.TryGetDeviceExtension(null, out _native)) throw new InvalidOperationException("The graphics library is incomplete.");
+        var instance = _gpu.CreateInstance(new InstanceDescriptor());
+        Adapter* adapter = null;
+        string? why = null;
+        var wanted = new RequestAdapterOptions { PowerPreference = PowerPreference.HighPerformance }; // the AMD chip in a MacBook Pro that has two
+        _gpu.InstanceRequestAdapter(instance, in wanted, PfnRequestAdapterCallback.From((s, a, m, _) => { adapter = a; if (s != RequestAdapterStatus.Success) why = Marshal.PtrToStringUTF8((nint)m); }), null);
+        if (adapter is null) throw new InvalidOperationException("No graphics chip that can run the 3D test was found. " + why);
+        _adapter = adapter;
+        AdapterProperties about = default;
+        _gpu.AdapterGetProperties(adapter, &about);
+        AdapterName = $"{Marshal.PtrToStringUTF8((nint)about.Name)} ({about.BackendType})";
+        _ownMemory = about.AdapterType == AdapterType.DiscreteGpu;
+
+        SupportedLimits can = default;
+        _gpu.AdapterGetLimits(adapter, &can);
+        _largest = can.Limits.MaxTextureDimension2D;
+        var limits = new RequiredLimits { Limits = can.Limits };
+        var ask = new DeviceDescriptor { RequiredLimits = &limits };
+        Device* dev = null;
+        _gpu.AdapterRequestDevice(adapter, in ask, PfnRequestDeviceCallback.From((s, d, m, _) => { dev = d; if (s != RequestDeviceStatus.Success) why = Marshal.PtrToStringUTF8((nint)m); }), null);
+        if (dev is null) throw new InvalidOperationException("The graphics chip did not start. " + why);
+        _dev = dev;
+        _gpu.DeviceSetUncapturedErrorCallback(dev, Fault, null);
+        _queue = _gpu.DeviceGetQueue(dev);
+
+        // The same four things for every shader: settings, two textures and a sampler
+        var slots = stackalloc BindGroupLayoutEntry[4];
+        slots[0] = new() { Binding = 0, Visibility = ShaderStage.Fragment, Buffer = new() { Type = BufferBindingType.Uniform, HasDynamicOffset = true, MinBindingSize = (ulong)sizeof(FrameData) } };
+        for (uint i = 1; i <= 2; i++) slots[i] = new() { Binding = i, Visibility = ShaderStage.Fragment, Texture = new() { SampleType = TextureSampleType.Float, ViewDimension = TextureViewDimension.Dimension2D } };
+        slots[3] = new() { Binding = 4, Visibility = ShaderStage.Fragment, Sampler = new() { Type = SamplerBindingType.Filtering } };
+        _layout = _gpu.DeviceCreateBindGroupLayout(dev, new BindGroupLayoutDescriptor { EntryCount = 4, Entries = slots });
+        var one = _layout;
+        _pipes = _gpu.DeviceCreatePipelineLayout(dev, new PipelineLayoutDescriptor { BindGroupLayoutCount = 1, BindGroupLayouts = &one });
+
+        var vs = Shader("FullscreenVS");
+        var shrink = Shader(ShrinkCode);
+        _gen = Pipeline(vs, "FullscreenVS", Shader("TextureGenPS"), "TextureGenPS", Color);
+        string scene = Theme.Now.Louie ? "LouiePS" : Theme.Now.Raccoon ? "RaccoonPS" : "ScenePS";
+        _scene = Pipeline(vs, "FullscreenVS", Shader(scene), scene, Light, add: true);
+        _present = Pipeline(vs, "FullscreenVS", Shader("PresentPS"), "PresentPS", Color);
+        _shrinkColor = Pipeline(shrink, "vs", shrink, "fs", Color);
+        _shrinkLight = Pipeline(shrink, "vs", shrink, "fs", Light);
+        Check();
+
+        _cb = _gpu.DeviceCreateBuffer(dev, new BufferDescriptor { Size = Uniforms * Slots, Usage = BufferUsage.Uniform | BufferUsage.CopyDst });
+        _back = _gpu.DeviceCreateBuffer(dev, new BufferDescriptor { Size = (ulong)Pitch * SharedView.Size, Usage = BufferUsage.MapRead | BufferUsage.CopyDst });
+        _wrap = _gpu.DeviceCreateSampler(dev, new SamplerDescriptor
+        {
+            AddressModeU = AddressMode.Repeat, AddressModeV = AddressMode.Repeat, AddressModeW = AddressMode.Repeat,
+            MagFilter = FilterMode.Linear, MinFilter = FilterMode.Linear, MipmapFilter = MipmapFilterMode.Linear, LodMinClamp = 0, LodMaxClamp = 32, MaxAnisotropy = 1,
+        });
+        _hdr = Make(level.Resolution, Light, TextureUsage.RenderAttachment | TextureUsage.TextureBinding);
+        _out = Make(SharedView.Size, Color, TextureUsage.RenderAttachment | TextureUsage.CopySrc, mips: false);
+        _hdrTop = Level(_hdr, Light, 0);
+        _hdrAll = Level(_hdr, Light, 0, Mips(level.Resolution));
+        _outView = Level(_out, Color, 0);
+        _presentWith = Bind(_hdrAll, _hdrAll);
+        Check();
+    }
+
+    const int Pitch = (SharedView.Size * 4 + 255) / 256 * 256; // copies out of a texture need rows of a multiple of 256 bytes
+
+    const string ShrinkCode = """
+        @group(0) @binding(1) var source: texture_2d<f32>;
+        @group(0) @binding(4) var smooth_: sampler;
+        struct V { @builtin(position) at: vec4f, @location(0) uv: vec2f }
+        @vertex fn vs(@builtin(vertex_index) i: u32) -> V {
+            let p = vec2f(select(-1.0, 3.0, i == 1u), select(-1.0, 3.0, i == 2u));
+            return V(vec4f(p, 0.0, 1.0), vec2f(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5));
+        }
+        @fragment fn fs(v: V) -> @location(0) vec4f { return textureSampleLevel(source, smooth_, v.uv, 0.0); }
+        """;
+
+    void Check()
+    {
+        if (_fault is { } f) throw new InvalidOperationException(f.Length > 400 ? f[..400] : f);
+    }
+
+    ShaderModule* Shader(string name)
+    {
+        if (name.Contains("fn "))
+        {
+            var text = Encoding.UTF8.GetBytes(name + "\0");
+            fixed (byte* t = text)
+            {
+                var wgsl = new ShaderModuleWGSLDescriptor { Chain = new() { SType = SType.ShaderModuleWgslDescriptor }, Code = t };
+                return _gpu.DeviceCreateShaderModule(_dev, new ShaderModuleDescriptor { NextInChain = (ChainedStruct*)&wgsl });
+            }
+        }
+        using var s = typeof(PrinterRenderer).Assembly.GetManifestResourceStream(name + ".spv")!;
+        var b = new byte[s.Length];
+        s.ReadExactly(b);
+        fixed (byte* code = b)
+        {
+            var spirv = new ShaderModuleSPIRVDescriptor { Chain = new() { SType = SType.ShaderModuleSpirvDescriptor }, CodeSize = (uint)b.Length / 4, Code = (uint*)code };
+            return _gpu.DeviceCreateShaderModule(_dev, new ShaderModuleDescriptor { NextInChain = (ChainedStruct*)&spirv });
+        }
+    }
+
+    RenderPipeline* Pipeline(ShaderModule* vs, string vsName, ShaderModule* ps, string psName, TextureFormat to, bool add = false)
+    {
+        byte* v = Utf8StringMarshaller.ConvertToUnmanaged(vsName), p = Utf8StringMarshaller.ConvertToUnmanaged(psName);
+        var sum = new BlendComponent { Operation = BlendOperation.Add, SrcFactor = BlendFactor.One, DstFactor = BlendFactor.One };
+        var blend = new BlendState { Color = sum, Alpha = sum };
+        var target = new ColorTargetState { Format = to, WriteMask = ColorWriteMask.All, Blend = add ? &blend : null };
+        var fragment = new FragmentState { Module = ps, EntryPoint = p, TargetCount = 1, Targets = &target };
+        var made = _gpu.DeviceCreateRenderPipeline(_dev, new RenderPipelineDescriptor
+        {
+            Layout = _pipes, Vertex = new() { Module = vs, EntryPoint = v }, Fragment = &fragment,
+            Primitive = new() { Topology = PrimitiveTopology.TriangleList, FrontFace = FrontFace.Ccw, CullMode = CullMode.None }, Multisample = new() { Count = 1, Mask = uint.MaxValue },
+        });
+        Utf8StringMarshaller.Free(v);
+        Utf8StringMarshaller.Free(p);
+        return made;
+    }
+
+    static int Mips(int size) => (int)Math.Log2(size) + 1;
+
+    Texture* Make(int size, TextureFormat format, TextureUsage usage, bool mips = true) => _gpu.DeviceCreateTexture(_dev, new TextureDescriptor
+    {
+        Dimension = TextureDimension.Dimension2D, Format = format, Usage = usage, MipLevelCount = mips ? (uint)Mips(size) : 1, SampleCount = 1, Size = new((uint)size, (uint)size, 1),
+    });
+
+    TextureView* Level(Texture* t, TextureFormat format, int from, int count = 1) => _gpu.TextureCreateView(t, new TextureViewDescriptor
+        { Format = format, Dimension = TextureViewDimension.Dimension2D, BaseMipLevel = (uint)from, MipLevelCount = (uint)count, BaseArrayLayer = 0, ArrayLayerCount = 1, Aspect = TextureAspect.All });
+
+    BindGroup* Bind(TextureView* a, TextureView* b)
+    {
+        var e = stackalloc BindGroupEntry[4];
+        e[0] = new() { Binding = 0, Buffer = _cb, Size = Uniforms };
+        e[1] = new() { Binding = 1, TextureView = a };
+        e[2] = new() { Binding = 2, TextureView = b };
+        e[3] = new() { Binding = 4, Sampler = _wrap };
+        return _gpu.DeviceCreateBindGroup(_dev, new BindGroupDescriptor { Layout = _layout, EntryCount = 4, Entries = e });
+    }
+
+    /// <summary>One draw over the whole target or a band of it, in a command buffer of its own. Returns its number, to wait for.</summary>
+    ulong Draw(TextureView* target, RenderPipeline* pipeline, BindGroup* with, int w, int top, int rows, in FrameData data, bool clear, CommandEncoder* into = null)
+    {
+        uint at = (uint)(_slot++ % Slots) * Uniforms;
+        var copy = data;
+        _gpu.QueueWriteBuffer(_queue, _cb, at, &copy, (nuint)sizeof(FrameData));
+        var enc = into != null ? into : _gpu.DeviceCreateCommandEncoder(_dev, new CommandEncoderDescriptor());
+        var color = new RenderPassColorAttachment { View = target, LoadOp = clear ? LoadOp.Clear : LoadOp.Load, StoreOp = StoreOp.Store };
+        var pass = _gpu.CommandEncoderBeginRenderPass(enc, new RenderPassDescriptor { ColorAttachmentCount = 1, ColorAttachments = &color });
+        _gpu.RenderPassEncoderSetPipeline(pass, pipeline);
+        _gpu.RenderPassEncoderSetBindGroup(pass, 0, with, 1, &at);
+        _gpu.RenderPassEncoderSetScissorRect(pass, 0, (uint)top, (uint)w, (uint)rows);
+        _gpu.RenderPassEncoderDraw(pass, 3, 1, 0, 0);
+        _gpu.RenderPassEncoderEnd(pass);
+        _gpu.RenderPassEncoderRelease(pass);
+        return into != null ? 0 : Submit(enc);
+    }
+
+    ulong Submit(CommandEncoder* enc)
+    {
+        var commands = _gpu.CommandEncoderFinish(enc, new CommandBufferDescriptor());
+        ulong number = _native.QueueSubmitForIndex(_queue, 1, &commands);
+        _gpu.CommandBufferRelease(commands);
+        _gpu.CommandEncoderRelease(enc);
+        return number;
+    }
+
+    void Wait(ulong number)
+    {
+        var until = new WrappedSubmissionIndex { Queue = _queue, SubmissionIndex = number };
+        _native.DevicePoll(_dev, true, &until);
+        Check();
+    }
+
+    /// <summary>
+    /// Goes down the target in bands, each sized to take about 12 ms. The screen itself is drawn by the same chip, and one long
+    /// job would freeze it. Two bands are always queued, so the chip never waits for the next.
+    /// </summary>
+    bool Bands(TextureView* target, RenderPipeline* pipeline, BindGroup* with, int size, FrameData data, bool clear, Func<bool> quit)
+    {
+        var clock = Stopwatch.StartNew();
+        ulong? before = null;
+        double last = 0;
+        int earlier = 0;
+        for (int y = 0; y < size;)
+        {
+            if (quit()) return false;
+            int rows = Math.Min(size - y, Math.Clamp((int)_lines, 1, size));
+            ulong mine = Draw(target, pipeline, with, size, y, rows, data, clear && y == 0);
+            y += rows;
+            if (before is { } b)
+            {
+                Wait(b);
+                double now = clock.Elapsed.TotalMilliseconds, took = Math.Max(now - last, 0.05);
+                last = now;
+                if (earlier >= (int)_lines / 2) _lines = Math.Clamp(_lines * Math.Clamp(12 / took, 0.5, 1.5), 4, 4096); // a short last band says little
+            }
+            (before, earlier) = (mine, rows);
+        }
+        if (before is { } end) Wait(end);
+        return true;
+    }
+
+    void MakeMips(Texture* t, TextureFormat format, int size)
+    {
+        var enc = _gpu.DeviceCreateCommandEncoder(_dev, new CommandEncoderDescriptor());
+        var pipeline = format == Color ? _shrinkColor : _shrinkLight;
+        var made = new List<(nint, nint)>();
+        for (int m = 1; m < Mips(size); m++)
+        {
+            TextureView* from = Level(t, format, m - 1), to = Level(t, format, m);
+            var with = Bind(from, from);
+            Draw(to, pipeline, with, Math.Max(1, size >> m), 0, Math.Max(1, size >> m), default, true, enc);
+            _gpu.BindGroupRelease(with);
+            _gpu.TextureViewRelease(from);
+            _gpu.TextureViewRelease(to);
+        }
+        Wait(Submit(enc));
+    }
+
+    public void LoadTextures(Func<bool> quit, Action<double> progress)
+    {
+        double room = Mac.GraphicsMemory(_ownMemory) * _level.MemoryShare;
+        TextureSize = (int)Math.Min(_level.TextureSize, _largest);
+        while (TextureSize > 1024 && Bytes(TextureSize) * 2 > room) TextureSize /= 2; // less memory: smaller textures
+        int count = (int)Math.Clamp(room / Bytes(TextureSize), 2, _level.MaxTextures);
+        var none = Make(1, Color, TextureUsage.TextureBinding, mips: false);
+        var blank = Level(none, Color, 0);
+        var empty = Bind(blank, blank);
+        for (int i = 0; i < count && !quit(); i++)
+        {
+            var t = Make(TextureSize, Color, TextureUsage.RenderAttachment | TextureUsage.TextureBinding);
+            if (_fault is { } f && i >= 2 && f.Contains("memory", StringComparison.OrdinalIgnoreCase)) { _fault = null; break; } // full; use what fits
+            Check();
+            var top = Level(t, Color, 0);
+            _lines = Math.Min(_lines, 512);
+            if (!Bands(top, _gen, empty, TextureSize, new FrameData { TexSize = TextureSize, Seed = i }, true, quit)) return;
+            _gpu.TextureViewRelease(top);
+            MakeMips(t, Color, TextureSize);
+            _textures.Add(((nint)t, (nint)Level(t, Color, 0, Mips(TextureSize))));
+            progress(TextureGb);
+        }
+        _lines = 32;
+        Check();
+    }
+
+    /// <summary>False if it was stopped part of the way.</summary>
+    public bool Frame(float time, Func<bool> quit)
+    {
+        if (_textures.Count == 0) return false;
+        for (uint p = 0; p < _level.Passes; p++)
+        {
+            // Walk through every texture so all of the filled memory is really being read.
+            var pair = (_next++ % _textures.Count, _next++ % _textures.Count);
+            _next %= _textures.Count;
+            if (!_pairs.TryGetValue(pair, out var with)) _pairs[pair] = with = (nint)Bind((TextureView*)_textures[pair.Item1].View, (TextureView*)_textures[pair.Item2].View);
+            var data = new FrameData
+            {
+                Time = time, Pass = p, FrameNo = _frame, TexSize = TextureSize, Weight = 1f / _level.Passes, Res = _level.Resolution,
+                GlowR = Theme.Now.Glow.R / 255f, GlowG = Theme.Now.Glow.G / 255f, GlowB = Theme.Now.Glow.B / 255f, Style = Theme.Now.Festive ? 1 : Theme.Now.Hacker ? 2 : Theme.Now.Black ? 3 : 0,
+            };
+            if (!Bands(_hdrTop, _scene, (BindGroup*)with, _level.Resolution, data, p == 0, quit)) return false;
+        }
+        _frame++;
+        return true;
+    }
+
+    /// <summary>Shrinks the last frame to the size of the drawer and copies it out.</summary>
+    public void Picture(Span<byte> to)
+    {
+        MakeMips(_hdr, Light, _level.Resolution);
+        var enc = _gpu.DeviceCreateCommandEncoder(_dev, new CommandEncoderDescriptor());
+        Draw(_outView, _present, _presentWith, SharedView.Size, 0, SharedView.Size, new FrameData { Res = SharedView.Size, Pad = MathF.Log2((float)_level.Resolution / SharedView.Size) }, true, enc);
+        var from = new ImageCopyTexture { Texture = _out, Aspect = TextureAspect.All };
+        var into = new ImageCopyBuffer { Buffer = _back, Layout = new() { BytesPerRow = Pitch, RowsPerImage = SharedView.Size } };
+        var size = new Extent3D(SharedView.Size, SharedView.Size, 1);
+        _gpu.CommandEncoderCopyTextureToBuffer(enc, in from, in into, in size);
+        ulong number = Submit(enc);
+        _mapped = false;
+        const int all = Pitch * SharedView.Size;
+        _gpu.BufferMapAsync(_back, MapMode.Read, 0, all, Mapped, null);
+        Wait(number);
+        for (int i = 0; i < 100 && !_mapped; i++) { _native.DevicePoll(_dev, true, null); Check(); }
+        if (!_mapped) throw new InvalidOperationException("the picture could not be read back");
+        var rows = new ReadOnlySpan<byte>(_gpu.BufferGetConstMappedRange(_back, 0, all), all);
+        for (int y = 0; y < SharedView.Size; y++) rows.Slice(y * Pitch, SharedView.Size * 4).CopyTo(to[(y * SharedView.Size * 4)..]);
+        _gpu.BufferUnmap(_back);
+    }
+}
