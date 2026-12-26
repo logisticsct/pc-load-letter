@@ -36,18 +36,24 @@ The short version. Every button, card and setting is explained under [The dashbo
 **HP Inkjet**: the default skin. The 3D test is an inkjet printer.
 ![HP Inkjet skin, with the 3D test running](docs/hp-inkjet.png)
 
-**Louie Mode**: a Doberman pharaoh in front of the pyramids, and another one chasing a crowd of chicken drumsticks.
-![Louie Mode skin, with the 3D test running](docs/louie.png)
+**Original Purple**
+![Original Purple skin, with the 3D test running](docs/original-purple.png)
 
+**Graphite**
+![Graphite skin, with the 3D test running](docs/graphite.png)
+
+**Billiam Mode**: hacker green, with falling code.
+![Billiam Mode skin, with the Power drawer open](docs/billiam.png)
+
+**Christmas**: snow, lights and a hat for the printer.
+![Christmas skin, with the 3D test running](docs/christmas.png)
+
+### Just for fun
 **Raccoon**: the 3D printer makes way for a family of raccoons eating trash.
 ![Raccoon skin, with the Fans drawer open](docs/raccoon.png)
 
-**Billiam Mode**
-![Billiam Mode skin, with the Power drawer open](docs/billiam.png)
-
-| Christmas | Graphite |
-|---|---|
-| ![Christmas skin](docs/christmas.png) | ![Graphite skin](docs/graphite.png) |
+**Louie Mode**: a Doberman pharaoh in front of the pyramids, and another one chasing a crowd of chicken drumsticks.
+![Louie Mode skin, with the 3D test running](docs/louie.png)
 
 *The screenshots show the real app with sample sensor readings, on a machine without a graphics card. That is why the FPS is so low; a real graphics card is far faster.*
 
