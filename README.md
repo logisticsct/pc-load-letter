@@ -1,5 +1,4 @@
 # PC Load Letter
-Version 1.0.2c (also shown in Settings > Credits, in every run's log, and in the exe's Properties > Details)
 
 **A stress test and hardware monitor for Windows PCs, in one exe, and now for Macs.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD.
 It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**.
