@@ -1,1 +1,296 @@
-# pc-load-letter
+# PC Load Letter
+
+**A stress test and hardware monitor for Windows PCs, in one exe.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD.
+It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**.
+
+### [⬇ Download the latest version](https://github.com/logisticsct/pc-load-letter/releases/latest)
+Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.1a**, an early test version.
+
+![The dashboard during a test, in the HP Inkjet skin](docs/hp-inkjet.png)
+
+## Why use it
+- **Plain answers.** STABLE or FAIL for the PC, and OK or FAIL for the CPU, RAM, GPU and SSD, so you know which part let you down. No scores.
+- **It checks the work.** Every CPU result is compared with the known right answer, and memory and SSD data is read back and compared.
+- **Nothing starts by itself.** Until you press START, it only shows live readings.
+- **It stops when it should.** By default the first error or the heat limit ends the test.
+
+## Features
+| | |
+|---|---|
+| **CPU test** | One worker on every thread: Moderate, High or Max |
+| **Memory test** | Fills half of the free RAM with six patterns, reads it all back and logs the address of any wrong value |
+| **3D GPU test** | A ray-traced inkjet printer, with levels up to one sized for an RTX 5090. Shows FPS, temperature, load and power |
+| **SSD test** | Writes, reads back and compares every byte on the Windows drive. Off unless you turn it on |
+| **Live readings** | Now, average, lowest and highest for CPU, GPU and SSD: temperature, speed, power and load |
+| **Power** | 12V, 5V and 3.3V rails and wattage, where the hardware reports them |
+| **Fans** | Every fan and pump speed the app can find |
+| **Export Specs** | A plain text file with the PC's specs, installed apps and last test results |
+| **Logs** | A log and a second-by-second CSV of every run |
+| **Six skins** | HP Inkjet, Graphite, Original Purple, Christmas, Billiam Mode and Raccoon |
+
+## Screenshots
+**Raccoon**: the 3D printer makes way for a family of raccoons eating trash.
+![Raccoon skin, with the Fans drawer open](docs/raccoon.png)
+
+**Billiam Mode**
+![Billiam Mode skin, with the Power drawer open](docs/billiam.png)
+
+| Christmas | Graphite |
+|---|---|
+| ![Christmas skin](docs/christmas.png) | ![Graphite skin](docs/graphite.png) |
+
+*The screenshots show the real app with sample sensor readings, on a machine without a graphics card. That is why the FPS is so low; a real graphics card is far faster.*
+
+## First run
+1. Download the zip from [Releases](https://github.com/logisticsct/pc-load-letter/releases/latest), unzip it and open the exe. It is not code-signed, so Windows may warn you: More info > Run anyway.
+2. Accept the admin prompt. It is for reading sensors, and for the driver described below.
+3. Choose what to test and for how long, then press **START**.
+
+The app needs a driver to read the CPU temperature and installs it by itself: see **The CPU temperature driver** below.
+Found a bug? Email **support@logisticsct.com**: see **Bug reports**.
+
+## What it tests
+- **CPU** (Off, Moderate, High or Max): one worker on every thread. Every result is compared with the known right answer; an error names the logical processor.
+- **Memory** (On or Off; on unless you turn it off): fills half of the free memory with six patterns, reads it all back, and logs the address of any wrong value.
+  The patterns are all zeros, all ones, 0101, 1010, own address (every spot stores its own location, which catches data landing in the wrong place) and random.
+  Addresses are the program's own (virtual), so they do not identify a particular memory stick.
+- **3D GPU**: a ray-traced inkjet printer (modelled on the HP DeskJet 2855e) with FPS, GPU temperature, load and power. It catches crashes and driver
+  resets; it does not check each pixel for errors.
+- **SSD** (off unless you turn it on; Moderate, High or Max): writes a temporary file of random data on the Windows drive, reads it back past
+  Windows' cache and compares every byte. The file is deleted afterwards. Other drives are not tested.
+- **Windows' own hardware error log** (WHEA) is checked during the run.
+
+**On error** (in the Errors card) is set to **stop**: the first error halts the test within about a second. Click it before starting to choose **go on**, which keeps testing and counts errors.
+
+A run ends **STABLE** (full time, no errors), **FAIL** (any error), **TOO HOT** (3 seconds at the limit, 90°C unless
+changed, or 85°C on the SSD) or **stopped early**. With no temperature reading the heat limit cannot work, and the log says so.
+Each run saves a `.log` and a second-by-second `.csv` in `Documents\PC Load Letter`.
+
+## Stable or not
+The Performance card shows one big word for the PC, and OK or FAIL for the CPU, RAM, GPU and SSD, so you can see which part failed.
+- **STABLE**: every part you turned on has been checked, without an error. **FAIL**: any error. **TOO HOT**: the heat limit ended the run.
+- **INCOMPLETE**: no errors, but a part you turned on was never checked, for example because the test was stopped too soon.
+- Some faults that Windows records do not say which part they came from. Those give FAIL without marking a part; the log has the details.
+
+## The dashboard
+- **Top bar**: the date, time and version in the right corner, and how many agents are running. Each agent is one worker of the test: one per CPU thread, plus memory, GPU and SSD.
+- **Workers**: every CPU worker with its thread, speed and any wrong results. Scroll with the mouse wheel.
+- **CPU, GPU and C: drive cards**: now, average, lowest and highest. They cover the time since the app opened, then the current or last run.
+  The drive temperature is the one of the disk Windows is on. It stays blank if the app cannot tell which disk that is.
+- **Memory card**: gigabytes and percent used, speed (MT/s) and the temperature of the hottest stick, if it has a sensor
+  (see **RAM temperature: DDR4 and DDR5**).
+- **Live radar**: the same workers; fast ones sit near the centre, slow ones near the edge, red ones made an error.
+  On Intel chips with efficiency cores, those cores normally sit further out.
+- **Live log**: filter by All, Memory or Errors; the RAM line shows the address being worked on right now.
+- **PC Load Letter Session Activity**: CPU load, GPU load and a red mark for every error.
+
+**Settings** is the tab on the dashboard's right edge (or the Settings button). It opens beside the dashboard and closes when a
+test starts. It holds the skin, memory %, any length up to 24 h, heat limit, the CPU temp driver, and links to history charts,
+Export Specs, the credits and the logs.
+
+The dashboard opens in the middle of the screen, or as far left of it as needed for an open drawer to fit beside it.
+
+Below it are the **POWER** and **FANS** tabs, described further down.
+
+**3D TEST** is the bottom tab (or the 3D button). It opens when a test starts and closes when it ends. Closing it during a test
+only hides the printer: the graphics card keeps working. Before a test it lets you pick the 3D level. On a small screen the drawers open over
+the dashboard, and only one at a time if they do not fit.
+
+## Export Specs
+**Settings > Export Specs** saves a plain text file where you choose, and opens it. From top to bottom it holds:
+1. PC Load Letter and its version, the hostname, the PC's local IP address and the date
+2. PC specs: Windows, computer and motherboard, BIOS, processor, every memory stick, graphics, drives, network and sound
+3. every installed app with its version and maker, then the apps from the Microsoft Store
+4. test results: the latest test in full, with how long it ran, and up to 20 earlier ones. They come from the saved logs, so
+   deleting the logs removes them here too
+
+The file names the PC, its serial number and everything installed on it, so think about who you send it to. Opening it turns
+the dashboard's **Pin** off, because a pinned dashboard would cover it.
+
+## Power
+The **POWER** tab on the right edge (or the **Power** button) shows:
+- **Watts**: the whole PC if something measures it, otherwise the CPU and graphics card added together. The card says which.
+- **12V, 5V and 3.3V rails**: **OK** within 5% of the right voltage (the ATX rule), else **LOW** or **HIGH**. More than 20% off is marked
+  **bad reading**, because a PC with such a voltage would not be running.
+- **Every power sensor found**: watts (W), volts (V) and amps (A) of the power supply, motherboard, processor, graphics card, DDR5 memory
+  and battery, with the lowest and highest. Scroll for more. During a test they cover that test.
+
+It can stay open beside the 3D test, so you can watch the rails sag under load. The rails and watts are also saved in each run's log and `.csv`.
+
+**What to expect**
+- **Whole-PC watts** need a power supply with a USB data port that the app knows, such as Corsair HXi and RMi models or the MSI MEG Ai1300P,
+  connected to a USB header. Laptops show it while running on battery. Other PCs have no sensor for it; a wall-plug meter is the way to measure it.
+- **Rails** come from the power supply if it reports them, otherwise from a chip on the motherboard. Laptops usually have none.
+- **(est.)** means the app does not know this exact board. The chip then reports 12V and 5V as unnamed, scaled-down voltages, and the app works
+  them out from the way that maker usually wires its boards. It only shows them if both came out near 12V and 5V when the app opened, but compare them
+  with your BIOS screen once before you rely on them.
+- **No 12V or 5V at all?** The live log has a line starting "motherboard" with the board model, the chip and its raw voltages. Send that line
+  to support@logisticsct.com and the board can be added.
+- Motherboard readings can be off by a few percent. If one looks wrong, check it with a multimeter before you blame the power supply.
+- A LOW or HIGH rail does not stop a test or make it FAIL.
+- Motherboard and processor readings need the CPU temperature driver.
+
+## Fans
+The **FANS** tab (or the **Fans** button) lists every fan and pump that reports its speed in RPM, with its lowest and highest:
+- on the motherboard: CPU, chassis and system fans, and water-cooling pumps
+- on the graphics card and in power supplies with a USB data port
+- on USB fan controllers and coolers that the app knows, from makers such as Aqua Computer, Arctic, MSI, NZXT and Razer
+
+**STOPPED** in amber means a motherboard fan was turning and is not any more. Graphics cards and some power supplies stop their fans on
+purpose when they are cool. A stopped fan does not end a test or make it FAIL. The speeds are also saved at the end of each run's log.
+
+**If a fan is missing**
+- Fans that get their power straight from the power supply or a simple hub have no speed signal. A hub usually reports one fan for all of them.
+- Motherboard fans need the CPU temperature driver, and a board that is supported. Many laptops do not report their fans.
+- A motherboard header that never turned a fan is left out, because most likely nothing is plugged in.
+- The app only reads fans and never changes their speed. The library it uses would set the fans of an **NZXT GRID+ V3** to 40%, so if one
+  is connected, the app leaves all USB fan controllers and coolers alone and says so in the log.
+- To find older fan controllers, the app briefly talks to some USB serial adapters when it opens.
+- Close the maker's own program (NZXT CAM, iCUE and so on) if readings come and go: two programs can get in each other's way.
+
+## Skins
+**HP Inkjet** (default), **Graphite**, **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code) and **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them). The choice is remembered and also colours the 3D window, from
+the next test on. Christmas adds a hat and snow to the 3D scene, which makes it a little heavier: compare frame rates on the same skin.
+In **Raccoon** the 3D printer makes way for a raccoon eating pizza in a trash can and her two kits. That scene is more than twice as heavy as the printer,
+so expect a lower FPS at the same level.
+To add a skin, add an entry in `src/Skins.cs`.
+
+## The CPU temperature driver
+Windows does not let ordinary programs read the CPU temperature, so the app uses a small signed driver called
+[PawnIO](https://pawnio.eu) by namazso. Its official installer (version 2.2.0) is inside the exe, unchanged.
+
+**What happens by itself**
+1. When you open the app and accept the admin prompt, it checks whether PawnIO is installed.
+2. If it is missing, the app installs it silently. No clicks and no restart are normally needed.
+3. When you close the app, it removes the driver again.
+
+- A PawnIO that was already on the PC is left alone, because another program put it there.
+- If the PC crashes during a test, the driver stays behind until the app is next opened and closed.
+
+**Your controls, in Settings**
+- **Keep the CPU temp driver installed**: tick it to leave the driver in place when the app closes, for example because FanControl or
+  another monitoring program uses it too.
+- **Install driver**: installs it now.
+- **Remove driver**: removes it now, whoever installed it, so other programs that use it lose their readings. It stays off until you
+  install it or open the app again.
+
+**What needs it**: CPU temperature and power, RAM temperature, motherboard fan speeds, the 12V, 5V and 3.3V rails, and most motherboard temperatures.
+**What works without it**: the stress test itself, CPU load and speed, RAM use and speed, drive activity, and usually graphics card and SSD temperatures.
+Without a CPU temperature, the heat limit only watches the graphics card (and the SSD while it is being tested).
+
+**If it does not install**
+- Click **Show CPU temps: install driver** in the Sensors card. That runs the normal installer, which shows what is wrong.
+- Some anti-cheat and antivirus programs block drivers like this one.
+- If you said no to the admin prompt, click **Turn on temps** in the Sensors card.
+
+## RAM temperature: DDR4 and DDR5
+The app can only show a RAM temperature if the sticks have a sensor built in.
+
+| Memory | Sensor in the stick | What to expect |
+| --- | --- | --- |
+| DDR5 | Normally yes; it is part of the DDR5 design | Usually works |
+| DDR4 | Optional, and most ordinary sticks leave it out. Some server (ECC) and high-end gaming kits have one | Often nothing to read |
+| DDR3 and older | Rare | Usually nothing to read |
+
+No setting or driver can add a sensor that is not there. Even with a sensor, the motherboard or its BIOS can block the reading.
+
+When there is no reading, the Memory card shows only the RAM speed, and a line in the live log says why:
+
+| The log says "no RAM temperature:" and then | Meaning |
+| --- | --- |
+| none of these sticks has a sensor | The app found your sticks and they gave no temperature. Nothing to fix |
+| the sticks could not be reached through this motherboard | The board or BIOS did not let the app talk to the sticks. Please report it with your motherboard model |
+| it needs the same driver as the CPU temperature | PawnIO is not installed. See the section above |
+
+With several sticks, the Memory card shows the hottest one and the Sensors card lists each of them. RAM temperature is only
+shown and logged: it never stops a test. A missing one does not affect the memory test, which still checks every value.
+
+## If any other temperature is missing
+The live log has lines starting "Sensors:" that say which CPU was found, whether PawnIO is installed, and what went wrong.
+The full text is saved in `sensors.txt` in the Logs folder.
+
+## Bug reports
+Email **[support@logisticsct.com](mailto:support@logisticsct.com)** with:
+- what you were doing, what happened and what you expected
+- the version (Settings > Credits), your Windows version, and the CPU, graphics card, motherboard and RAM
+- a screenshot, if there is something to see
+- these files from `Documents\PC Load Letter` (the **Logs** button opens it): the newest `run_...log` and `run_...csv`,
+  plus `sensors.txt` and `app-errors.txt` if they are there
+
+An **Export Specs** file covers most of that list.
+
+The logs contain the PC's name, hardware names, readings and times. Have a look through them before you send them.
+
+A **FAIL** is usually the PC and not a bug: it means the test caught an error. Report it if you think the result itself is wrong.
+
+## CPU levels
+| CPU level | Load per thread | Work |
+| --- | --- | --- |
+| Moderate (default) | about 50% | mixed math |
+| High | 100% | mixed math |
+| Max | 100% | the heaviest vector math the CPU has: AVX-512, or AVX2 |
+
+Task Manager shows 100% for both High and Max; the difference is in watts and heat. The memory test also uses some CPU,
+so total usage reads above 50% on Moderate while it runs.
+
+## SSD levels
+| SSD level | Test file | Work | Most it writes per run |
+| --- | --- | --- | --- |
+| Moderate | 4 GB | one worker, about half speed | 4 GB |
+| High | 16 GB | 4 workers, full speed | 100 GB |
+| Max | 32 GB | 8 workers, full speed | 500 GB |
+
+Writing slowly wears any SSD, so after the limit the test only reads and checks. The file shrinks if needed to leave
+10 GB free; below 11 GB free the test will not start.
+
+## 3D levels
+| 3D level | Render size | Rays per pixel | Textures | Free video memory filled |
+| --- | --- | --- | --- | --- |
+| Moderate (default) | 1536 x 1536 | 2 | 4K | up to 10% |
+| High | 2560 x 2560 | 4 | 8K | up to 40% |
+| Max (RTX 5090) | 3840 x 3840 | 8 | 16K | up to 75% |
+
+Max means full power draw for the whole run. Stay near the PC the first time.
+
+## agentglass
+If [agentglass](https://github.com/SirAllap/agentglass) is running on the same PC, the top bar also shows how many AI coding
+agents are working, how many need you, and the last 24 hours' cost. It only reads, only from this PC, and sends
+agentglass's access token only after the server proves it is agentglass. Without agentglass nothing is shown.
+
+## Build
+The code is in `src`: C# and .NET 10, for 64-bit Windows only.
+
+The version number changes only when the owner decides to. It is in `InformationalVersion` and `AssemblyVersion` in `src/PCLoadMonitor.csproj`, and the top of this file.
+
+With the .NET 10 SDK: `dotnet publish src -c Release -o .`
+After changing `Printer.hlsl`, recompile each entry point into `src/Shaders` with Microsoft's fxc,
+for example `fxc /T ps_5_0 /E ScenePS /Fo Shaders/ScenePS.cso Printer.hlsl` (`vs_5_0` for `FullscreenVS`).
+`ScenePS` is the printer and `RaccoonPS` the raccoons.
+
+## License
+PC Load Letter is free software under the [GNU General Public License v3.0](LICENSE). The projects it uses keep their own licenses: see [THIRD-PARTY.md](THIRD-PARTY.md).
+It comes without any warranty. A stress test pushes hardware hard, so save your work first and stay near the PC.
+
+## Credits
+Built with:
+- [agentglass](https://github.com/SirAllap/agentglass) by David Pallares (SirAllap): the look of the dashboard (MIT)
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) by LibreHardwareMonitor contributors: temperatures, clocks, voltages, power, fan speeds and motherboard wiring (MPL-2.0)
+- [PawnIO](https://github.com/namazso/PawnIO) by namazso [@namazso](https://x.com/namazso): the CPU temperature driver (GPL-2.0)
+- [PawnIO.Modules](https://github.com/namazso/PawnIO.Modules) by namazso [@namazso](https://x.com/namazso): what the driver reads the CPU with (LGPL-2.1)
+- [DiskInfoToolkit](https://github.com/Blacktempel/DiskInfoToolkit) by Florian K. (Blacktempel): SSD temperature (MPL-2.0)
+- [RAMSPDToolkit](https://github.com/Blacktempel/RAMSPDToolkit) by Florian K. (Blacktempel): memory module sensors (MPL-2.0)
+- [BlackSharp](https://github.com/Blacktempel/BlackSharp) by Florian K. (Blacktempel): used by the two above (MPL-2.0)
+- [HidSharp](https://software.seekye.com/hidsharp) by James F. Bellinger: USB power supplies and fan controllers (Apache-2.0)
+- [Mono.Posix](https://github.com/mono/mono) by Microsoft and the Mono project: used by LibreHardwareMonitor (MIT)
+- [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) by Amer Koleci and contributors [@AmerKoleci](https://x.com/AmerKoleci): Direct3D for the 3D printer (MIT)
+- [Vortice.Mathematics](https://github.com/amerkoleci/Vortice.Mathematics) by Amer Koleci and contributors [@AmerKoleci](https://x.com/AmerKoleci): math for the 3D printer (MIT)
+- [SharpGenTools](https://github.com/SharpGenTools/SharpGenTools) by Alexandre Mutel, Jeremy Koritzinsky, Amer Koleci [@xoofx](https://x.com/xoofx) [@AmerKoleci](https://x.com/AmerKoleci): used by Vortice (MIT)
+- [.NET](https://github.com/dotnet/dotnet) by Microsoft and contributors [@dotnetfdn](https://x.com/dotnetfdn): what the app is built with (MIT)
+- Billiam: Creator of Billy 11 - the most advanced Windows 11 installer
+- Office Space (1999), written and directed by Mike Judge, 20th Century Fox: where the app's name comes from
+
+PawnIO's official signed installer (https://pawnio.eu) is included unchanged.
+Not affiliated with or endorsed by HP or any project above. The printer model is hand-made and carries no HP logo.
+
+Constructed by Claude.Ai Opus 5.6  
+Ben@LogisticsCT // [@LogisticsCT](https://x.com/LogisticsCT)
