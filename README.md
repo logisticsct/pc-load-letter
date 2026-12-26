@@ -33,6 +33,9 @@ The short version. Every button, card and setting is explained under [The dashbo
 | **Seven skins** | HP Inkjet, Graphite, Original Purple, Christmas, Billiam Mode, Raccoon and Louie Mode |
 
 ## Screenshots
+**HP Inkjet**: the default skin. The 3D test is an inkjet printer.
+![HP Inkjet skin, with the 3D test running](docs/hp-inkjet.png)
+
 **Louie Mode**: a Doberman pharaoh in front of the pyramids, and another one chasing a crowd of chicken drumsticks.
 ![Louie Mode skin, with the 3D test running](docs/louie.png)
 
