@@ -17,6 +17,9 @@ public sealed record Sample(DateTime Time, double Cpu, double Mem, double? CpuTe
     public double? ReadMb { get; init; }
     public double? WriteMb { get; init; }
     public double? DriveTemp { get; init; }
+    /// <summary>What the Windows drive says about itself (SMART): GOOD, CAUTION, BAD or UNKNOWN; empty until it has been read.</summary>
+    public string DriveHealth { get; init; } = "";
+    public int? DriveLife { get; init; }
     public double? RamTemp { get; init; }
     public double? Volts12 { get; init; }
     public double? Volts5 { get; init; }
@@ -231,6 +234,45 @@ public sealed class MainForm : Form
     public string MemoryNow => _test?.MemoryNow ?? "";
     public bool SensorsStopped => _sensors.Stopped;
     public void StartSensors() => _sensors.Start();
+
+    // ---- disks ----
+
+    readonly List<DiskView> _disks = [];
+    IReadOnlyList<DiskReport>? _taken;
+    int _disk = -1; // the number of the one on screen
+    public IReadOnlyList<DiskView> Disks => _disks;
+    /// <summary>The disk on screen: the one Windows is on, until another is picked.</summary>
+    public DiskView? Disk => _disks.Find(d => d.Now.Number == _disk) ?? _disks.Find(d => d.Now.Windows) ?? _disks.FirstOrDefault();
+
+    public void NextDisk(int step)
+    {
+        if (_disks.Count == 0 || Disk is not { } now) return;
+        _disk = _disks[(_disks.IndexOf(now) + step + _disks.Count) % _disks.Count].Now.Number;
+        _sensors.Show(_disk);
+    }
+
+    void TakeDisks()
+    {
+        if (ReferenceEquals(_taken, _sensors.Disks)) return;
+        _taken = _sensors.Disks;
+        _disks.RemoveAll(d => !_taken.Any(d.Same)); // unplugged
+        foreach (var r in _taken)
+        {
+            if (_disks.Find(d => d.Same(r)) is not { } view) _disks.Add(view = new(r));
+            view.Take(r);
+        }
+        _disks.Sort((a, b) => a.Now.Number - b.Now.Number);
+    }
+
+    public bool Reloading => _sensors.Reloading;
+    /// <summary>Reads all the hardware anew, for a drive or fan plugged in since.</summary>
+    public void ReloadSensors()
+    {
+        if (_sensors.Reloading) return;
+        Log("Refreshing all sensors and drives");
+        if (!Running) _powers.Clear(); // what was unplugged goes away
+        _sensors.Reload();
+    }
 
     /// <summary>Sensor messages also go to sensors.txt: they are long, and come before any run has a log file.</summary>
     void SensorLog(string msg)
@@ -564,9 +606,10 @@ public sealed class MainForm : Form
         long errors = Errors, fresh = Math.Max(0, errors - _lastErrors);
         _lastErrors = errors;
         TakePowers(t);
+        TakeDisks();
         var s = new Sample(DateTime.Now, _stats.CpuPercent(), mem.Percent, t.Cpu, t.Gpu)
         {
-            CpuGhz = ghz, Disk = disk, ReadMb = read, WriteMb = write, DriveTemp = t.DriveTemp, RamTemp = t.RamTemp, Volts12 = Rail(12)?.Stat.Now, Volts5 = Rail(5)?.Stat.Now, Volts3 = Rail(3.3)?.Stat.Now, PcWatts = WholePc?.Stat.Now, GpuMhz = t.GpuMhz, GpuLoad = t.GpuLoad, GpuWatts = t.GpuWatts, CpuWatts = t.CpuWatts, Fps = _gpuTest?.Fps, NewErrors = fresh,
+            CpuGhz = ghz, Disk = disk, ReadMb = read, WriteMb = write, DriveTemp = t.DriveTemp, DriveHealth = t.DriveHealth ?? "", DriveLife = t.DriveLife, RamTemp = t.RamTemp, Volts12 = Rail(12)?.Stat.Now, Volts5 = Rail(5)?.Stat.Now, Volts3 = Rail(3.3)?.Stat.Now, PcWatts = WholePc?.Stat.Now, GpuMhz = t.GpuMhz, GpuLoad = t.GpuLoad, GpuWatts = t.GpuWatts, CpuWatts = t.CpuWatts, Fps = _gpuTest?.Fps, NewErrors = fresh,
             MemUsedGb = mem.UsedGb, MemTotalGb = mem.TotalGb, DriveUsedGb = space.UsedGb, DriveTotalGb = space.TotalGb,
         };
         foreach (var (name, value) in t.Temps)

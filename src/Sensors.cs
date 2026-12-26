@@ -5,7 +5,7 @@ using LibreHardwareMonitor.Hardware;
 
 namespace PCLoadMonitor;
 
-public readonly record struct Readings(double? Cpu, double? Gpu, double? GpuMhz, double? GpuLoad, double? GpuWatts, double? CpuWatts = null, double? DriveTemp = null, double? RamTemp = null)
+public readonly record struct Readings(double? Cpu, double? Gpu, double? GpuMhz, double? GpuLoad, double? GpuWatts, double? CpuWatts = null, double? DriveTemp = null, double? RamTemp = null, string DriveHealth = "", int? DriveLife = null)
 {
     /// <summary>Every temperature sensor worth showing, most important first.</summary>
     public IReadOnlyList<(string Name, double Value)> Temps { get => field ?? []; init; } // a blank reading has no list
@@ -30,6 +30,32 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
     long _latestAt;
     readonly HashSet<string> _told = [];
     string _status = "Starting";
+    volatile IReadOnlyList<DiskReport> _disks = [];
+    /// <summary>Every disk in the PC, as of the last few seconds.</summary>
+    public IReadOnlyList<DiskReport> Disks => _disks;
+    int _shown = -1;
+    long _reloadAt = -1;
+    /// <summary>True from Refresh until the disks have been read again.</summary>
+    public bool Reloading => _reloadAt >= 0 && Environment.TickCount64 - _reloadAt < 25000;
+
+    /// <summary>Starts the sensor reader over, so it finds whatever was plugged in or out. The new reader inherits the admin rights: no second prompt.</summary>
+    public void Reload()
+    {
+        if (Reloading) return;
+        if (!_running) { Start(); return; } // the prompt was declined or the reader is gone: ask again
+        _reloadAt = Environment.TickCount64;
+        _told.Clear();
+        Tell("reload");
+    }
+
+    /// <summary>The disk on screen is read every few seconds; the others only once, so idle drives can sleep.</summary>
+    public void Show(int disk) { if (_shown != disk) { _shown = disk; Tell("show " + disk); } }
+
+    async void Tell(string what)
+    {
+        if (_ask is not { } to) return;
+        try { await to.WriteLineAsync(what); } catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { /* the next reader is told when it connects */ }
+    }
     bool _running;
 
     public string Status => _running && Interlocked.Read(ref _latestAt) > 0 && Environment.TickCount64 - Interlocked.Read(ref _latestAt) > 8000 ? "The sensors stopped answering" : _status;
@@ -73,11 +99,13 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
             {
                 using var reader = new StreamReader(pipe, leaveOpen: true);
                 _ask = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
+                if (_shown >= 0) await _ask.WriteLineAsync("show " + _shown);
                 if (_wanted is { } again) { if (_tries++ < 2) await _ask.WriteLineAsync(again); else Finished(); } // the last reader left before finishing
                 while (await reader.ReadLineAsync(_cts.Token) is { } line)
                     if (line.StartsWith('!')) _status = line[1..];
                     else if (line == "=done") Finished();
                     else if (line.StartsWith('#')) { if (_told.Add(line)) log(line[1..]); }
+                    else if (line.StartsWith('$')) { _disks = [.. line[1..].Split('|').Select(DiskReport.Unpack).OfType<DiskReport>()]; _reloadAt = -1; }
                     else Take(line);
             }
             catch (IOException) { /* it went away; wait for the next one */ }
@@ -108,7 +136,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         var parts = line.Split('|');
         var p = parts[0].Split(';');
         if (p.Length < 8) return;
-        var t = new Readings(Sensors.Parse(p[0]), Sensors.Parse(p[1]), Sensors.Parse(p[2]), Sensors.Parse(p[3]), Sensors.Parse(p[4]), Sensors.Parse(p[5]), Sensors.Parse(p[6]), Sensors.Parse(p[7]))
+        var t = new Readings(Sensors.Parse(p[0]), Sensors.Parse(p[1]), Sensors.Parse(p[2]), Sensors.Parse(p[3]), Sensors.Parse(p[4]), Sensors.Parse(p[5]), Sensors.Parse(p[6]), Sensors.Parse(p[7]), p.Length > 9 ? p[8] : "", p.Length > 9 ? (int?)Sensors.Parse(p[9]) : null)
         {
             Powers = parts.Skip(1).Where(x => x.StartsWith('~')).Select(x => x.Split('=')).Where(x => x.Length == 2 && Sensors.Parse(x[1]) != null)
                 .Select(x => (Of: x[0].Split('~'), Value: Sensors.Parse(x[1])!.Value)).Where(x => x.Of.Length == 4).Select(x => (x.Of[1], x.Of[2], x.Of[3], x.Value)).ToList(),
@@ -131,9 +159,15 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--sensors {pipeName} {attempt} \"{keepFile}\"") { UseShellExecute = false, CreateNoWindow = true });
 
     static volatile string? _command;
+    static volatile Action? _reload; // none while a driver is being installed or removed
+    static volatile int _shownDisk = -1;
+    static readonly AutoResetEvent _look = new(false);
     static async void Listen(Stream pipe)
     {
-        try { using var r = new StreamReader(pipe, leaveOpen: true); while (await r.ReadLineAsync() is { } line) _command = line; }
+        try { using var r = new StreamReader(pipe, leaveOpen: true); while (await r.ReadLineAsync() is { } line)
+                if (line == "reload") _reload?.Invoke();
+                else if (line.StartsWith("show ") && int.TryParse(line[5..], out int n)) { _shownDisk = n; _look.Set(); }
+                else _command = line; }
         catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { /* the app closed */ }
     }
 
@@ -159,7 +193,8 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
     public static void RunHelper(string pipeName, int attempt, string keepFile)
     {
         var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-        pipe.Connect(10000);
+        try { pipe.Connect(10000); }
+        catch (Exception e) when (e is TimeoutException or IOException) { CleanUp(); return; } // the app was closed while this reader was starting
         _out = new StreamWriter(pipe) { AutoFlush = true };
         Listen(pipe);
         void Again(int next)
@@ -177,6 +212,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
             bool driverAtStart = CpuDriver.Installed;
             if (fresh) Say("CPU temperature driver installed" + (File.Exists(keepFile) ? "" : "; it is removed when the app closes"));
             else if (!driverAtStart && attempt == 0) Say("the CPU temperature driver could not be installed silently; the button in the Sensors card runs its installer");
+            _reload = () => Again(AfterRemoval);
             // One part at a time, processor first: opened together, a fault in one part skips everything after it.
             var pc = new Computer();
             Try("opening the hardware", pc.Open);
@@ -200,7 +236,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
                 while (true)
                 {
                     try { Try("drives and memory", () => _slow = SlowTemps(extra)); } catch (IOException) { return; }
-                    Thread.Sleep(5000);
+                    _look.WaitOne(5000);
                 }
             }) { IsBackground = true }.Start();
 
@@ -211,7 +247,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
             {
                 Readings r = default;
                 Try("reading", () => r = Read(pc));
-                lock (_said) _out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{r.Cpu:0.0};{r.Gpu:0.0};{r.GpuMhz:0};{r.GpuLoad:0};{r.GpuWatts:0};{r.CpuWatts:0};{r.DriveTemp:0.0};{r.RamTemp:0.0}")
+                lock (_said) _out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{r.Cpu:0.0};{r.Gpu:0.0};{r.GpuMhz:0};{r.GpuLoad:0};{r.GpuWatts:0};{r.CpuWatts:0};{r.DriveTemp:0.0};{r.RamTemp:0.0};{r.DriveHealth};{r.DriveLife}")
                     + string.Concat(r.Temps.Select(t => string.Create(CultureInfo.InvariantCulture, $"|{t.Name}={t.Value:0.0}")))
                     + string.Concat(r.Powers.Select(t => string.Create(CultureInfo.InvariantCulture, $"|~{t.Group}~{t.Name}~{t.Unit}={t.Value:0.000}"))));
                 if (n == 3) Describe(pc, r);
@@ -223,6 +259,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
                 if (_command is { } command)
                 {
                     _command = null;
+                    _reload = null;
                     if (command == "remove" && CpuDriver.Installed)
                     {
                         // Windows only lets go of the driver once this process is gone: another copy removes it, then starts a new reader.
@@ -235,6 +272,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
                         if (!CpuDriver.Installed) Try("installing the CPU temperature driver", CpuDriver.RunInstaller); // shows what is wrong
                         if (CpuDriver.Installed) Again(1);
                     }
+                    _reload = () => Again(AfterRemoval);
                     lock (_said) _out.WriteLine("=done");
                 }
                 Thread.Sleep(1000);
@@ -242,9 +280,14 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         }
         catch (IOException) { /* main window closed */ }
         // Windows only lets go of the driver once this process is gone, so a last copy does the removing.
-        if (!File.Exists(keepFile))
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--remove-driver {Environment.ProcessId}") { UseShellExecute = false, CreateNoWindow = true });
+        CleanUp();
         Environment.Exit(0);
+
+        void CleanUp()
+        {
+            if (!File.Exists(keepFile))
+                Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--remove-driver {Environment.ProcessId}") { UseShellExecute = false, CreateNoWindow = true });
+        }
     }
 
     /// <summary>Says what was found, so a missing temperature can be explained from the log.</summary>
@@ -263,6 +306,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
     static volatile List<(string, double)> _slow = [];
     static volatile List<(string, string, string, double)> _slowPowers = [];
     static double? _driveTemp, _ramTemp;
+    static (string State, int? Life) _health = ("", null);
     static (string Model, int Number)? _windowsDrive;
 
     static Readings Read(Computer pc)
@@ -307,8 +351,8 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         foreach (var hw in new[] { HardwareType.GpuNvidia, HardwareType.GpuAmd, HardwareType.GpuIntel })
             if (all.Any(a => a.Hw == hw))
                 return new(cpu, Pick(SensorType.Temperature, hw, "GPU Core", ""), Pick(SensorType.Clock, hw, "GPU Core"),
-                    Pick(SensorType.Load, hw, "GPU Core", "D3D 3D"), Pick(SensorType.Power, hw, "GPU Package", "GPU Core", ""), watts, _driveTemp, _ramTemp) { Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
-        return new(cpu, null, null, null, null, watts, _driveTemp, _ramTemp) { Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
+                    Pick(SensorType.Load, hw, "GPU Core", "D3D 3D"), Pick(SensorType.Power, hw, "GPU Package", "GPU Core", ""), watts, _driveTemp, _ramTemp, _health.State, _health.Life) { Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
+        return new(cpu, null, null, null, null, watts, _driveTemp, _ramTemp, _health.State, _health.Life) { Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
     }
 
     static string Clean(string s) => s.Replace('|', ' ').Replace('=', ' ').Replace('~', ' ').Trim();
@@ -408,6 +452,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         var (model, number) = _windowsDrive.Value;
         var list = new List<(string, double)>();
         var drives = new List<(string Name, int Number, double? Value)>();
+        var smart = new List<DiskInfoToolkit.Storage?>();
         var seen = new List<string>();
         var sticks = new List<double>();
         var powers = new List<(string, string, string, double)>();
@@ -415,7 +460,10 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         var found = new List<string>();
         foreach (var h in extra.Hardware)
         {
-            Try("reading " + h.Name, h.Update);
+            var disk = (h as LibreHardwareMonitor.Hardware.Storage.StorageDevice)?.Storage;
+            bool read = disk is null || number < 0 || disk.DriveNumber == number || disk.DriveNumber == _shownDisk || !_diskReads.ContainsKey(disk);
+            if (read) Try("reading " + h.Name, h.Update);
+            if (disk != null && read) _diskReads[disk] = _diskReads.GetValueOrDefault(disk) + 1;
             if (h.HardwareType == HardwareType.Psu) Power(powers, h, "Power supply");
             else if (h.HardwareType == HardwareType.Battery) Power(powers, h, "Battery");
             else if (h.Identifier.ToString().Contains("dimm")) Power(powers, h, "Memory", $"Stick {++dimm} ");
@@ -425,15 +473,22 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
             bool drive = h.HardwareType == HardwareType.Storage;
             if (h.Identifier.ToString().Contains("dimm")) found.Add($"{h.Name.Trim()} {(h.Properties.TryGetValue("Memory Type", out var kind) ? kind : "")}".Trim());
             if (drive) seen.Add($"{h.Name.Trim()} [{h.Identifier}] {(t is null ? "no temperature" : "ok")}");
-            if (t?.Value is { } v)
+            if (t?.Value is { } v && (read || !drive))
             {
                 bool ram = h.HardwareType == HardwareType.Memory;
                 if (ram) sticks.Add(v);
                 list.Add((ram ? $"RAM stick {sticks.Count}" : Clean(h.Name), v)); // sticks are often all named the same
             }
+            if (drive) smart.Add(disk);
             if (drive) drives.Add((h.Name.Trim(), int.TryParse(h.Identifier.ToString().Split('/')[^1], out int n) ? n : -1, t?.Value)); // even without a temperature, or its twin would be taken for it
         }
         _driveTemp = Match(drives, model, number);
+        if (Match([.. drives.Select((d, i) => (d.Name, d.Number, (double?)i))], model, number) is { } mine && smart[(int)mine]?.Smart is { } report)
+        {
+            _health = Judge(report);
+        }
+        if (_health.State == "" && ++_healthReads == 4) _health = ("UNKNOWN", null);
+        Try("listing the disks", () => ListDisks(extra, number));
         _slowPowers = powers;
         _ramTemp = sticks.Count > 0 ? sticks.Max() : null; // the hottest one
         if (_ramTemp != null) Say($"RAM temperature found on {sticks.Count} stick{(sticks.Count == 1 ? "" : "s")}");
@@ -444,7 +499,57 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
             Say($"Windows drive is {(model == "" ? "unknown" : model)}, disk {number}: temperature {(_driveTemp != null ? "found" : "not available")} (drives: {string.Join("; ", seen)})");
         return list;
     }
-    static int _driveReads, _ramReads;
+    static int _driveReads, _ramReads, _healthReads;
+
+    static readonly Dictionary<DiskInfoToolkit.Storage, long> _diskReads = [];
+    static List<DiskList.Entry> _entries = [];
+    static int _listed;
+
+    /// <summary>Sends every disk Windows has, with what its sensors said, and says each one in the log once.</summary>
+    static void ListDisks(Computer extra, int windows)
+    {
+        var drives = extra.Hardware.OfType<LibreHardwareMonitor.Hardware.Storage.StorageDevice>().ToList();
+        // Asking Windows is slow, so only now and then, or when a drive has just been plugged in
+        if (_listed++ % 6 == 0 || drives.Any(d => _entries.All(e => e.Number != d.Storage.DriveNumber)))
+        {
+            List<DiskList.Entry> asked = [];
+            Try("asking Windows for its disks", () => asked = DiskList.Read()); // that service is broken on some PCs
+            _entries = DiskList.Join(asked, drives.Select(d => d.Storage).Where(d => d.TotalSize > 0).Select(d => new DiskList.Entry(d.DriveNumber, d.Model?.Trim() ?? "Unknown disk", d.TotalSize / (double)(1L << 30),
+                [.. (d.Partitions ?? []).Where(x => x.DriveLetter != null).Select(x => char.ToUpperInvariant(x.DriveLetter!.Value) + ":").Distinct().Order()])));
+        }
+        var all = new List<DiskReport>();
+        foreach (var e in _entries)
+        {
+            var d = drives.Find(x => x.Storage.DriveNumber == e.Number);
+            double? Of(string name, double scale = 1) => d?.Sensors.FirstOrDefault(s => s.Name == name)?.Value is { } v && float.IsFinite(v) ? v * scale : null;
+            var smart = d?.Storage.Smart;
+            var (state, life) = smart is null ? ("UNKNOWN", null) : Judge(smart);
+            bool twice = d != null && _diskReads.GetValueOrDefault(d.Storage) > 1; // rates and activity need two readings
+            all.Add(new(e.Number, e.Model, string.Join(' ', e.Letters), e.SizeGb, DiskList.UsedGb(e.Letters), state, life, smart?.Temperature is > 5 and < 115 and { } t ? t : null,
+                twice ? Of("Read Rate", 1.0 / (1 << 20)) : null, twice ? Of("Write Rate", 1.0 / (1 << 20)) : null, twice && Of("Total Activity") is { } busy ? Math.Clamp(busy, 0, 100) : null,
+                smart?.HostWrites is > 0 and { } gb ? gb / 1024.0 : null, smart is null ? null : (long)Math.Max(smart.MeasuredPowerOnHours, smart.DetectedPowerOnHours), e.Number == windows || e.Letters.Contains(SystemStats.Drive.TrimEnd('\\')), d is null ? 0 : _diskReads.GetValueOrDefault(d.Storage)));
+        }
+        foreach (var d in all) if (_saidDisks.Add($"{d.Number} {d.Model} {d.Letters} {d.Health}")) Say(d.Line); // again when its health changes
+        lock (_said) _out!.WriteLine("$" + string.Join('|', all.Select(d => d.Pack())));
+    }
+    static readonly HashSet<string> _saidDisks = [];
+
+    static (string State, int? Life) Judge(DiskInfoToolkit.SmartInfo smart)
+    {
+        var warning = smart.SmartAttributes.Find(a => a.Info.Type == DiskInfoToolkit.Interop.Enums.SmartAttributeType.CriticalWarning)?.Attribute.RawValue;
+        return Judge(smart.DiskStatus.ToString(), warning is { Length: > 0 } ? warning[0] : 0, smart.Life);
+    }
+
+    /// <summary>
+    /// The library's verdict in the words the dashboard shows. NVMe drives also raise their "critical warning" just for running hot (bit 2),
+    /// which a stress test may well cause; that says nothing about their health, and the temperature is shown beside it anyway.
+    /// </summary>
+    internal static (string State, int? Life) Judge(string status, int warning, int? life)
+    {
+        if (life is < 0 or > 100) life = null;
+        if (status == "Bad" && warning == 2) status = life > 0 ? "Good" : "Caution";
+        return status switch { "Good" or "Caution" or "Bad" => (status.ToUpperInvariant(), life), _ => ("UNKNOWN", null) };
+    }
 
     /// <summary>The temperature of the drive Windows is on. Model first; the disk number decides between identical ones.</summary>
     internal static double? Match(List<(string Name, int Number, double? Value)> drives, string model, int number)

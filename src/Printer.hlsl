@@ -1,4 +1,4 @@
-// Ray-traced inkjet printer, modelled on the HP DeskJet 2855e, and a family of raccoons (RaccoonPS). Compiled ahead of time into Shaders/*.cso.
+// Ray-traced inkjet printer, modelled on the HP DeskJet 2855e, a family of raccoons (RaccoonPS) and a Doberman in a tuxedo (LouiePS). Compiled ahead of time into Shaders/*.cso.
 cbuffer Frame : register(b0)
 {
     float Time; uint PassNo; uint FrameNo; float TexSize;
@@ -431,17 +431,230 @@ void ForestFloor(float3 p, float4 s, inout float3 tint, inout float rough, inout
     }
 }
 
+// ---------- Louie ----------
+// A Doberman in a tuxedo, after a photo of the real one: sitting on a woven rug in the desert between two obelisks,
+// a pyramid behind him and a friend looking on.
+// Drawn in the printer's place by LouiePS. He pants and grins, and every so often shows his teeth.
+static float JawOpen, Snarl, Wink;
+static float2 Nod; // head: turn, tilt
+void AnimateLouie()
+{
+    Yaw = sin(Time * 0.33) * 0.26;
+    Snarl = smoothstep(0.62, 0.68, frac(Time / 14)) * smoothstep(0.94, 0.88, frac(Time / 14));
+    JawOpen = lerp(0.40 + 0.09 * sin(Time * 9), 0.20 + 0.035 * sin(Time * 31), Snarl);
+    Nod = lerp(float2(sin(Time * 0.6) * 0.17, sin(Time * 0.9) * 0.13), float2(sin(Time * 23) * 0.012, 0), Snarl);
+    Wink = step(0.965, frac(Time * 0.27)) * (1 - Snarl);
+}
+float3 LouieHead(float3 p) // origin where the head meets the neck
+{
+    p -= float3(0, 1.215, -0.030);
+    float s, c;
+    sincos(Nod.x, s, c); p.xz = float2(c * p.x - s * p.z, s * p.x + c * p.z);
+    sincos(Nod.y, s, c); p.xy = float2(c * p.x - s * p.y, s * p.x + c * p.y);
+    sincos(0.10 - 0.16 * Snarl, s, c); p.yz = float2(c * p.y + s * p.z, -s * p.y + c * p.z); // chin up, or down to growl
+    return p;
+}
+float3 JawSpace(float3 h) // the lower jaw swings on its hinge
+{
+    h -= float3(0, -0.030, -0.080);
+    float s, c; sincos(JawOpen, s, c);
+    return float3(h.x, c * h.y - s * h.z, s * h.y + c * h.z);
+}
+float Teeth(float3 q, float size) // points down; z runs back from the front of the jaw
+{
+    float along = clamp(q.z / 0.18, 0, 1);
+    float3 r = float3(abs(q.x) - lerp(0.030, 0.050, along), q.y, q.z - clamp(round(q.z / 0.025), 1, 7) * 0.025);
+    float d = Rod(r, 0, float3(0, -0.022 * size, 0), 0.0100, 0.0025);
+    d = min(d, Rod(float3(abs(q.x) - 0.031, q.y, q.z - 0.006), 0, float3(0.002, -0.050 * size, -0.004), 0.0125, 0.0025));    // fangs
+    return min(d, Rod(float3(q.x - clamp(round(q.x / 0.0115), -2, 2) * 0.0115, q.y, q.z + 0.008), 0, float3(0, -0.015 * size, 0), 0.0065, 0.004));
+}
+float Trunk(float3 p) // chest, back and neck: what the jacket is cut from
+{
+    float d = Rod(p, float3(0, 0.34, 0.26), float3(0, 0.80, 0), 0.235, 0.185);
+    d = SMin(d, Ell(p - float3(0, 0.70, -0.055), float3(0.205, 0.27, 0.190)), 0.08);
+    return SMin(d, Rod(p, float3(0, 0.86, 0.01), float3(0, 1.17, -0.035), 0.150, 0.098), 0.10);
+}
+// Materials: 10 coat, 11 lower jaw, 12 eyes, 13 nose, 14 tongue, 15 teeth, 16 jacket and shirt, 17 satin, 20 friend, 21 friend's nose,
+// 30 steel, 31 cabinet, 32 counter, 33 wall, 34 rug
+float2 Dog(float3 p)
+{
+    float2 a = float2(1e3, 0);
+    float3 m = float3(abs(p.x), p.yz), h = LouieHead(p), mh = float3(abs(h.x), h.yz), j = JawSpace(h);
+    float trunk = Trunk(p);
+    float fur = SMin(trunk, Ell(m - float3(0.195, 0.235, 0.190), float3(0.150, 0.230, 0.270)), 0.05);              // haunches
+    fur = SMin(fur, Rod(m, float3(0.130, 0.60, -0.095), float3(0.125, 0.085, -0.165), 0.076, 0.046), 0.05);        // front legs
+    float paw = Ell(m - float3(0.125, 0.045, -0.205), float3(0.062, 0.046, 0.088));
+    paw = min(paw, Ell(m - float3(0.262, 0.045, -0.105), float3(0.058, 0.045, 0.135)));
+    paw += 0.004 * sin(clamp(m.x - (m.z < -0.13 ? 0.125 : 0.262), -0.06, 0.06) * 150) * smoothstep(-0.14, -0.21, m.z);  // toes
+    fur = SMin(fur, paw, 0.03);
+    float head = Ell(h - float3(0, 0.070, -0.030), float3(0.108, 0.098, 0.140));
+    head = SMin(head, Ell(mh - float3(0.052, 0.022, -0.070), float3(0.062, 0.068, 0.085)), 0.04);                 // cheeks
+    float lift = 0.012 * Snarl * smoothstep(-0.18, -0.30, h.z);
+    float3 z = h - float3(0, 0.018 + lift, -0.235);
+    float muzzle = Ell(z, float3(0.060, 0.046, 0.185));
+    muzzle = max(muzzle, -(z.y + 0.032));                                                                         // flat palate
+    head = SMin(head, muzzle, 0.035);
+    head += 0.0035 * Snarl * sin(h.z * 170 + mh.x * 60) * smoothstep(0.02, 0.05, h.y) * smoothstep(-0.13, -0.20, h.z) * smoothstep(-0.36, -0.31, h.z); // wrinkles
+    float3 e = mh - float3(0.072, 0.140, 0.015);
+    float up = saturate(e.y / 0.25), ear = length((e - float3(0.034 * up, 0.25 * up, 0.010 * up)) / float3(1, 1, 0.55)) - lerp(0.062, 0.010, up * up);  // cropped ears
+    ear = max(ear * 0.55, -(length((e - float3(0.010 + 0.034 * up, 0.25 * up, -0.036)) / float3(0.9, 1, 0.9)) - lerp(0.045, 0.004, up * up)) * 0.6);
+    head = SMin(head, ear, 0.025);
+    fur = SMin(fur, head, 0.04);
+    Add(a, fur, 10);
+    Add(a, Ell(j - float3(0, -0.022, -0.120), float3(0.050, 0.024, 0.165)), 11);
+    float curl = j.z + 0.20;
+    Add(a, Ell(j - float3(0, 0.010 + 0.020 * Snarl * 0 - 1.4 * curl * curl * step(curl, 0), -0.150), float3(0.032, 0.0095, lerp(0.150, 0.095, Snarl))) * 0.75, 14);
+    Add(a, Teeth(h - float3(0, -0.010 + lift, -0.372), 1 + 0.35 * Snarl), 15);
+    float3 l = j - float3(0, 0.000, -0.262); l.y = -l.y;
+    Add(a, Teeth(l, 0.85 + 0.25 * Snarl), 15);
+    Add(a, length(mh - float3(0.057, 0.087, -0.139 + 0.030 * Wink)) - 0.0225, 12);
+    Add(a, Ell(h - float3(0, 0.038 + lift, -0.412), float3(0.036, 0.029, 0.026)), 13);
+    // The tuxedo is a second skin over the trunk
+    float hem = p.z < 0 ? 0.52 + 0.10 * saturate(-p.z * 5) - 0.9 * max(0.10 - abs(p.x), 0) : 0.52 - 0.55 * p.z;
+    float coat = max(trunk - 0.016 - 0.004 * sin(p.y * 40 + p.x * 9) * smoothstep(0.75, 0.55, p.y), max(hem - p.y, p.y - 1.035));
+    Add(a, coat * 0.9, 16);
+    Add(a, length(float2(length(p.xz - float2(0, -0.012)) - 0.146, (p.y - 1.030 - 0.10 * p.z) * 0.62)) - 0.017, 16);  // collar
+    float3 b = p - float3(0, 0.985, -0.185);
+    Add(a, max(RBox(float3(abs(b.x) - 0.052, b.yz), float3(0.045, 0.034, 0.016), 0.008), abs(b.y) - 0.012 - 0.40 * abs(b.x)), 17);   // bow tie
+    Add(a, Ell(b - float3(0, 0, -0.006), float3(0.016, 0.016, 0.018)), 17);
+    [unroll] for (int k = 0; k < 3; k++) Add(a, length(p - float3(0, 0.885 - k * 0.095, -0.232 - 0.022 * k + 0.010 * k * k)) - 0.0125, 17);
+    return a;
+}
+float2 MapLouie(float3 p)
+{
+    float2 a = float2(1e3, 0);
+    const float tall = 1.12;
+    float3 q = (p - float3(-0.04, 0.03, 0)) / tall;
+    float ball = length((q - float3(0, 0.82, 0)) * float3(1, 0.55, 1)) - 0.56;
+    if (ball > 0.12) Add(a, ball * tall, 0); else { float2 d = Dog(q); Add(a, d.x * tall, d.y); }
+    // The friend, mostly out of the picture
+    float3 f = p - float3(0.80, 0, -0.98);
+    float near = length(f - float3(0.05, 0.36, -0.03)) - 0.62;
+    if (near > 0.1) Add(a, near, 0);
+    else
+    {
+        float d = SMin(Ell(f - float3(0.04, 0.40, -0.06), float3(0.135, 0.125, 0.135)), Rod(f, float3(0.02, 0.41, -0.05), float3(-0.20, 0.55, 0.06), 0.105, 0.045), 0.06);
+        d = SMin(d, Rod(f, float3(0.07, 0.36, -0.08), float3(0.26, 0.02, -0.20), 0.120, 0.190), 0.08);
+        d = SMin(d, min(Ell(f - float3(0.155, 0.47, 0.02), float3(0.055, 0.085, 0.030)), Ell(f - float3(-0.010, 0.47, -0.165), float3(0.050, 0.085, 0.030))), 0.03);
+        Add(a, d + 0.002 * sin(f.x * 120) * sin(f.y * 110) * sin(f.z * 115), 20);
+        Add(a, Ell(f - float3(-0.235, 0.575, 0.075), float3(0.036, 0.030, 0.034)), 21);
+        Add(a, min(length(f - float3(-0.050, 0.515, -0.075)), length(f - float3(0.040, 0.520, 0.050))) - 0.024, 21);
+    }
+    float3 o = float3(abs(p.x) - 1.16, p.y, p.z - 0.62); // obelisks
+    float side = max(abs(o.x), abs(o.z)), wide = 0.185 - 0.030 * p.y;
+    Add(a, max(max(side - wide, (side + 0.62 * (p.y - 1.93)) * 0.85) * 0.97, RBox(o, float3(0.4, 4, 0.4), 0)), 30);
+    Add(a, RBox(o - float3(0, 0.03, 0), float3(0.25, 0.07, 0.25), 0.012), 31);
+    if (p.y > 0.16) Add(a, p.y - 0.06, 0);
+    else
+    {
+        float3 r = p - float3(-0.06, 0.016, -0.10); r.xz = float2(0.985 * r.x + 0.174 * r.z, -0.174 * r.x + 0.985 * r.z);
+        float shag = 0.010 * sin(p.x * 71 + 3 * sin(p.z * 43)) * sin(p.z * 67 + 3 * sin(p.x * 39));
+        Add(a, (RBox(r, float3(0.72, 0.024, 0.50), 0.02) - shag * 0.35) * 0.7, 34);
+    }
+    return a;
+}
+float3 DogCoat(float3 p) // black with rust points
+{
+    float3 black = float3(0.0105, 0.0095, 0.0095), rust = float3(0.300, 0.105, 0.030);
+    float3 h = LouieHead(p);
+    float mx = abs(p.x), hx = abs(h.x), t = 0;
+    t = max(t, smoothstep(0.36, 0.24, p.y) * smoothstep(-0.02, -0.08, p.z) * smoothstep(0.215, 0.195, mx) * step(p.y, 0.5));            // front legs
+    t = max(t, smoothstep(0.115, 0.085, p.y));                                                                                   // feet
+        if (h.y > -0.10 && p.y > 1.0)
+    {
+        t = max(t, smoothstep(0.022, 0.014, length(float2(hx - 0.050, h.y - 0.128))) * step(h.z, -0.06));                          // brows
+        t = max(t, smoothstep(0.030, 0.012, h.y + 0.06 * smoothstep(-0.10, -0.02, h.z)) * smoothstep(-0.385, -0.360, h.z) * smoothstep(0.02, -0.03, h.z) * smoothstep(0.022, 0.034, hx)); // muzzle sides
+        t = max(t, 0.6 * step(0.17, h.y) * smoothstep(-0.004, -0.014, h.z) * smoothstep(0.030, 0.012, abs(hx - 0.090 - 0.12 * (h.y - 0.17))));      // inside the ears
+    }
+    return lerp(black, rust, t);
+}
+float Glyph(float2 p, int k) // carved signs in a -1..1 square; negative inside
+{
+    float2 a = float2(abs(p.x), p.y);
+    if (k == 0) return min(abs(length(p) - 0.62) - 0.10, length(p) - 0.20);                                                    // sun
+    if (k == 1) return min(max(abs(length((p - float2(0, 0.42)) * float2(1.35, 1)) - 0.36) - 0.10, 0.02 - p.y), min(RRect(p + float2(0, 0.42), float2(0.10, 0.48), 0.02), RRect(p, float2(0.55, 0.10), 0.02))); // ankh
+    if (k == 2) { float w = 0.13 * abs(frac(p.x * 1.6) * 4 - 2) - 0.13; float d = 1; for (int i = -1; i <= 1; i++) d = min(d, abs(p.y - i * 0.5 - w) - 0.075); return max(d * 0.7, a.x - 0.85); } // water
+    if (k == 3) return min(max(abs(length(a + float2(0, 0.55) * float2(1, sign(p.y))) - 0.98) - 0.07, a.x - 0.85), min(length(p) - 0.20, max(abs(p.x - 0.35 * p.y - 0.10) - 0.06, max(p.y + 0.40, -0.90 - p.y)))); // eye
+    if (k == 4) return min(max(length((p - float2(0.12, 0.25)) * float2(2.2, 1)) - 0.62, -0.02 - p.x), RRect(p + float2(0.02, 0.1), float2(0.07, 0.85), 0.02)); // feather
+    if (k == 5) return max(a.x * 0.85 + p.y * 0.55 - 0.42, -0.62 - p.y);                                                        // pyramid
+    return min(RRect(p + float2(0, 0.55), float2(0.75, 0.09), 0.02), max(length(p + float2(0, 0.45)) - 0.72, -0.40 - p.y));     // loaf
+}
+void LouieMaterial(float id, float3 q, float3 m, inout float3 tint, inout float rough, inout float3 coat, inout float metal, inout float grain, inout float3 glow, float4 s)
+{
+    float3 p = (q - float3(-0.04, 0.03, 0)) / 1.12;
+    rough = 0.42; coat = 0.035; grain = 0.10;
+    if (id < 10.5)
+    {
+        tint = DogCoat(p);
+        float3 h = LouieHead(p);
+        if (h.y > 0.235 && h.y < 0.268) { tint = float3(0.95, 0.60, 0.16); metal = 1; rough = 0.22; grain = 0; } // gold ear cuffs
+        if (h.y < 0 && h.z < -0.10 && h.z > -0.40 && m.y < -0.45 && p.y > 1.0) { tint = float3(0.16, 0.030, 0.032); rough = 0.25; } // palate
+    }
+    else if (id < 11.5) { tint = m.y > 0.25 ? float3(0.17, 0.030, 0.034) : lerp(float3(0.011, 0.010, 0.010), float3(0.25, 0.085, 0.026), smoothstep(0.2, 0.5, abs(m.x))); rough = 0.3; }
+    else if (id < 12.5)
+    {
+        float3 h = LouieHead(p); float iris = length(float2(abs(h.x) - 0.060, h.y - 0.090));
+        tint = iris < 0.0095 ? 0.004 : float3(0.085, 0.032, 0.010); rough = 0.05; coat = 0.05; grain = 0;
+        glow = 3.0 * smoothstep(0.945, 0.970, dot(m, normalize(float3(-0.40, 0.60, -0.70)))) + Snarl * float3(1.7, 0.10, 0.02) * step(0.0085, iris);
+    }
+    else if (id < 13.5) { tint = 0.008; rough = 0.22; coat = 0.06; grain = 0.25; }
+    else if (id < 14.5) { tint = float3(0.62, 0.150, 0.165) * (0.75 + 0.25 * smoothstep(0, 0.006, abs(p.x))); rough = 0.25; coat = 0.05; }
+    else if (id < 15.5) { tint = float3(0.74, 0.70, 0.58); rough = 0.18; coat = 0.05; grain = 0.01; }
+    else if (id < 16.5)
+    {
+        float open = 0.040 + (p.y - 0.60) * 0.40, x = abs(p.x);
+        rough = 0.85; coat = 0.02;
+        float band = p.y - 0.10 * p.z;
+        if (p.y > 1.000 && abs(band - 1.030) < 0.05) // gold, lapis, red and turquoise beads
+        {
+            float bead = abs(frac(atan2(p.x, -p.z) * 6.5) - 0.5);
+            bool gold = abs(band - 1.030) > 0.018 || bead > 0.40;
+            tint = gold ? float3(0.95, 0.60, 0.16) : frac(atan2(p.x, -p.z) * 3.25) < 0.5 ? float3(0.015, 0.070, 0.300) : frac(atan2(p.x, -p.z) * 1.625) < 0.5 ? float3(0.42, 0.040, 0.015) : float3(0.020, 0.300, 0.270);
+            metal = gold ? 1 : 0; rough = 0.24; coat = 0.05; grain = 0.03;
+        }
+        else if (p.y > 1.012 || (p.z < 0 && p.y > 0.56 && x < open)) tint = 0.66 - 0.25 * smoothstep(0.0025, 0.0008, abs(x - 0.0)) * step(p.y, 0.95); // shirt
+        else if (p.z < 0.02 && x < open + 0.040) { tint = 0.014; rough = 0.25; coat = 0.05; }                    // satin lapels
+        else tint = lerp(0.42, 0.013, smoothstep(0.0022, 0.0042, abs(frac((atan2(p.x, -p.z) + 0.25 * p.y) * 7.5) - 0.5) / 7.5 * 0.9)); // pinstripes
+    }
+    else if (id < 17.5) { tint = 0.010; rough = 0.22; coat = 0.06; }
+    else if (id < 20.5) { tint = lerp(float3(0.200, 0.108, 0.048), float3(0.022, 0.014, 0.010), max(0.9 * smoothstep(0.22, 0.10, length(q - float3(0.575, 0.57, -0.905))), 0.8 * smoothstep(0.50, 0.53, q.y - 0.25 * (0.80 - q.x)))) * (0.45 + 1.1 * s.x); rough = 0.8; coat = 0.015; grain = 0.3; }
+    else if (id < 21.5) { tint = 0.010; rough = 0.2; coat = 0.06; }
+    else if (id < 31.5) // sandstone, with a column of signs down each face
+    {
+        tint = float3(0.40, 0.235, 0.110) * (0.70 + 0.6 * s.x); rough = 0.9; coat = 0.015; grain = 0.25;
+        if (id < 30.5)
+        {
+            if (q.y > 1.66) { tint = float3(0.95, 0.60, 0.16); metal = 1; rough = 0.28; grain = 0.06; } // gilded tip
+            else
+            {
+                float x = abs(m.x) > abs(m.z) ? q.z - 0.62 : abs(q.x) - 1.16, row = floor(q.y / 0.215);
+                float2 c = float2(x / 0.092, frac(q.y / 0.215) * 2.5 - 1.25);
+                int k = (int)(Hash2(uint2((uint)(row + 9), (uint)(q.x > 0 ? 1 : 2)), abs(m.x) > abs(m.z) ? 3 : 4) * 6.99);
+                float cut = min(Glyph(c, k), abs(abs(c.x) - 1.30) - 0.05);
+                if (q.y > 0.12) tint = lerp(tint, k % 3 == 0 ? float3(0.030, 0.100, 0.150) : k % 3 == 1 ? float3(0.150, 0.030, 0.014) : float3(0.055, 0.032, 0.018), 0.90 * smoothstep(0.05, -0.03, cut));
+            }
+        }
+    }
+    else // the rug: lapis, gold and red bands around a sand field
+    {
+        float2 r = q.xz - float2(-0.06, -0.10); r = float2(0.985 * r.x + 0.174 * r.y, -0.174 * r.x + 0.985 * r.y);
+        float in_ = min(0.72 - abs(r.x), 0.50 - abs(r.y)), step_ = frac((abs(r.x) / 0.72 > abs(r.y) / 0.50 ? r.y : r.x) * 9);
+        tint = in_ < 0.030 ? float3(0.42, 0.22, 0.045) : in_ < 0.105 ? (abs(step_ - 0.5) * 0.15 < in_ - 0.030 ? float3(0.018, 0.060, 0.190) : float3(0.44, 0.24, 0.05)) : in_ < 0.130 ? float3(0.42, 0.22, 0.045) : in_ < 0.165 ? float3(0.28, 0.035, 0.018) : float3(0.36, 0.235, 0.115);
+        tint *= 0.6 + 0.8 * s.x; rough = 0.95; coat = 0.01; grain = 0.4;
+    }
+}
+static bool Louie;
 static bool Raccoons; // set by the entry points, so each one compiles to just its own scene
-float2 Things(float3 p) { return Raccoons ? MapRaccoons(p) : Map(p); }
+float2 Things(float3 p) { return Louie ? MapLouie(p) : Raccoons ? MapRaccoons(p) : Map(p); }
 float3 MapNormal(float3 p)
 {
-    if (Raccoons) // in a loop, so the big scene is compiled in once instead of four times
+    if (Raccoons || Louie) // in a loop, so the big scene is compiled in once instead of four times
     {
         float3 n = 0;
         [loop] for (int i = 0; i < 4; i++)
         {
             float3 e = 0.5773 * (2 * float3((((uint)i + 3) >> 1) & 1, ((uint)i >> 1) & 1, (uint)i & 1) - 1);
-            n += e * MapRaccoons(p + e * 0.0012).x;
+            n += e * (Louie ? MapLouie(p + e * 0.0008) : MapRaccoons(p + e * 0.0012)).x;
         }
         return normalize(n);
     }
@@ -459,6 +672,7 @@ float HitPrinter(float3 ro, float3 rd, out float id)
     ro = ToPrinter(ro); rd = Turn(rd);
     float3 inv = 1 / (abs(rd) < 1e-6 ? 1e-6 : rd), lowest = float3(-0.87, -0.001, -1.60), highest = float3(0.87, 1.24, 0.80);
     if (Raccoons) { lowest = float3(-1.10, -0.001, -1.20); highest = float3(1.12, 1.58, 1.00); }
+    if (Louie) { lowest = float3(-3.20, -0.001, -1.40); highest = float3(3.20, 2.60, 1.30); }
     float3 a = (lowest - ro) * inv, b = (highest - ro) * inv, lo = min(a, b), hi = max(a, b);
     float t = max(max(lo.x, max(lo.y, lo.z)), 0), end = min(hi.x, min(hi.y, hi.z));
     if (t >= end) return -1;
@@ -466,7 +680,7 @@ float HitPrinter(float3 ro, float3 rd, out float id)
     {
         float2 d = Things(ro + rd * t);
         if (d.x < 0.0005) { id = d.y; return t; }
-        t += d.x * (Raccoons ? 0.85 : 0.92);
+        t += d.x * (Raccoons || Louie ? 0.85 : 0.92);
     }
     return -1;
 }
@@ -537,7 +751,7 @@ float3 Studio(float3 d) // dark room: one white key light, white and mint strips
     float3 c = lerp(float3(0.006, 0.006, 0.007), float3(0.024, 0.026, 0.028), exp(-6 * abs(d.y - 0.02)));
     c += Box(d, normalize(float3(-0.75, 0.55, -0.75)), normalize(float3(0.7, 0, -0.7)), float2(0.75, 0.6)) * float3(4.6, 4.8, 5.4);
     c += Box(d, normalize(float3(0.95, 0.30, -0.15)), float3(0, 1, 0), float2(1.2, 0.20)) * float3(5.6, 6.0, 6.8);
-    c += Box(d, normalize(float3(-0.95, 0.15, 0.35)), float3(0, 1, 0), float2(1.2, 0.10)) * float3(0.8, 6.0, 3.6);
+    c += Box(d, normalize(float3(-0.95, 0.15, 0.35)), float3(0, 1, 0), float2(1.2, 0.10)) * (Louie ? float3(4.6, 3.6, 2.4) : float3(0.8, 6.0, 3.6));
     c += Box(d, float3(0, 1, 0), float3(1, 0, 0), float2(1.2, 0.25)) * float3(2.0, 2.1, 2.3);
     return c;
 }
@@ -573,6 +787,59 @@ float4 Tex(Texture2D t, float2 uv, float dist)
     return t.SampleLevel(Wrap, uv / Extent, lod);
 }
 
+
+float Pyramid(float3 o, float3 d, float3 at, float turn, float wide, float tall, out float3 n, out float3 hit)
+{
+    float s, c; sincos(turn, s, c);
+    o -= at;
+    o.xz = float2(c * o.x + s * o.z, -s * o.x + c * o.z); d.xz = float2(c * d.x + s * d.z, -s * d.x + c * d.z);
+    float enter = 0, leave = 1e4; n = 0;
+    [unroll] for (int i = 0; i < 4; i++)
+    {
+        float2 side = i == 0 ? float2(1, 0) : i == 1 ? float2(-1, 0) : i == 2 ? float2(0, 1) : float2(0, -1);
+        float3 pn = float3(side.x * tall, wide, side.y * tall);
+        float k = dot(pn, d), t = (tall * wide - dot(pn, o)) / (abs(k) < 1e-5 ? 1e-5 : k);
+        if (k < 0) { if (t > enter) { enter = t; n = normalize(pn); } } else leave = min(leave, t);
+    }
+    hit = o + d * enter;
+    float3 m = n; n.xz = float2(c * m.x - s * m.z, s * m.x + c * m.z);
+    return enter < leave && enter > 0 && hit.y > -0.5 ? enter : -1;
+}
+float3 Desert(float3 o, float3 d) // what is behind Louie: a sunset and the pyramids, turning with the scene
+{
+    float up = max(d.y, 0);
+    float3 haze = float3(1.05, 0.50, 0.20), sun = normalize(float3(-0.30, 0.085, 1));
+    float3 c = lerp(haze, float3(0.17, 0.10, 0.24), smoothstep(0, 0.40, up));
+    float close = saturate(dot(d, sun));
+    c += float3(1.1, 0.50, 0.14) * pow(close, 60) + float3(0.5, 0.18, 0.05) * pow(close, 9);
+    c = lerp(c, float3(6.5, 3.7, 1.3), smoothstep(0.99700, 0.99735, close));
+    if (d.y < 0) c = lerp(haze * 0.80, float3(0.50, 0.25, 0.10), smoothstep(0, -0.05, d.y));
+    float near = 1e4;
+    [unroll] for (int i = 0; i < 3; i++)
+    {
+        float3 at = i == 0 ? float3(1.2, FloorY, 24) : i == 1 ? float3(-17, FloorY, 38) : float3(20, FloorY, 36), n, hit;
+        float t = Pyramid(o, d, at, i == 0 ? 0.62 : i == 1 ? 0.40 : 0.85, i == 0 ? 8.2 : 7.0, i == 0 ? 9.4 : 8.0, n, hit);
+        if (t < 0 || t > near) continue;
+        near = t;
+        float row = floor(hit.y / 0.36), along = (abs(hit.x) > abs(hit.z) ? hit.z : hit.x) / 0.80 + 0.5 * fmod(row, 2);
+        float tone = Hash2(uint2((uint)(row + 50), (uint)(floor(along) + 400)), 21 + i);
+        float2 edge = float2(frac(along), frac(hit.y / 0.36)); edge = min(edge, 1 - edge) * float2(0.80, 0.36);
+        float lit = saturate(dot(n, normalize(float3(-0.85, 0.35, -0.25))));
+        float3 stone = float3(0.86, 0.52, 0.25) * (0.80 + 0.32 * tone) * lerp(0.62, 1, smoothstep(0.015, 0.05, min(edge.x, edge.y)));
+        stone *= 0.20 + 1.25 * lit;
+        c = lerp(stone, haze * 0.75, 1 - exp(-t * (i == 0 ? 0.010 : 0.022)));
+    }
+    return c;
+}
+void Sand(float3 q, float4 s, inout float3 tint, inout float rough, inout float3 coat, inout float3 n)
+{
+    float wave = q.z * 9 + 1.4 * sin(q.x * 1.3 + 0.6 * sin(q.z * 0.8)) + 1.5 * (s.x - 0.5);
+    float calm = smoothstep(0.7, 1.6, length(q.xz * float2(0.8, 1)));
+    n = normalize(n + TurnBack(float3(0.05 * cos(q.x * 1.3), 0, -0.17 * cos(wave)) * calm));
+    tint = float3(0.46, 0.265, 0.115) * (0.72 + 0.45 * s.x) * (0.94 + 0.10 * sin(wave) * calm);
+    rough = 0.95; coat = 0.015;
+}
+
 float4 Trace(float4 pos)
 {
     Rng = (uint)pos.x * 1973u + (uint)pos.y * 9277u + PassNo * 26699u + FrameNo * 81173u;
@@ -580,6 +847,7 @@ float4 Trace(float4 pos)
     float2 uv = (pos.xy + float2(Rand(), Rand()) - Res * 0.5) / Res * float2(1, -1);
     float3 ro = float3(0, 0.95, -4.0), look = float3(0, -0.70, -0.10);
     if (Raccoons) { AnimateRaccoons(); ro = float3(0, 0.18, -4.15); look = float3(0, -0.44, 0); }
+    else if (Louie) { AnimateLouie(); ro = float3(0.05, -0.02, -3.75); look = float3(0.05, 0.00, 0); }
     else Animate();
     float3 f = normalize(look - ro), r = normalize(cross(float3(0, 1, 0), f));
     float3 rd = normalize(f * 1.60 + r * uv.x + cross(f, r) * uv.y);
@@ -592,13 +860,20 @@ float4 Trace(float4 pos)
         bool printer = t > 0 && (tf < 0 || t < tf);
         bool sky = !printer && (tf < 0 || tf > 14);
         if (Raccoons && bounce < 2) light += carry * Fireflies(ro, rd, sky ? 50 : printer ? t : tf);
-        if (sky) { light += carry * (Raccoons ? bounce == 0 ? Forest(rd) : Studio(rd) * float3(0.80, 0.95, 1.0) + float3(0.05, 0.10, 0.10) * smoothstep(-0.1, 0.5, rd.y) : Studio(rd)); break; }
+        if (sky) { light += carry * (Raccoons ? bounce == 0 ? Forest(rd) : Studio(rd) * float3(0.80, 0.95, 1.0) + float3(0.05, 0.10, 0.10) * smoothstep(-0.1, 0.5, rd.y)
+            : Louie ? bounce == 0 ? Desert(ToPrinter(ro), ToPrinter(ro + rd) - ToPrinter(ro)) * float3(0.62, 0.50, 0.50) : Studio(rd) * float3(1.0, 0.82, 0.60) + float3(0.16, 0.13, 0.095) * smoothstep(-0.3, 0.6, rd.y) : Studio(rd)); break; }
         t = printer ? t : tf;
         if (Raccoons && bounce == 0) // night mist: the clearing fades into the trees
         {
             float mist = 1 - exp(-0.050 * max(t - 4.6, 0) * max(t - 4.6, 0));
             light += Mist * mist;
             carry *= 1 - mist;
+        }
+        if (Louie && bounce == 0 && !printer) // the sand fades into the evening haze
+        {
+            float far = 1 - exp(-0.018 * max(t - 4, 0) * max(t - 4, 0));
+            light += float3(0.52, 0.20, 0.08) * far;
+            carry *= 1 - far;
         }
         travelled += t;
         float3 p = ro + rd * t, n, tint, coat = 0.04;
@@ -611,7 +886,8 @@ float4 Trace(float4 pos)
             float4 s = tz * w.z + tx * w.x + ty * w.y;
             float grain = 0.05;
             metal = 0;
-            if (Raccoons)
+            if (Louie) LouieMaterial(id, q, m, tint, rough, coat, metal, grain, glow, s);
+            else if (Raccoons)
             {
                 Material(id, q, m, tint, rough, coat, metal, grain, glow);
                 if (grain > 0.25) // hair: thin streaks along the body
@@ -660,10 +936,11 @@ float4 Trace(float4 pos)
             // Glowing grid, fading into the distance
             float2 g = abs(frac(p.xz * 1.6 + float2(0, Time * 0.12)) - 0.5);
             float gd = 0.5 - max(g.x, g.y);
-            if (!Raccoons) light += carry * Glow * (exp(-gd * 90) * 0.9 + exp(-gd * 14) * 0.035) * exp(-0.16 * dot(p.xz, p.xz));
+            if (!Raccoons && !Louie) light += carry * Glow * (exp(-gd * 90) * 0.9 + exp(-gd * 14) * 0.035) * exp(-0.16 * dot(p.xz, p.xz));
             rough = 0.06 + 0.22 * s.w;
             metal = 0;
-            if (Raccoons) ForestFloor(p, s, tint, rough, coat);
+            if (Louie) Sand(ToPrinter(p), s, tint, rough, coat, n);
+            else if (Raccoons) ForestFloor(p, s, tint, rough, coat);
             else if (Style == 1) { tint = float3(0.13, 0.155, 0.20) * (0.75 + 0.5 * s.x); rough = 0.7; coat = 0.02; } // snow
         }
         if (dot(n, rd) > 0) n = normalize(n - 1.02 * dot(n, rd) * rd);
@@ -679,8 +956,9 @@ float4 Trace(float4 pos)
     return float4(min(light, 12) * Weight, Weight);
 }
 
-float4 ScenePS(float4 pos : SV_Position) : SV_Target { Raccoons = false; return Trace(pos); }
-float4 RaccoonPS(float4 pos : SV_Position) : SV_Target { Raccoons = true; return Trace(pos); }
+float4 ScenePS(float4 pos : SV_Position) : SV_Target { Raccoons = Louie = false; return Trace(pos); }
+float4 RaccoonPS(float4 pos : SV_Position) : SV_Target { Raccoons = true; Louie = false; return Trace(pos); }
+float4 LouiePS(float4 pos : SV_Position) : SV_Target { Raccoons = false; Louie = true; return Trace(pos); }
 
 Texture2D Hdr : register(t0);
 float4 PresentPS(float4 pos : SV_Position) : SV_Target

@@ -22,7 +22,7 @@ public sealed record GpuLevel(string Name, int Resolution, int Passes, int Textu
 }
 
 /// <summary>
-/// The 3D printer (or, in the Raccoon skin, the raccoons), shown in the dashboard's 3D drawer. Runs in its own process ("--printer"), so a graphics driver crash cannot take
+/// The 3D printer (or, in their skins, the raccoons or Louie), shown in the dashboard's 3D drawer. Runs in its own process ("--printer"), so a graphics driver crash cannot take
 /// the monitor down. Readings arrive on stdin; FPS and messages go back on stdout.
 /// </summary>
 public sealed class PrinterWindow : Form
@@ -215,7 +215,7 @@ sealed class PrinterRenderer : IDisposable
 
         _vs = _dev.CreateVertexShader(Shader("FullscreenVS"));
         _gen = _dev.CreatePixelShader(Shader("TextureGenPS"));
-        _scene = _dev.CreatePixelShader(Shader(Theme.Now.Raccoon ? "RaccoonPS" : "ScenePS"));
+        _scene = _dev.CreatePixelShader(Shader(Theme.Now.Louie ? "LouiePS" : Theme.Now.Raccoon ? "RaccoonPS" : "ScenePS"));
         _present = _dev.CreatePixelShader(Shader("PresentPS"));
         _cb = _dev.CreateBuffer(new BufferDescription((uint)Marshal.SizeOf<FrameData>(), BindFlags.ConstantBuffer));
         _wrap = _dev.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, TextureAddressMode.Wrap, TextureAddressMode.Wrap, TextureAddressMode.Wrap, 0, 1, ComparisonFunction.Never, 0, float.MaxValue));

@@ -16,6 +16,7 @@ Used as published on NuGet. Source code at the links; license text: https://www.
 - HidSharp 2.6.4, Copyright 2010-2025 James Bellinger: https://software.seekye.com/hidsharp. License: [docs/LICENSE-HidSharp.txt](docs/LICENSE-HidSharp.txt)
 
 ## MIT
+- CrystalDiskInfo, Copyright (c) 2008-2023 hiyohiyo: https://github.com/hiyohiyo/CrystalDiskInfo. What DiskInfoToolkit's drive health is based on.
 - agentglass, Copyright (c) 2026 David Pallares (SirAllap): https://github.com/SirAllap/agentglass
 - Vortice.Windows and Vortice.Mathematics, Copyright (c) Amer Koleci and Contributors: https://github.com/amerkoleci/Vortice.Windows
 - SharpGenTools, (c) 2010-2017 Alexandre Mutel, 2017-2023 Jeremy Koritzinsky, 2023-2024 Amer Koleci: https://github.com/SharpGenTools/SharpGenTools

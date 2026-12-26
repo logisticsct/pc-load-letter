@@ -9,8 +9,8 @@ public static class Ui
     static Stream Resource(string name) => typeof(Ui).Assembly.GetManifestResourceStream(name)!;
     public static readonly Icon AppIcon = new(Resource("Printer.ico"));
     static readonly Image Printer = Image.FromStream(Resource("Printer.png"));
-    /// <summary>The picture beside the app's name: the printer, or a raccoon in its skin.</summary>
-    public static Image Mascot => Theme.Chosen.Raccoon ? Critters.InTheCan : Printer;
+    /// <summary>The picture beside the app's name: the printer, or the raccoon or Louie in their skins.</summary>
+    public static Image Mascot => Theme.Chosen.Louie ? Dobermans.InTuxedo : Theme.Chosen.Raccoon ? Critters.InTheCan : Printer;
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int value, int size);
 
@@ -66,6 +66,7 @@ public sealed class Dashboard : Form
     string _hover = "", _filter = "All";
     int _logBack, _workerTop; // scroll positions
     RectangleF _logArea, _workerArea, _radar;
+    RectangleF[] _lanes = []; // along the top of the two lowest rows of cards, where a skin may run something
     float _angle;
 
     float K => Math.Min(ClientSize.Width / (float)MinW, ClientSize.Height / (float)MinH);
@@ -96,7 +97,9 @@ public sealed class Dashboard : Form
         };
         _sweep.Tick += (_, _) =>
         {
-            if (!Visible || WindowState == FormWindowState.Minimized || !_main.Running) return;
+            if (!Visible || WindowState == FormWindowState.Minimized) return;
+            if (Theme.Now.Chase != null) foreach (var lane in _lanes) Invalidate(Rectangle.Ceiling(Scaled(lane)));
+            if (!_main.Running) return;
             _angle = (_angle + 2.4f) % 360;
             Invalidate(Rectangle.Ceiling(Scaled(_radar)));
         };
@@ -289,6 +292,11 @@ public sealed class Dashboard : Form
         e.Graphics.DrawImage(_layer, e.ClipRectangle, e.ClipRectangle, GraphicsUnit.Pixel);
         e.Graphics.CompositingMode = CompositingMode.SourceOver;
         if (_main.Running) { Setup(e.Graphics); Sweep(e.Graphics); }
+        if (Theme.Now.Chase is { } chase)
+        {
+            Setup(e.Graphics);
+            for (int i = 0; i < _lanes.Length; i++) if (Scaled(_lanes[i]).IntersectsWith(e.ClipRectangle)) chase(e.Graphics, _lanes[i], i);
+        }
     }
 
     void Setup(Graphics g)
@@ -315,6 +323,7 @@ public sealed class Dashboard : Form
         float full = w - Gap * 2, y1 = 84, h1 = 108, h4 = 148, chip = 164;
         // Extra height goes half to the live log's row, half to the workers and memory
         float y4 = h - Gap - h4, y2 = y1 + h1 + Gap, h3 = 186 + Math.Max(0, h - MinH) / 2, y3 = y4 - Gap - h3, h2 = y3 - Gap - y2;
+        _lanes = [new(0, y3 - 27, w, 28), new(0, y4 - 35, w, 36)];
         Headline(g, new RectangleF(Gap, y1, full, h1));
 
         float side = 330, mid = full - side * 2 - Gap * 2;
@@ -346,13 +355,23 @@ public sealed class Dashboard : Form
         using (var strip = new LinearGradientBrush(new RectangleF(0, 0, w, 32), Color.FromArgb(run || bad ? 50 : 18, tone), Color.FromArgb(run || bad ? 28 : 8, tone), 90f)) g.FillRectangle(strip, 0, 0, w, 32);
         using (var edge = new Pen(Color.FromArgb(120, tone))) g.DrawLine(edge, 0, 32, w, 32);
 
-        if (Theme.Now.Hacker || Theme.Now.Raccoon) // keep the picture behind the toolbar from fighting with its text
+        if (Theme.Now.Hacker || Theme.Now.Raccoon || Theme.Now.Louie) // keep the picture behind the toolbar from fighting with its text
             using (var shade = new SolidBrush(Color.FromArgb(205, Theme.Page))) g.FillRectangle(shade, 0, 0, w, 80);
         string clock = DateTime.Now.ToString("MMM d, yyyy  h:mm tt", System.Globalization.CultureInfo.InvariantCulture); // always AM or PM
         string build = "v" + Application.ProductVersion;
         TextRight(g, build, Mono(11), Muted, w - 14, 10);
         float clockEnd = w - 14 - Wide(g, build, Mono(11)) - 14;
         TextRight(g, clock, Mono(13, true), Accent, clockEnd, 8);
+        // Refresh, left of the date
+        bool busy = _main.Reloading, over = _hover == "refresh" && !busy;
+        string again = busy ? "Refreshing" : "Refresh";
+        float rw = Wide(g, "Refreshing", Mono(11)) + 20;
+        var refresh = new RectangleF(clockEnd - Wide(g, clock, Mono(13, true)) - 14 - rw, 5, rw, 22);
+        using (var p = Ui.Rounded(refresh, 7))
+        using (var b = new SolidBrush(Color.FromArgb(over ? 90 : 40, Accent)))
+        using (var line = new Pen(busy ? Theme.Edge : Accent)) { g.FillPath(b, p); g.DrawPath(line, p); }
+        TextMid(g, again, Mono(11), busy ? Muted : Ink, refresh);
+        if (!busy) Zone(refresh, "refresh", _main.ReloadSensors);
         float x = 7;
         var smooth = g.InterpolationMode;
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -391,7 +410,7 @@ public sealed class Dashboard : Form
             : bad ? $"{_main.Errors} error{(_main.Errors == 1 ? "" : "s")} found, see the log" : "Stress test running, no errors";
         var sayTone = !run && _main.Verdict.StartsWith("STABLE") ? Mint : !run && _main.Verdict.StartsWith("TOO HOT") ? Amber : tone;
         float sw = Wide(g, say, Mono(11.5f)) + 40;
-        var pill = new RectangleF(Math.Max(x + 6, w / 2 - sw / 2), 5, sw, 22);
+        var pill = new RectangleF(Math.Max(x + 6, Math.Min(w / 2 - sw / 2, refresh.X - 12 - sw)), 5, sw, 22);
         using (var p = Ui.Rounded(pill, 11))
         using (var edge = new Pen(sayTone))
         using (var b = new SolidBrush(Color.FromArgb(40, sayTone))) { g.FillPath(b, p); g.DrawPath(edge, p); }
@@ -401,7 +420,7 @@ public sealed class Dashboard : Form
         if (_agents is { } a)
         {
             string glass = $"agentglass: {a.Working} working, {a.NeedsYou} need you, ${a.CostToday:0.00}/24h";
-            float end = clockEnd - Wide(g, clock, Mono(13, true)) - 16;
+            float end = refresh.X - 12;
             if (end - Wide(g, glass, Mono(10.5f)) > pill.Right + 8) TextRight(g, glass, Mono(10.5f), a.NeedsYou > 0 ? Amber : Muted, end, 11); // only where it fits
         }
     }
@@ -571,20 +590,22 @@ public sealed class Dashboard : Form
     }
 
     /// <summary>Rows of now, average, lowest and highest.</summary>
-    void Spread(Graphics g, RectangleF r, float y, params (string Stat, string Label)[] rows)
+    void Spread(Graphics g, RectangleF r, float y, params (string Stat, string Label)[] rows) =>
+        Spread(g, r, y, rows.Select(x => (_main.Reading(x.Stat), x.Label, _s is { } now ? _main.Reading(x.Stat).Get(now) : null)).ToArray());
+
+    void Spread(Graphics g, RectangleF r, float y, (Stat Stat, string Label, double? Now)[] rows)
     {
         float right = r.Right - Pad, col = (r.Width - Pad * 2 - 72) / 4;
         string[] heads = ["now", "avg", "lowest", "highest"];
         for (int i = 0; i < 4; i++) TextRight(g, heads[i], Mono(10), Faint, right - (3 - i) * col, y);
         y += 16;
-        foreach (var (name, label) in rows)
+        foreach (var (s, label, value) in rows)
         {
-            var s = _main.Reading(name);
             string Bare(double v) => s.Unit == "°C" ? $"{(_fahrenheit ? v * 9 / 5 + 32 : v):0}" : s.Format(v).Replace(s.Unit, "").Trim();
             string Of(double v) => s.Count == 0 ? "--" : Bare(v);
             Say(g, label, Mono(11), Ink, r.X + Pad, y);
             Say(g, s.Unit == "°C" && _fahrenheit ? "°F" : s.Unit, Mono(10), Faint, r.X + Pad + 42, y + 1);
-            TextRight(g, _s is { } now && s.Get(now) is { } v ? Bare(v) : "--", Mono(11, true), Ink, right - 3 * col, y);
+            TextRight(g, value is { } v ? Bare(v) : "--", Mono(11, true), Ink, right - 3 * col, y);
             TextRight(g, Of(s.Average), Mono(11), Info, right - 2 * col, y);
             TextRight(g, Of(s.Min), Mono(11), Mint, right - col, y);
             TextRight(g, Of(s.Max), Mono(11), Amber, right, y);
@@ -766,23 +787,66 @@ public sealed class Dashboard : Form
     }
 
     /// <summary>The Windows drive and its test, laid out like the CPU and GPU cards.</summary>
+    /// <summary>One disk at a time: the one Windows is on, which the SSD test uses, and with the arrows every other one in the PC.</summary>
     void Storage(Graphics g, RectangleF r)
     {
         Card(g, r);
         var s = _s;
-        var d = _main.DriveTest;
-        Caption(g, r, "SSD TEST", $"Drive {SystemStats.Drive.TrimEnd('\\')}");
-        bool hot = s?.DriveTemp >= MainForm.SsdLimit;
+        var view = _main.Disk;
+        bool windows = view is null || view.Now.Windows;
+        var disk = view?.Now;
+        double? temp = windows ? s?.DriveTemp : disk!.Temp, used = windows ? s?.DriveUsedGb : disk!.UsedGb;
+        double size = windows ? s?.DriveTotalGb ?? 0 : disk!.SizeGb;
+        string health = disk?.Health ?? s?.DriveHealth ?? "", title = disk?.Title ?? $"Drive {SystemStats.Drive.TrimEnd('\\')}";
+        int? lasts = disk is null ? s?.DriveLife : disk.Life;
+
+        string caps = !windows ? "DRIVE" : _main.Disks.Count > 1 ? "SSD" : "SSD TEST";
+        Spaced(g, caps, r.X + Pad, r.Y + 12);
+        Say(g, title, Head(15), Ink, r.X + Pad, r.Y + 27);
+        if (_main.Disks.Count > 1)
+        {
+            // The counter turns amber or red when a disk that is not on screen needs attention
+            var others = _main.Disks.Where(d => d != view).Select(d => d.Now.Health).ToList();
+            var tone = others.Contains("BAD") ? Hot : others.Contains("CAUTION") ? Amber : Ink;
+            float x = r.X + Pad + 44;
+            void Arrow(string id, string sign, int step)
+            {
+                var a = new RectangleF(x, r.Y + 7, 17, 20);
+                if (_hover == id) Fill(g, a, 5, Theme.Raised);
+                TextMid(g, sign, Mono(13, true), Accent, a);
+                Zone(a, id, () => _main.NextDisk(step));
+                x += 17;
+            }
+            Arrow("disk-", "‹", -1);
+            string place = $"{_main.Disks.ToList().IndexOf(view!) + 1}/{_main.Disks.Count}";
+            Say(g, place, Mono(10.5f, tone != Ink), tone, x, r.Y + 12);
+            x += Wide(g, place, Mono(10.5f, tone != Ink));
+            Arrow("disk+", "›", 1);
+        }
+
         var big = Mono(17, true);
-        TextRight(g, Temp(s?.DriveTemp), big, hot ? Hot : s?.DriveTemp is null ? Muted : Mint, r.Right - Pad, r.Y + 17);
-        double share = s is { DriveTotalGb: > 0 } ? s.DriveUsedGb / s.DriveTotalGb : 0;
-        float left = r.Right - Pad - Wide(g, "000°C", big) - 14;
-        TextRight(g, s is { DriveTotalGb: > 0 } ? $"{s.DriveUsedGb:0} of {s.DriveTotalGb:0} GB" : "--", Mono(11, true), Ink, left, r.Y + 13);
-        TextRight(g, $"{share * 100:0}% full", Mono(10.5f), share > 0.9 ? Amber : Muted, left, r.Y + 28);
-        Spread(g, r, r.Y + 47, ("Drive temp", "Temp"), ("Drive read", "Read"), ("Drive write", "Write"), ("Drive busy", "Busy"));
-        Say(g, d != null ? d.Now == "" ? "Starting" : d.Now : _main.SsdChoice > 0 ? "Test ready" : "Test off", Mono(10), d is { Errors: > 0 } ? Hot : d != null ? Mint : Faint, r.X + Pad, r.Bottom - 32);
-        if (d != null) TextRight(g, $"{d.CheckedGb:0} GB checked", Mono(10), Muted, r.Right - Pad, r.Bottom - 32);
-        Meter(g, new RectangleF(r.X + Pad, r.Bottom - 15, r.Width - Pad * 2, 6), (s?.Disk ?? 0) / 100);
+        TextRight(g, Temp(temp), big, temp >= MainForm.SsdLimit ? Hot : temp is null ? Muted : Mint, r.Right - Pad, r.Y + 17);
+        // What the drive says about its own health, beside its temperature
+        float left = r.Right - Pad - Wide(g, "000°C", big) - 12;
+        var said = health switch { "GOOD" => Mint, "CAUTION" => Amber, "BAD" => Hot, _ => Muted };
+        string life = health == "" ? "reading" : health == "UNKNOWN" ? "not available" : lasts is { } l ? $"{l}% life left" : "drive health";
+        TextRight(g, health is "" or "UNKNOWN" ? "SMART --" : "SMART " + health, Mono(11, true), said, left, r.Y + 13);
+        TextRight(g, life, Mono(10.5f), Muted, left, r.Y + 28);
+        float after = r.X + Pad + Wide(g, title, Head(15)) + 8;
+        if (used is { } u && size > 0 && $"{u / size * 100:0}% full" is var full && after + Wide(g, full, Mono(10.5f)) < left - Wide(g, life, Mono(10.5f)) - 6)
+            Say(g, full, Mono(10.5f), u / size > 0.9 ? Amber : Muted, after, r.Y + 31);
+
+        if (windows) Spread(g, r, r.Y + 47, ("Drive temp", "Temp"), ("Drive read", "Read"), ("Drive write", "Write"), ("Drive busy", "Busy"));
+        else Spread(g, r, r.Y + 47, [(view!.Temp, "Temp", disk!.Temp), (view.Read, "Read", disk.ReadMb), (view.Write, "Write", disk.WriteMb), (view.Busy, "Busy", disk.Busy)]);
+
+        var d = windows ? _main.DriveTest : null;
+        string room = d != null ? $"{d.CheckedGb:0} GB checked" : size <= 0 ? "" : used is { } full2 ? $"{full2:0} of {size:0} GB used" : $"{size:0} GB";
+        TextRight(g, room, Mono(10), Muted, r.Right - Pad, r.Bottom - 32);
+        string note = !windows ? disk!.Model : d != null ? d.Now == "" ? "Starting" : d.Now : _main.SsdChoice > 0 ? "Test ready" : "Test off";
+        float fits = r.Width - Pad * 2 - Wide(g, room, Mono(10)) - 10;
+        if (Wide(g, note, Mono(10)) > fits) { while (note.Length > 4 && Wide(g, note + "…", Mono(10)) > fits) note = note[..^1]; note = note.TrimEnd() + "…"; }
+        Say(g, note, Mono(10), !windows ? Muted : d is { Errors: > 0 } ? Hot : d != null ? Mint : Faint, r.X + Pad, r.Bottom - 32);
+        Meter(g, new RectangleF(r.X + Pad, r.Bottom - 15, r.Width - Pad * 2, 6), (windows ? s?.Disk ?? 0 : disk!.Busy ?? 0) / 100);
     }
 
     void Results(Graphics g, RectangleF r)

@@ -15,6 +15,8 @@ Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Curr
 - **It stops when it should.** By default the first error or the heat limit ends the test.
 
 ## Features
+The short version. Every button, card and setting is explained under [The dashboard](#the-dashboard).
+
 | | |
 |---|---|
 | **CPU test** | One worker on every thread: Moderate, High or Max |
@@ -22,13 +24,18 @@ Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Curr
 | **3D GPU test** | A ray-traced inkjet printer, with levels up to one sized for an RTX 5090. Shows FPS, temperature, load and power |
 | **SSD test** | Writes, reads back and compares every byte on the Windows drive. Off unless you turn it on |
 | **Live readings** | Now, average, lowest and highest for CPU, GPU and SSD: temperature, speed, power and load |
+| **Drive health** | Step through every drive in the PC, with or without a letter: disk number, SMART health, life left, temperature and speeds |
+| **Refresh** | Re-reads all sensors and drives, for example after plugging one in |
 | **Power** | 12V, 5V and 3.3V rails and wattage, where the hardware reports them |
 | **Fans** | Every fan and pump speed the app can find |
 | **Export Specs** | A plain text file with the PC's specs, installed apps and last test results |
 | **Logs** | A log and a second-by-second CSV of every run |
-| **Six skins** | HP Inkjet, Graphite, Original Purple, Christmas, Billiam Mode and Raccoon |
+| **Seven skins** | HP Inkjet, Graphite, Original Purple, Christmas, Billiam Mode, Raccoon and Louie Mode |
 
 ## Screenshots
+**Louie Mode**: a Doberman pharaoh in front of the pyramids, and another one chasing a crowd of chicken drumsticks.
+![Louie Mode skin, with the 3D test running](docs/louie.png)
+
 **Raccoon**: the 3D printer makes way for a family of raccoons eating trash.
 ![Raccoon skin, with the Fans drawer open](docs/raccoon.png)
 
@@ -60,6 +67,16 @@ Found a bug? Email **support@logisticsct.com**: see **Bug reports**.
   Windows' cache and compares every byte. The file is deleted afterwards. Other drives are not tested.
 - **Windows' own hardware error log** (WHEA) is checked during the run.
 
+**The levels**
+
+| | Moderate | High | Max |
+|---|---|---|---|
+| **CPU** | mixed math, each worker busy about half the time | mixed math, all the time | the math that draws the most power, all the time: the hottest setting |
+| **3D GPU** | 1536 x 1536, 2 rays per pixel, 4K textures, up to about 10% of the free video memory | 2560 x 2560, 4 rays, 8K textures, up to about 40% | 3840 x 3840, 8 rays, 16K textures, up to about 75%: sized for an RTX 5090 |
+| **SSD** | a 4 GB file, writes at most 4 GB | a 16 GB file, writes at most 100 GB | a 32 GB file, writes at most 500 GB |
+
+The SSD test always leaves 10 GB of the drive free, so on a full drive the file is smaller. Writing wears an SSD a little, which is why it is off by default.
+
 **On error** (in the Errors card) is set to **stop**: the first error halts the test within about a second. Click it before starting to choose **go on**, which keeps testing and counts errors.
 
 A run ends **STABLE** (full time, no errors), **FAIL** (any error), **TOO HOT** (3 seconds at the limit, 90°C unless
@@ -73,24 +90,48 @@ The Performance card shows one big word for the PC, and OK or FAIL for the CPU, 
 - Some faults that Windows records do not say which part they came from. Those give FAIL without marking a part; the log has the details.
 
 ## The dashboard
-- **Top bar**: the date, time and version in the right corner, and how many agents are running. Each agent is one worker of the test: one per CPU thread, plus memory, GPU and SSD.
+### Controls along the top
+- **START / STOP**: starts the test with the choices you made, and ends it. Stopping releases the memory and deletes the SSD test file.
+- **Memory, CPU, 3D GPU and SSD**: what to test and how hard; see **What it tests**. They cannot be changed during a test.
+- **Refresh**: reads all sensors and drives anew, for example after plugging in a drive. There is no second admin prompt and a running test carries on; temperatures, and with them the heat cutoff, can pause for a few seconds.
+- **Opacity**: makes the dashboard see-through, down to 40%, so you can keep an eye on what is behind it.
+- **°C / °F**: switches the temperatures on the dashboard.
+- **Pin**: keeps the dashboard on top of other windows. Click it again to let other windows cover it.
+- **3D, Fans, Power and Settings**: open and close the drawers on the right edge.
+- **Logs**: opens the folder with the logs of every run, `Documents\PC Load Letter`.
+- The line above them shows how many **agents** are running, what the app is doing, the date, time and version. Each agent is one worker of the test: one per CPU thread, plus memory, GPU and SSD.
+
+### Cards
+- **Time run**: how long the test has run and has left. Before a test, pick 10 or 30 minutes, 1, 4 or 24 hours; Settings takes any other length. The small line is the CPU load of the last minute. The ring shows how close the hottest of the CPU and graphics card is to the heat limit: 100% ends the test.
+- **Working**: how many CPU workers are running. **Checks / sec**: how many results they work out and compare each second. It is a sign of life, not a score. **RAM traffic**: how much memory has been written and read back, and how many times the whole set of patterns was finished.
+- **Errors**: every wrong result and hardware fault found in this run, and the **On error** switch. **Hottest**: the CPU or graphics card temperature, whichever is higher, and the heat limit.
 - **Workers**: every CPU worker with its thread, speed and any wrong results. Scroll with the mouse wheel.
-- **CPU, GPU and C: drive cards**: now, average, lowest and highest. They cover the time since the app opened, then the current or last run.
+- **CPU, GPU and SSD cards**: now, average, lowest and highest. They cover the time since the app opened, then the current or last run.
   The drive temperature is the one of the disk Windows is on. It stays blank if the app cannot tell which disk that is.
-- **Memory card**: gigabytes and percent used, speed (MT/s) and the temperature of the hottest stick, if it has a sensor
+- **SSD card**: starts on the drive Windows is on. With the arrows you step through every other drive in the PC, with or without a drive letter: its disk number (the same one Disk Management shows), letters, model, size, temperature, read, write and busy now, average, lowest and highest, and its own health report (SMART): GOOD, CAUTION or BAD, and how much of its life is left where the drive says so. The counter turns amber or red when a drive that is not on screen needs attention. Every drive is checked once at start and after a Refresh; after that only the Windows drive and the one on screen are read, so idle drives can sleep. Many USB sticks and some USB enclosures do not pass SMART on and show "not available". The SSD test always uses the Windows drive.
+  CAUTION and BAD mean it is time to back up and plan a new drive. They do not change the STABLE or FAIL result. It needs the admin prompt, and drives behind some RAID or USB controllers show "not available".
+- **Memory card**: gigabytes and percent used, which of the six patterns is being written or checked, speed (MT/s) and the temperature of the hottest stick, if it has a sensor
   (see **RAM temperature: DDR4 and DDR5**).
+- **Sensors**: every temperature the app found, with the lowest and highest. The dot is green, amber within 8 degrees of the heat limit and red at the limit. If something is missing, a button here turns the sensors on or installs the driver.
+- **Performance**: the result of this or the last run; see **Stable or not**.
 - **Live radar**: the same workers; fast ones sit near the centre, slow ones near the edge, red ones made an error.
   On Intel chips with efficiency cores, those cores normally sit further out.
-- **Live log**: filter by All, Memory or Errors; the RAM line shows the address being worked on right now.
+- **Live log**: everything the app does and finds, as it happens. Scroll back with the mouse wheel; **Back to live** returns to the newest line. Filter by All, Memory or Errors; the RAM line shows the address being worked on right now.
 - **PC Load Letter Session Activity**: CPU load, GPU load and a red mark for every error.
 
 **Settings** is the tab on the dashboard's right edge (or the Settings button). It opens beside the dashboard and closes when a
-test starts. It holds the skin, memory %, any length up to 24 h, heat limit, the CPU temp driver, and links to history charts,
-Export Specs, the credits and the logs.
+test starts. It holds:
+- **Skin**, and the same test choices as the bar at the top
+- **Memory to test**: how much of the free memory the memory test fills, 50% unless you change it
+- **Run for**: any length up to 24 hours, in minutes
+- **Stop if CPU/GPU hits**: the heat limit, 90°C unless you change it
+- the buttons for **the CPU temperature driver**, explained further down
+- **History charts**: larger charts of CPU use, memory use and temperatures over the last five minutes; point at a line to read a value
+- **Export Specs**, **Credits** (everyone whose work is in the app) and **Logs**
 
 The dashboard opens in the middle of the screen, or as far left of it as needed for an open drawer to fit beside it.
 
-Below it are the **POWER** and **FANS** tabs, described further down.
+Below the Settings tab are the **POWER** and **FANS** tabs, described further down.
 
 **3D TEST** is the bottom tab (or the 3D button). It opens when a test starts and closes when it ends. Closing it during a test
 only hides the printer: the graphics card keeps working. Before a test it lets you pick the 3D level. On a small screen the drawers open over
@@ -149,8 +190,9 @@ purpose when they are cool. A stopped fan does not end a test or make it FAIL. T
 - Close the maker's own program (NZXT CAM, iCUE and so on) if readings come and go: two programs can get in each other's way.
 
 ## Skins
-**HP Inkjet** (default), **Graphite**, **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code) and **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them). The choice is remembered and also colours the 3D window, from
+**HP Inkjet** (default), **Graphite**, **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code), **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them) and **Louie Mode** (pyramids at dusk, hieroglyphs, Dobermans dressed as pharaohs, some showing their teeth, and one of them chasing a stampede of chicken drumsticks). The choice is remembered and also colours the 3D window, from
 the next test on. Christmas adds a hat and snow to the 3D scene, which makes it a little heavier: compare frame rates on the same skin.
+In **Louie Mode** the 3D printer makes way for Louie, a Doberman in a tuxedo and a gold collar, modelled after the real one. He sits between two obelisks with a pyramid behind him. Now and then he snarls.
 In **Raccoon** the 3D printer makes way for a raccoon eating pizza in a trash can and her two kits. That scene is more than twice as heavy as the printer,
 so expect a lower FPS at the same level.
 To add a skin, add an entry in `src/Skins.cs`.
@@ -265,7 +307,7 @@ The version number changes only when the owner decides to. It is in `Information
 With the .NET 10 SDK: `dotnet publish src -c Release -o .`
 After changing `Printer.hlsl`, recompile each entry point into `src/Shaders` with Microsoft's fxc,
 for example `fxc /T ps_5_0 /E ScenePS /Fo Shaders/ScenePS.cso Printer.hlsl` (`vs_5_0` for `FullscreenVS`).
-`ScenePS` is the printer and `RaccoonPS` the raccoons.
+`ScenePS` is the printer, `RaccoonPS` the raccoons and `LouiePS` Louie.
 
 ## License
 PC Load Letter is free software under the [GNU General Public License v3.0](LICENSE). The projects it uses keep their own licenses: see [THIRD-PARTY.md](THIRD-PARTY.md).
@@ -277,9 +319,10 @@ Built with:
 - [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) by LibreHardwareMonitor contributors: temperatures, clocks, voltages, power, fan speeds and motherboard wiring (MPL-2.0)
 - [PawnIO](https://github.com/namazso/PawnIO) by namazso [@namazso](https://x.com/namazso): the CPU temperature driver (GPL-2.0)
 - [PawnIO.Modules](https://github.com/namazso/PawnIO.Modules) by namazso [@namazso](https://x.com/namazso): what the driver reads the CPU with (LGPL-2.1)
-- [DiskInfoToolkit](https://github.com/Blacktempel/DiskInfoToolkit) by Florian K. (Blacktempel): SSD temperature (MPL-2.0)
+- [DiskInfoToolkit](https://github.com/Blacktempel/DiskInfoToolkit) by Florian K. (Blacktempel): SSD temperature and SMART health (MPL-2.0)
+- [CrystalDiskInfo](https://github.com/hiyohiyo/CrystalDiskInfo) by hiyohiyo: what DiskInfoToolkit's drive health is based on (MIT)
 - [RAMSPDToolkit](https://github.com/Blacktempel/RAMSPDToolkit) by Florian K. (Blacktempel): memory module sensors (MPL-2.0)
-- [BlackSharp](https://github.com/Blacktempel/BlackSharp) by Florian K. (Blacktempel): used by the two above (MPL-2.0)
+- [BlackSharp](https://github.com/Blacktempel/BlackSharp) by Florian K. (Blacktempel): used by the two toolkits above (MPL-2.0)
 - [HidSharp](https://software.seekye.com/hidsharp) by James F. Bellinger: USB power supplies and fan controllers (Apache-2.0)
 - [Mono.Posix](https://github.com/mono/mono) by Microsoft and the Mono project: used by LibreHardwareMonitor (MIT)
 - [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) by Amer Koleci and contributors [@AmerKoleci](https://x.com/AmerKoleci): Direct3D for the 3D printer (MIT)

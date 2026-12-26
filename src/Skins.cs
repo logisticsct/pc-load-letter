@@ -37,6 +37,8 @@ public sealed record Skin(string Name, bool Dark)
     public bool Hacker { get; init; }
     /// <summary>Raccoons take the printer's place, in 3D and in the pictures.</summary>
     public bool Raccoon { get; init; }
+    /// <summary>Louie the Doberman takes the printer's place, in 3D and in the pictures.</summary>
+    public bool Louie { get; init; }
     /// <summary>Draws Trim over the card's edge instead of inside it.</summary>
     public bool Outside { get; init; }
     /// <summary>How solid the cards are, 0 to 255; less lets the backdrop show through.</summary>
@@ -51,6 +53,9 @@ public sealed record Skin(string Name, bool Dark)
     public Action<Graphics, RectangleF>? Trim { get; init; }
     /// <summary>Drawn last, over everything.</summary>
     public Action<Graphics, float, float>? Finish { get; init; }
+
+    /// <summary>Drawn about 15 times a second in each narrow lane above the lower cards: the lane and its number.</summary>
+    public Action<Graphics, RectangleF, int>? Chase { get; init; }
 
     static Color Hex(int rgb) => Color.FromArgb(255, Color.FromArgb(rgb));
 
@@ -121,7 +126,16 @@ public sealed record Skin(string Name, bool Dark)
         Greeting = "Trash night. Press START", Backdrop = Critters.Forest, Trim = Critters.Peek, Finish = Critters.Fireflies,
     };
 
-    public static readonly Skin[] All = [Inkjet, Graphite, Purple, Christmas, Billiam, Coons];
+    static readonly Skin Doberman = new("Louie Mode", true) // Louie, a real Doberman, as the pharaoh he thinks he is
+    {
+        Page = Hex(0x0b0908), Surface = Hex(0x15110f), CardTop = Hex(0x27201c), Raised = Hex(0x2e2520), Track = Hex(0x4a3b32), Grid = Hex(0x362b25), Edge = Hex(0x8a6a52),
+        Ink = Hex(0xfbf6ef), Muted = Hex(0xcbbcaf), Faint = Hex(0xa8978a), Accent = Hex(0xf0a35e), Button = Hex(0xd9772f),
+        Good = Hex(0x7ee2a0), Amber = Hex(0xffc247), Hot = Hex(0xff5f57), Info = Hex(0xf0b98a), Tag = Hex(0x4d3322), Meter = Hex(0xf1e9df),
+        LineA = Hex(0xf0a35e), LineB = Hex(0xe8e2da), Glow = Color.FromArgb(120, 60, 20), Corner = 10, Louie = true, Outside = true, Solid = 172,
+        Greeting = "Pharaoh Louie is watching. Press START", Backdrop = Dobermans.Yard, Trim = Dobermans.Satin, Chase = Dobermans.Chase,
+    };
+
+    public static readonly Skin[] All = [Inkjet, Graphite, Purple, Christmas, Billiam, Coons, Doberman];
 
     // ---- decorations ----
 
