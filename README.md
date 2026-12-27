@@ -8,7 +8,7 @@ Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Curr
 
 **Mac** (new, and still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start. The rest of this page is about the Windows version.
 
-![The dashboard during a test, in the HP Inkjet skin](docs/hp-inkjet.png)
+[![Promo: press START, get STABLE or FAIL, check every drive, switch between nine languages and eight skins, and watch the 3D printer](docs/promo.webp)](docs/promo.mp4)
 
 ## Why use it
 - **Lightweight and Portable** - no installer or annoying login
