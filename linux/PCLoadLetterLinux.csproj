@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Mac version's window, tests and drawing, with Linux's own way of reading the hardware -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);MAC;LINUX;$(ExtraDefines)</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>PCLoadLetter</AssemblyName>
+    <Product>PC Load Letter</Product>
+    <RootNamespace>PCLoadMonitor</RootNamespace>
+    <!-- Change both together, and only when the owner says so: the first is what people see, the second must be plain numbers -->
+    <InformationalVersion>1.0.2c</InformationalVersion>
+    <AssemblyVersion>1.0.2.3</AssemblyVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <NoWarn>$(NoWarn);CA1416;CS9193</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Silk.NET.WebGPU" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.WebGPU.Extensions.WGPU" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.WebGPU.Native.WGPU" Version="2.23.0" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+    <Using Remove="System.Threading" />
+    <Using Include="System.Threading" />
+    <Compile Include="../mac/*.cs;../mac/Compat/*.cs" Exclude="../mac/Mac.cs;../mac/Native.cs;../mac/HardwareErrors.cs;../mac/Checks.cs;../mac/Demo.cs" LinkBase="Mac" />
+    <Compile Include="../src/Skins.cs;../src/Critters.cs;../src/Dobermans.cs;../src/Graph.cs;../src/AgentGlass.cs;../src/Lang.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="../mac/Shaders/*.spv;../mac/Fonts/*.ttf;../src/Printer.png;../src/PrinterBlack.png;../src/Languages.txt" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

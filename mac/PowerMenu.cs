@@ -25,7 +25,7 @@ public sealed class PowerMenu : Control
     List<(string? Heading, Stat? Stat)> Lines()
     {
         // The sensor thread finds them in any order; show the ones people look for first
-        string[] order = ["Whole Mac", "Battery", "Power adapter", "Processor", "Graphics"], last = ["Memory", "Screen", "Main board", "Thunderbolt"];
+        string[] order = ["Whole " + Mac.Pc, "Battery", "Power adapter", "Processor", "Graphics"], last = ["Memory", "Screen", "Main board", "Thunderbolt"];
         int Place(string g) => Array.IndexOf(order, g) is >= 0 and var a ? a : Array.IndexOf(last, g) is >= 0 and var b ? 20 + b : 10;
         var lines = new List<(string?, Stat?)>();
         foreach (var g in _main.Powers.Where(p => p.Stat.Unit != "RPM").GroupBy(p => p.Group).OrderBy(g => Place(g.Key)))
@@ -70,9 +70,9 @@ public sealed class PowerMenu : Control
         var whole = _main.WholeMac;
         double? parts = (_main.Last?.CpuWatts ?? 0) + (_main.Last?.GpuWatts ?? 0) is > 0 and var sum ? sum : null;
         bool both = _main.Last is { CpuWatts: not null, GpuWatts: not null };
-        Say(whole != null ? "WHOLE MAC" : both || parts is null ? "CPU + GRAPHICS" : _main.Last?.CpuWatts is null ? "GRAPHICS ONLY" : "CPU ONLY", small, Theme.Ink, 24, 50);
+        Say(whole != null ? "WHOLE " + Mac.Pc.ToUpperInvariant() : both || parts is null ? "CPU + GRAPHICS" : _main.Last?.CpuWatts is null ? "GRAPHICS ONLY" : "CPU ONLY", small, Theme.Ink, 24, 50);
         Say(whole is { Stat.Now: { } w } ? $"{w:0} W" : parts is { } p2 ? $"{p2:0} W" : "-- W", big, whole != null || parts != null ? Theme.Accent : Theme.Muted, 23, 63);
-        Say(whole != null ? _main.Battery is { PluggedIn: false } ? "Running on the battery" : _main.Battery is { AdapterWatts: { } a } ? $"Plugged in, {a:0} W adapter" : "Measured by the Mac itself" : "Not the whole Mac: no sensor for that found", small, Theme.Muted, 24, 99);
+        Say(whole != null ? _main.Battery is { PluggedIn: false } ? "Running on the battery" : _main.Battery is { AdapterWatts: { } a } ? $"Plugged in, {a:0} W adapter" : $"Measured by the {Mac.Pc} itself" : $"Not the whole {Mac.Pc}: no sensor for that found", small, Theme.Muted, 24, 99);
 
         // Battery
         var cells = new RectangleF(12, 126, W - 24, 70);
@@ -102,7 +102,7 @@ public sealed class PowerMenu : Control
         if (lines.Count == 0)
         {
             using var b = new SolidBrush(Theme.Muted);
-            Lang.Put(g, "No power sensors found yet. " + (_main.SensorStatus == "OK" ? "This Mac may not have any that can be read." : _main.SensorStatus), text, b, new RectangleF(12, ListTop + 6, W - 24, 80));
+            Lang.Put(g, "No power sensors found yet. " + (_main.SensorStatus == "OK" ? $"This {Mac.Pc} may not have any that can be read." : _main.SensorStatus), text, b, new RectangleF(12, ListTop + 6, W - 24, 80));
         }
         _top = Math.Clamp(_top, 0, Math.Max(0, lines.Count - Fits));
         float y = ListTop;

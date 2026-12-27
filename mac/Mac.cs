@@ -9,6 +9,7 @@ public readonly record struct MemoryInfo(double Percent, double UsedGb, double T
 /// <summary>What macOS itself says about the processor, the memory and the disks. Needs no password.</summary>
 public static unsafe class Mac
 {
+    public const string Pc = "Mac", Os = "macOS";
     const string Lib = "/usr/lib/libSystem.B.dylib";
     [DllImport(Lib)] static extern int sysctlbyname(string name, void* old, nint* size, void* value, nint length);
     [DllImport(Lib)] static extern uint mach_host_self();

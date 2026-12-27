@@ -173,7 +173,7 @@ public sealed class SettingsMenu : Control
             ("Skin", () => Theme.Chosen.Name, by => { int n = Skin.All.Length, at = Array.IndexOf(Skin.All, Theme.Chosen); main.UseSkin(Skin.All[(at + by + n) % n]); return true; }, false),
             ("3D GPU test", () => levels[main.GpuChoice], by => Move(main.GpuChoice, by, 4, i => main.GpuChoice = i), true),
             ("CPU test", () => levels[main.CpuChoice], by => Move(main.CpuChoice, by, 4, i => main.CpuChoice = i), true),
-            ("SSD test (Mac drive)", () => levels[main.SsdChoice], by => Move(main.SsdChoice, by, 4, i => main.SsdChoice = i), true),
+            ($"SSD test ({Mac.Pc} drive)", () => levels[main.SsdChoice], by => Move(main.SsdChoice, by, 4, i => main.SsdChoice = i), true),
             ("Memory test", () => main.MemoryOn ? "On" : "Off", by => { main.MemoryOn = !main.MemoryOn; return true; }, true),
             ("Memory (% of free)", () => $"{main.MemoryShare}%", by => { main.MemoryShare = Math.Clamp(main.MemoryShare + by * 5, 5, 90); return true; }, true),
             ("Run for", () => main.Minutes >= 60 ? main.Minutes % 60 == 0 ? $"{main.Minutes / 60} h" : $"{main.Minutes / 60} h {main.Minutes % 60}" : $"{main.Minutes} min", by => { main.Minutes = by > 0 ? Lengths.FirstOrDefault(l => l > main.Minutes, 1440) : Lengths.LastOrDefault(l => l < main.Minutes, 1); return true; }, true),
@@ -272,22 +272,32 @@ public sealed class Credits : Control
     static readonly Work[] All =
     [
         new("agentglass", "David Pallares (SirAllap)", "The look of the dashboard", "MIT license", "https://github.com/SirAllap/agentglass"),
+#if !LINUX
         new("macmon", "vladkens", "How to read Apple silicon: temperatures, power and speeds", "MIT license", "https://github.com/vladkens/macmon"),
         new("mactop", "Carsen Klock", "Power readings on the newest macOS, by way of macmon", "MIT license", "https://github.com/metaspartan/mactop"),
         new("Stats", "Serhiy Mytrovtsiy (exelban)", "What each Mac sensor is called, and how to read it", "MIT license", "https://github.com/exelban/stats"),
         new("smartmontools", "Bruce Allen, Christian Franke, Geoffrey Keating, Alex Samorukov and others", "How to read drive health (SMART) on a Mac", "GPL-2.0 license", "https://github.com/smartmontools/smartmontools"),
-        new("Avalonia", "AvaloniaUI and contributors", "The Mac window", "MIT license", "https://github.com/AvaloniaUI/Avalonia"),
+#else
+        new("lm-sensors", "The lm-sensors project and the Linux kernel's hwmon developers", "How to read temperatures, fans and voltages", "GPL-2.0 license", "https://github.com/lm-sensors/lm-sensors"),
+        new("smartmontools", "Bruce Allen, Christian Franke, Geoffrey Keating, Alex Samorukov and others", "How to read drive health (SMART) on Linux", "GPL-2.0 license", "https://github.com/smartmontools/smartmontools"),
+        new("NVML", "NVIDIA", "NVIDIA card readings; comes with the card's own driver, not with this app", "NVIDIA license", "https://developer.nvidia.com/management-library-nvml"),
+#endif
+        new("Avalonia", "AvaloniaUI and contributors", Mac.Pc == "Mac" ? "The Mac window" : "The Linux window", "MIT license", "https://github.com/AvaloniaUI/Avalonia"),
         new("SkiaSharp", "Microsoft and contributors", "Everything drawn on the dashboard", "MIT license", "https://github.com/mono/SkiaSharp"),
         new("Skia", "Google and contributors", "The drawing engine inside SkiaSharp", "BSD license", "https://skia.org"),
         new("HarfBuzz", "Behdad Esfahbod and contributors", "Text shaping, such as joined Arabic letters", "MIT license", "https://github.com/harfbuzz/harfbuzz"),
+#if !LINUX
         new("MicroCom", "Nikita Tsukanov", "How Avalonia talks to macOS", "MIT license", "https://github.com/kekekeks/MicroCom"),
-        new("Tmds.DBus", "Tom Deseyn, Alp Toker and contributors", "Comes with Avalonia", "MIT license", "https://github.com/tmds/Tmds.DBus"),
+#endif
+        new("Tmds.DBus", "Tom Deseyn, Alp Toker and contributors", Mac.Pc == "Mac" ? "Comes with Avalonia" : "How Avalonia talks to the desktop", "MIT license", "https://github.com/tmds/Tmds.DBus"),
         new("Silk.NET", ".NET Foundation and contributors", "The bridge to the graphics for the 3D test", "MIT license", "https://github.com/dotnet/Silk.NET", "dotnetfdn"),
-        new("wgpu", "The gfx-rs developers", "Runs the 3D test on Metal, with wgpu-native", "MIT or Apache-2.0 license", "https://github.com/gfx-rs/wgpu"),
-        new("DirectXShaderCompiler", "Microsoft and contributors", "Prepared the 3D scenes for the Mac", "LLVM license", "https://github.com/microsoft/DirectXShaderCompiler"),
+        new("wgpu", "The gfx-rs developers", "Runs the 3D test on " + (Mac.Pc == "Mac" ? "Metal" : "Vulkan") + ", with wgpu-native", "MIT or Apache-2.0 license", "https://github.com/gfx-rs/wgpu"),
+        new("DirectXShaderCompiler", "Microsoft and contributors", "Prepared the 3D scenes for " + (Mac.Pc == "Mac" ? "the Mac" : "Linux"), "LLVM license", "https://github.com/microsoft/DirectXShaderCompiler"),
         new("Cascadia Code", "Aaron Bell and Microsoft", "The dashboard's typeface", "SIL Open Font License", "https://github.com/microsoft/cascadia-code"),
         new("Selawik", "Aaron Bell and Microsoft", "The typeface of the titles", "SIL Open Font License", "https://github.com/microsoft/Selawik"),
+#if !LINUX
         new("apple-codesign", "Gregory Szorc", "Seals the app so that macOS will run it", "MPL-2.0 license", "https://github.com/indygreg/apple-platform-rs"),
+#endif
         new(".NET", "Microsoft and contributors", "What the app is built with", "MIT license", "https://github.com/dotnet/dotnet", "dotnetfdn"),
     ];
 
@@ -296,7 +306,7 @@ public sealed class Credits : Control
     [
         ("Billiam", "Creator of Billy 11 - the most advanced Windows 11 installer"),
         ("Office Space (1999)", "Written and directed by Mike Judge, 20th Century Fox. Where the app's name comes from"),
-        ("Languages", "Translations by Claude.Ai Opus 5.6. Drawn with the fonts in macOS. Corrections: support@logisticsct.com"),
+        ("Languages", "Translations by Claude.Ai Opus 5.6. " + (Mac.Pc == "Mac" ? "Drawn with the fonts in macOS. " : "") + "Corrections: support@logisticsct.com"),
     ];
 
     const float Entry = 39;
@@ -351,14 +361,14 @@ public sealed class Credits : Control
             foreach (var handle in a.Handles) at = Link("@" + handle, "https://x.com/" + handle, by, at, y + 1.5f) + 8;
             Say($"{a.For}. {a.License}", by, Theme.Muted, x, y + 18);
         }
-        Say("Not affiliated with or endorsed by Apple, HP or any project above.", by, Theme.Faint, 20, top + 48 + rows * Entry + 6);
+        Say("Not affiliated with or endorsed by " + (Mac.Pc == "Mac" ? "Apple" : "Canonical, the Linux Foundation") + ", HP or any project above.", by, Theme.Faint, 20, top + 48 + rows * Entry + 6);
 
         using var bar = new SolidBrush(Theme.Surface);
         g.FillRectangle(bar, 0, 0, w, 84);
         _zones.RemoveAll(z => z.Area.Bottom < 84 || z.Area.Y > foot);
         g.DrawImage(Ui.Mascot, new RectangleF(20, 12, 60, 60));
         Say("PC Load Letter", app, Theme.Ink, 92, 12);
-        Say("Version " + Application.ProductVersion + " for Mac", by, Theme.Muted, 93, 49);
+        Say("Version " + Application.ProductVersion + " for " + (Mac.Pc == "Mac" ? "Mac" : Mac.Os), by, Theme.Muted, 93, 49);
         g.FillRectangle(bar, 0, foot, w, 104);
         void Mid(string s, Font f, float y) => Say(s, f, Theme.Ink, (w - Lang.Size(g, s, f, 4000, StringFormat.GenericTypographic).Width) / 2, y);
         Mid("Built with the work of these people. Thank you.", end1, foot + 14);

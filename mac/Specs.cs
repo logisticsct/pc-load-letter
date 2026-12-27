@@ -7,8 +7,9 @@ using System.Text.Json;
 namespace PCLoadMonitor;
 
 /// <summary>Export Specs: a plain text file with the Mac's hardware, the installed apps and the saved test results.</summary>
-public static class Specs
+public static partial class Specs
 {
+#if !LINUX // it has its own, in the linux folder
     /// <summary>What the memory runs at, or what kind it is. macOS gives a speed on Intel Macs only.</summary>
     public static string MemoryKind()
     {
@@ -75,13 +76,15 @@ public static class Specs
         return o.ToString();
     }
 
+#endif
+
     static void Head(StringBuilder o, string text) => o.AppendLine().AppendLine(new string('=', 78)).AppendLine(text).AppendLine(new string('=', 78));
     /// <summary>The name in System Settings > General > Sharing, or else the one on the network.</summary>
     public static string Hostname()
     {
         if (_name is null)
         {
-            _name = Mac.Is ? Mac.Run("/usr/sbin/scutil", "--get", "ComputerName").Trim() : "";
+            _name = Mac.Pc == "Mac" && Mac.Is ? Mac.Run("/usr/sbin/scutil", "--get", "ComputerName").Trim() : "";
             if (_name == "") _name = Environment.MachineName;
             _name = string.Concat(_name.Select(c => c is '/' or ':' || char.IsControl(c) ? '-' : c)); // it goes into a file name
         }
@@ -119,6 +122,7 @@ public static class Specs
 
     static string When(DateTime t) => t.ToString("yyyy-MM-dd h:mm tt", CultureInfo.InvariantCulture);
 
+#if !LINUX
     /// <summary>What is in the Applications folders, with versions.</summary>
     static List<string> Apps()
     {
@@ -137,6 +141,8 @@ public static class Specs
         return [.. found.Order(StringComparer.CurrentCultureIgnoreCase)];
     }
 
+#endif
+
     // ---- tests ----
 
     sealed record Run(DateTime Start, string Result, string Length, List<string> Lines, string Work);
@@ -148,7 +154,7 @@ public static class Specs
         foreach (var f in Directory.Exists(logDir) ? Directory.GetFiles(logDir, "run_*.log") : [])
             try { if (Read(f, string.Equals(f, runLog, StringComparison.OrdinalIgnoreCase) ? runSoFar : null) is { } r) runs.Add(r); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        if (runs.Count == 0) { o.AppendLine("No test has been run on this Mac, or its logs were removed."); return; }
+        if (runs.Count == 0) { o.AppendLine($"No test has been run on this {Mac.Pc}, or its logs were removed."); return; }
         runs = [.. runs.OrderByDescending(r => r.Start)];
         var last = runs[0];
         o.AppendLine("Latest test");
@@ -185,7 +191,7 @@ public static class Specs
             else if (s.StartsWith("  ") && s.Contains(": average ")) readings.Add($"{s.Trim().Split(": ")[0] + ":",-18} {s.Trim().Split(": ", 2)[1]}");
             else if (s.Contains(" ERROR: ") || s.StartsWith("3D test failed")) errors.Add(s);
         }
-        if (verdict == "") result = soFar ?? "DID NOT FINISH: the app or the Mac closed during the test";
+        if (verdict == "") result = soFar ?? $"DID NOT FINISH: the app or the {Mac.Pc} closed during the test";
         else if (result == "") result = verdict;
         else if (verdict.StartsWith("Stopped early")) result += " (stopped early, no errors)";
         about.AddRange(errors.Take(20).Select(e => $"{"Error:",-18} {e}"));

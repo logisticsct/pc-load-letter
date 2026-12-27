@@ -34,6 +34,7 @@ public static class Sensors
     public static double? Parse(string s) => double.TryParse(s, CultureInfo.InvariantCulture, out var v) ? v : null;
 }
 
+#if !LINUX // it has its own, in the linux folder
 /// <summary>
 /// The reader's side ("--sensors"): its own process, which prints one line of readings a second. Some of what it asks macOS for is not
 /// documented by Apple, and differs from Mac to Mac. If one kind of reading ever crashes it, the app starts it again without that kind.
@@ -52,7 +53,7 @@ sealed class SensorReader
 
     SensorReader(string skip) => _skip = [.. skip.Split(',')];
 
-    public static void Run(string skip)
+    public static void Run(string skip, string _)
     {
         var r = new SensorReader(skip);
         new Thread(() =>
@@ -407,6 +408,8 @@ sealed class SensorReader
     }
 }
 
+#endif
+
 /// <summary>The app's side: starts the reader, keeps the latest readings, and starts it again if it stops.</summary>
 public sealed class SensorClient(Action<string> log) : IDisposable
 {
@@ -431,44 +434,102 @@ public sealed class SensorClient(Action<string> log) : IDisposable
         Stopped = false;
         _starts = 0;
         new Thread(Keep) { IsBackground = true }.Start();
+#if LINUX
+        if (!_asked) { _asked = true; new Thread(AskAdmin) { IsBackground = true }.Start(); }
+#endif
+    }
+
+#if LINUX
+    bool _asked;
+    volatile bool _admin; // the reader with administrator rights has taken over
+    Process? _plain;
+
+    /// <summary>
+    /// Starts a second reader through Linux's own password window. Until the password is typed, and if it never is, the first one carries on;
+    /// without a password there is no drive health and no processor power.
+    /// </summary>
+    void AskAdmin()
+    {
+        try
+        {
+            var start = new ProcessStartInfo("pkexec", [Environment.ProcessPath!, "--sensors", "", Linux.Home]) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            using var p = Process.Start(start)!;
+            _ = p.StandardError.ReadToEndAsync();
+            while (p.StandardOutput.ReadLine() is { } line)
+            {
+                if (_closing) break;
+                if (!_admin && line.StartsWith("DATA;"))
+                {
+                    _admin = true;
+                    (_plain, _reader) = (_reader, p);
+                    Hush(_plain);
+                }
+                Heard(line);
+            }
+            Hush(p); // it ends when its input does; only an administrator could end it by force
+            if (_closing) return;
+            if (!_admin) { log("Sensors: No password given: no drive health, no processor watts. The rest works."); return; }
+            log("Sensors: the administrator's reader stopped; carrying on without it");
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException or JsonException or ObjectDisposedException)
+        {
+            if (_closing) return;
+            log(_admin ? "Sensors: " + e.Message : "Sensors: this Linux has no password window (pkexec), so no drive health and no processor power");
+            if (!_admin) return;
+        }
+        _admin = false;
+        _starts = 0;
+        Keep();
+    }
+
+    static void Hush(Process? p) { try { p?.StandardInput.Close(); } catch (Exception e) when (e is IOException or InvalidOperationException or ObjectDisposedException) { } }
+#else
+    static readonly bool _admin = false;
+#endif
+
+    /// <summary>One line from a reader.</summary>
+    void Heard(string line)
+    {
+        var part = line.Split(';', 2);
+        if (part.Length < 2) return;
+        if (part[0] == "LOG") log("Sensors: " + part[1]);
+        else if (part[0] == "DATA" && JsonSerializer.Deserialize<Readings>(part[1]) is { } r)
+        {
+            if (r.Disks.Count > 0) _disks = r.Disks;
+            _latest = r;
+            Volatile.Write(ref _latestAt, Environment.TickCount64);
+            Status = "OK";
+        }
     }
 
     void Keep()
     {
-        while (!_closing && ++_starts <= 8)
+        while (!_closing && !_admin && ++_starts <= 8)
         {
             string? trying = null;
             try
             {
-                using var p = _reader = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["--sensors", string.Join(',', _skip)])
+                using var p = _reader = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["--sensors", string.Join(',', _skip), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)])
                     { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true }) ?? throw new InvalidOperationException("no process");
                 Volatile.Write(ref _heardAt, Environment.TickCount64);
                 using var watch = new System.Threading.Timer(_ => { if (Environment.TickCount64 - Volatile.Read(ref _heardAt) > 25_000) try { p.Kill(); } catch (InvalidOperationException) { } }, null, 5000, 5000);
                 while (p.StandardOutput.ReadLine() is { } line)
                 {
                     Volatile.Write(ref _heardAt, Environment.TickCount64);
-                    var part = line.Split(';', 2);
-                    if (part.Length < 2) continue;
-                    if (part[0] == "TRY") trying = part[1];
-                    else if (part[0] == "DID") trying = null;
-                    else if (part[0] == "LOG") log("Sensors: " + part[1]);
-                    else if (part[0] == "DATA" && JsonSerializer.Deserialize<Readings>(part[1]) is { } r)
-                    {
-                        if (r.Disks.Count > 0) _disks = r.Disks;
-                        _latest = r;
-                        Volatile.Write(ref _latestAt, Environment.TickCount64);
-                        Status = "OK";
-                    }
+                    if (_admin) continue;
+                    if (line.StartsWith("TRY;")) trying = line[4..];
+                    else if (line.StartsWith("DID;")) trying = null;
+                    else Heard(line);
                 }
             }
-            catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException or JsonException or ObjectDisposedException) { if (!_closing) log("Sensors: " + e.Message); }
-            if (_closing) return;
-            if (trying != null) { _skip.Add(trying); log($"Sensors: \"{trying}\" does not work on this Mac, so it is left out"); }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException or JsonException or ObjectDisposedException) { if (!_closing && !_admin) log("Sensors: " + e.Message); }
+            if (_closing || _admin) return;
+            if (trying != null) { _skip.Add(trying); log($"Sensors: \"{trying}\" does not work on this {Mac.Pc}, so it is left out"); }
             else log("Sensors: the reader stopped; starting it again");
             Status = "Starting the sensors again";
             Thread.Sleep(1000);
         }
-        if (!_closing) { Stopped = true; Status = "The sensors could not be read on this Mac"; log("Sensors: given up. Press Refresh to try again"); }
+        if (!_closing && !_admin) { Stopped = true; Status = $"The sensors could not be read on this {Mac.Pc}"; log("Sensors: given up. Press Refresh to try again"); }
     }
 
     void Ask(string what)

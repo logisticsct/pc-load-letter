@@ -801,7 +801,7 @@ public sealed class Dashboard : Control
         var disk = view?.Now;
         double? temp = system ? s?.DriveTemp : disk!.Temp, used = system ? s?.DriveUsedGb : disk!.UsedGb;
         double size = system ? s?.DriveTotalGb ?? 0 : disk!.SizeGb;
-        string health = disk?.Health ?? s?.DriveHealth ?? "", title = disk?.Title ?? "Mac drive";
+        string health = disk?.Health ?? s?.DriveHealth ?? "", title = disk?.Title ?? Mac.Pc + " drive";
         int? lasts = disk is null ? s?.DriveLife : disk.Life;
 
         string caps = !system ? "DRIVE" : _main.Disks.Count > 1 ? "SSD" : "SSD TEST";
@@ -865,7 +865,7 @@ public sealed class Dashboard : Control
         var failed = MainForm.PartNames.Where((_, n) => _main.PartState(n) == "FAIL").ToList();
         string why = word switch
         {
-            "FAIL" => failed.Count > 0 ? "Failed: " + string.Join(", ", failed) : "macOS logged a fault",
+            "FAIL" => failed.Count > 0 ? "Failed: " + string.Join(", ", failed) : Mac.Os + " logged a fault",
             "STABLE" => run ? "No errors so far" : _main.StoppedEarly ? "No errors, stopped early" : "No errors, full run",
             "TOO HOT" => "Reached the heat limit", "TESTING" => "First checks running", "INCOMPLETE" => "Not everything ran", _ => "Press START to test",
         };

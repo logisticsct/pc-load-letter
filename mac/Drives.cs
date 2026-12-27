@@ -36,6 +36,7 @@ public sealed class DiskView(DiskReport first)
     }
 }
 
+#if !LINUX // it has its own, in the linux folder
 /// <summary>Finds the Mac's physical disks and reads them. Used by the sensor reader only.</summary>
 sealed unsafe class DiskReader
 {
@@ -168,3 +169,4 @@ sealed unsafe class DiskReader
         return [.. _disks.Select(d => new DiskReport(d.Number, d.Model, string.Join(", ", d.Volumes), d.SizeGb, d.UsedGb, d.Health?.Word ?? "UNKNOWN", d.Health?.Life, d.Health?.Temp, d.ReadMb, d.WriteMb, d.Busy, d.Health?.WrittenTb, d.Health?.Hours, d.System, d.Internal, d.Reads))];
     }
 }
+#endif

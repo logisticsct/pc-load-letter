@@ -47,7 +47,7 @@ public sealed class GpuTest : IDisposable
             if (!_stopping && !failed)
             {
                 Failed = up; // before that nothing had run yet, which says nothing about the chip
-                log(up ? "3D test failed: it crashed. The graphics chip may be unstable" : $"3D test did not start: macOS {Mac.Version} would not run it" + (Mac.Is && Mac.Major < 14 ? ". It is made for macOS 14 and newer" : ""));
+                log(up ? "3D test failed: it crashed. The graphics chip may be unstable" : $"3D test did not start: {Mac.Os} would not run it, {Mac.Version}" + (Mac.Major is > 0 and < 14 ? ". It is made for macOS 14 and newer" : ""));
             }
             Ended?.Invoke();
         });

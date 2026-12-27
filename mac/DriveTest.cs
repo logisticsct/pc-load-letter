@@ -61,10 +61,10 @@ public sealed unsafe class DriveTest : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(TestFile)!);
         var file = File.OpenHandle(TestFile, FileMode.Create, FileAccess.ReadWrite, FileShare.None,
             FileOptions.DeleteOnClose, gb * Gb);
-        if (!Mac.NoCache(file.DangerousGetHandle())) log("SSD: macOS would not switch its cache off, so some reads may come from memory");
+        if (!Mac.NoCache(file.DangerousGetHandle())) log($"SSD: {Mac.Os} would not switch its cache off, so some reads may come from memory");
         _random = (nint)NativeMemory.AlignedAlloc(Chunk, 4096);
         new Random().NextBytes(new Span<byte>((void*)_random, Chunk));
-        log($"SSD: {level.Name}, {gb} GB test file on the Mac's drive, writes at most {Math.Max(gb, level.WriteLimitGb)} GB this run, every byte checked");
+        log($"SSD: {level.Name}, {gb} GB test file on the {Mac.Pc}'s drive, writes at most {Math.Max(gb, level.WriteLimitGb)} GB this run, every byte checked");
         _thread = new Thread(() => Run(file)) { IsBackground = true };
         _thread.Start();
     }
@@ -152,7 +152,7 @@ public sealed unsafe class DriveTest : IDisposable
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    Report($"SSD ERROR: macOS could not {(write ? "write" : "read")} the test file: {e.Message}");
+                    Report($"SSD ERROR: {Mac.Os} could not {(write ? "write" : "read")} the test file: {e.Message}");
                     _cts.Token.WaitHandle.WaitOne(500); // a failing drive should not flood the log
                 }
                 if (_level.Percent < 100) _cts.Token.WaitHandle.WaitOne((int)Math.Max(1, clock.ElapsedMilliseconds * (100 - _level.Percent) / _level.Percent));

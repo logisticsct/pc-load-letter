@@ -42,7 +42,7 @@ public sealed class FansMenu : Control
         if (fans.Count == 0)
         {
             using var b = new SolidBrush(Theme.Muted);
-            Lang.Put(g, "No fan speeds found yet. " + (_main.SensorStatus == "OK" ? "This Mac may not have any: a MacBook Air with an M-series chip has none." : _main.SensorStatus), text, b, new RectangleF(12, 50, W - 24, 80));
+            Lang.Put(g, "No fan speeds found yet. " + (_main.SensorStatus == "OK" ? Mac.Pc == "Mac" ? "This Mac may not have any: a MacBook Air with an M-series chip has none." : "Linux may need a driver for this main board: see the README." : _main.SensorStatus), text, b, new RectangleF(12, 50, W - 24, 80));
         }
         _top = Math.Clamp(_top, 0, Math.Max(0, fans.Count - Fits));
         float y = ListTop;
@@ -70,7 +70,7 @@ public sealed class FansMenu : Control
             using var back = new SolidBrush(Theme.Track);
             g.FillRectangle(back, W - 6, ListTop + (all - bar) * _top / (fans.Count - Fits), 3, bar);
         }
-        Say(fans.Count > Fits ? $"{fans.Count} fans. Scroll for more." : fans.Count > 0 ? "A Mac stops its fans while it is cool." : "", small, Theme.Faint, 14, H - 18);
+        Say(fans.Count > Fits ? $"{fans.Count} fans. Scroll for more." : fans.Count > 0 ? Mac.Pc == "Mac" ? "A Mac stops its fans while it is cool." : "" : "", small, Theme.Faint, 14, H - 18);
     }
 
     static void Blades(Graphics g, float x, float y, Color c)

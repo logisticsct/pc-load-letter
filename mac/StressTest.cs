@@ -193,13 +193,13 @@ public sealed unsafe class StressTest : IDisposable
         for (int i = 0; i < want && !_cts.IsCancellationRequested; i++)
         {
             // Never squeeze macOS: stop at 92% in use, whatever was asked for.
-            if (Mac.Memory().Percent > 92) { _log("Memory: stopping at 92% in use to keep the Mac responsive"); break; }
+            if (Mac.Memory().Percent > 92) { _log($"Memory: stopping at 92% in use to keep the {Mac.Pc} responsive"); break; }
             void* p;
             try { p = NativeMemory.AlignedAlloc(Block, 4096); }
-            catch (OutOfMemoryException) { _log("Memory: macOS would not give any more"); break; }
+            catch (OutOfMemoryException) { _log($"Memory: {Mac.Os} would not give any more"); break; }
             _blocks.Add((nint)p);
             bool held = Mac.Hold((nint)p, Block); // in the chips, or macOS would compress it and the test would check the CPU instead
-            if (!held && Mac.Is && !_loose) { _loose = true; _log("Memory: macOS will not reserve more in the chips; it may move some of the rest around"); }
+            if (!held && Mac.Is && !_loose) { _loose = true; _log($"Memory: {Mac.Os} will not reserve more in the chips; it may move some of the rest around"); }
             MemoryNow = $"Reserving  0x{(nint)p:X12}";
             for (long o = 0; o < Block && !_cts.IsCancellationRequested; o += Chunk) new Span<byte>((byte*)p + o, Chunk).Clear();
         }

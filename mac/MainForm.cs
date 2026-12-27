@@ -87,7 +87,7 @@ public sealed record PowerReading(string Group, Stat Stat);
 public sealed class MainForm
 {
     // Apple's own places for these. The Documents folder would do too, but macOS asks for permission before an app may use it.
-    static readonly string LogDir = Mac.Is ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "PC Load Letter") : Path.Combine(Path.GetTempPath(), "PC Load Letter logs");
+    static readonly string LogDir = Mac.Os == "Linux" ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PC Load Letter", "Logs") : Mac.Is ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "PC Load Letter") : Path.Combine(Path.GetTempPath(), "PC Load Letter logs");
 
     readonly List<Sample> _data = [];
     readonly SensorClient _sensors;
@@ -106,7 +106,7 @@ public sealed class MainForm
     public List<PowerReading> Fans => _powers.Where(p => p.Stat.Unit == "RPM").ToList();
     public Sample? Last => _data.Count > 0 ? _data[^1] : null;
 
-    public PowerReading? WholeMac => _powers.Find(p => p.Stat is { Unit: "W", Now: not null } && p.Group == "Whole Mac");
+    public PowerReading? WholeMac => _powers.Find(p => p.Stat is { Unit: "W", Now: not null } && p.Group == "Whole " + Mac.Pc);
     public Battery? Battery { get; private set; }
 
     void TakePowers(Readings t)
@@ -256,7 +256,7 @@ public sealed class MainForm
         new("CPU temp", "°C", x => x.CpuTemp), new("GPU temp", "°C", x => x.GpuTemp), new("CPU speed", "GHz", x => x.CpuGhz), new("GPU speed", "MHz", x => x.GpuMhz),
         new("CPU power", "W", x => x.CpuWatts), new("GPU power", "W", x => x.GpuWatts), new("Memory used", "%", x => x.Mem), new("3D frame rate", "FPS", x => x.Fps),
         new("CPU load", "%", x => x.Cpu), new("GPU load", "%", x => x.GpuLoad),
-        new("Whole Mac power", "W", x => x.MacWatts), new("Battery", "%", x => x.Battery),
+        new($"Whole {Mac.Pc} power", "W", x => x.MacWatts), new("Battery", "%", x => x.Battery),
         new("RAM temp", "°C", x => x.RamTemp),
         new("Drive temp", "°C", x => x.DriveTemp), new("Drive read", "MB/s", x => x.ReadMb), new("Drive write", "MB/s", x => x.WriteMb), new("Drive busy", "%", x => x.Disk),
     ];
@@ -274,8 +274,8 @@ public sealed class MainForm
     public int Minutes { get; set; } = 10;
     public bool CanToggle { get; private set; } = true;
     public TimeSpan Remaining => _ends > DateTime.Now ? _ends - DateTime.Now : TimeSpan.Zero;
-    /// <summary>MacBooks normally run at 95 to 100°C under full load and look after themselves, so the limit is above that.</summary>
-    public double TempLimit { get; set; } = 105;
+    /// <summary>MacBooks normally run at 95 to 100°C under full load and look after themselves, so their limit is above that.</summary>
+    public double TempLimit { get; set; } = Mac.Pc == "Mac" ? 105 : 90;
     // 0 is off, then the levels in order
     public int SsdChoice { get; set; } // off unless asked for: the test writes to the drive, which wears it
     public int CpuChoice { get; set; } = 1;
@@ -293,7 +293,7 @@ public sealed class MainForm
             var to = await Window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export Specs", SuggestedStartLocation = start, DefaultExtension = "txt", ShowOverwritePrompt = true,
-                SuggestedFileName = $"Mac specs {Specs.Hostname()} {DateTime.Now:yyyy-MM-dd}.txt", FileTypeChoices = [new("Text file") { Patterns = ["*.txt"], AppleUniformTypeIdentifiers = ["public.plain-text"] }],
+                SuggestedFileName = $"{Mac.Pc} specs {Specs.Hostname()} {DateTime.Now:yyyy-MM-dd}.txt", FileTypeChoices = [new("Text file") { Patterns = ["*.txt"], AppleUniformTypeIdentifiers = ["public.plain-text"] }],
             });
             if (to is null) return;
             Log("Exporting specs...");
@@ -620,7 +620,7 @@ public sealed class MainForm
         if (SsdChoice > 0 && DriveTest.Fit(DriveLevel.All[SsdChoice - 1]) < 1)
         {
             Verdict = "Not enough free space for the SSD test";
-            Log("Not started: the SSD test needs at least 11 GB free on the Mac's drive. Free some space or set SSD to Off.");
+            Log($"Not started: the SSD test needs at least 11 GB free on this {Mac.Pc}. Free some space or set SSD to Off.");
             return;
         }
         Toggle(_panel, false);
@@ -646,12 +646,12 @@ public sealed class MainForm
                 csvPath = Path.Combine(LogDir, $"run_{_started:yyyy-MM-dd_HH-mm-ss}.csv");
                 _text = new StreamWriter(Path.ChangeExtension(csvPath, ".log")) { AutoFlush = true };
                 _csv = new StreamWriter(csvPath) { AutoFlush = true };
-                _csv.WriteLine("time,cpu_percent,memory_percent,memory_used_gb,cpu_temp_c,gpu_temp_c,cpu_ghz,gpu_mhz,gpu_load_percent,gpu_watts,disk_busy_percent,fps,cpu_watts,errors,drive_read_mb_s,drive_write_mb_s,drive_temp_c,ram_temp_c,mac_watts,battery_percent");
+                _csv.WriteLine("time,cpu_percent,memory_percent,memory_used_gb,cpu_temp_c,gpu_temp_c,cpu_ghz,gpu_mhz,gpu_load_percent,gpu_watts,disk_busy_percent,fps,cpu_watts,errors,drive_read_mb_s,drive_write_mb_s,drive_temp_c,ram_temp_c," + Mac.Pc.ToLowerInvariant() + "_watts,battery_percent");
             }
             catch (Exception e) { csvPath = null; Log("No log file: " + e.Message); }
 
             Log($"PC Load Letter {System.Windows.Forms.Application.ProductVersion} on {Specs.Hostname()}");
-            Log($"{Mac.Chip}, macOS {Mac.Version}");
+            Log($"{Mac.Chip}, {(Mac.Pc == "Mac" ? "macOS " : "")}{Mac.Version}");
             Log($"Levels: CPU {Levels[CpuChoice]}, memory {(MemoryOn ? "On" : "Off")}, 3D GPU {Levels[GpuChoice]}, SSD {Levels[SsdChoice]}, for {Span(TimeSpan.FromMinutes(Minutes))}");
             Log($"STARTED for {Span(TimeSpan.FromMinutes(Minutes))}. Stops at {TempLimit:0}°C{(HaltOnError ? " or on the first error" : "; errors are counted, not stopped on")}.");
             var cpu = CpuChoice > 0 ? CpuLevel.All[CpuChoice - 1] : null;
@@ -737,7 +737,7 @@ public sealed class MainForm
         var from = _started;
         if (await Task.Run(() => HardwareErrors.Since(from)) is not { } found || from != _started) return;
         foreach (var (id, text, part) in found)
-            if (_seenEvents.Add(id)) { if (part >= 0) _macFound[part]++; else _macErrors++; Log("MACOS ERROR: " + text); }
+            if (_seenEvents.Add(id)) { if (part >= 0) _macFound[part]++; else _macErrors++; Log(Mac.Os.ToUpperInvariant() + " ERROR: " + text); }
     }
 
     void Summarize(string? csvPath)
