@@ -153,7 +153,7 @@ ran {0}|duró {0}|durée {0}|lief {0}|durou {0}|длился {0}|运行了 {0}|�
 READY|LISTO|PRÊT|BEREIT|PRONTO|ГОТОВ|就绪|準備完了|جاهز
 STABLE|ESTABLE|STABLE|STABIL|ESTÁVEL|СТАБИЛЬНО|稳定|安定|مستقر
 FAIL|FALLO|ÉCHEC|FEHLER|FALHA|СБОЙ|失败|失敗|فشل
-TOO HOT|MUY CALIENTE|TROP CHAUD|ZU HEISS|MUITO QUENTE|ПЕРЕГРЕВ|过热|高温|ساخن جدًا
+HEAT|CALOR|CHALEUR|HITZE|CALOR|НАГРЕВ|过热|高温|حرارة
 TESTING|PROBANDO|EN TEST|TESTET|TESTANDO|ПРОВЕРКА|测试中|テスト中|يختبر
 INCOMPLETE|INCOMPLETO|INCOMPLET|UNVOLLSTÄNDIG|INCOMPLETO|НЕ ЗАВЕРШЁН|未完成|未完了|غير مكتمل
 Failed: {0}|Falló: {0}|Échec : {0}|Fehler: {0}|Falhou: {0}|Сбой: {0}|失败：{0}|失敗: {0}|فشل: {0}
@@ -163,7 +163,15 @@ Linux logged a fault|Linux registró un fallo|Linux a noté une panne|Linux meld
 No errors so far|Sin errores por ahora|Aucune erreur pour l'instant|Bisher keine Fehler|Sem erros até agora|Пока без ошибок|目前没有错误|今のところエラーなし|لا أخطاء حتى الآن
 No errors, stopped early|Sin errores, parada antes|Sans erreur, arrêt anticipé|Keine Fehler, früh beendet|Sem erros, parado antes|Без ошибок, прерван|无错误，提前停止|エラーなし、途中停止|لا أخطاء، أوقف مبكرًا
 No errors, full run|Sin errores, completa|Aucune erreur, test complet|Keine Fehler, voller Lauf|Sem erros, completo|Без ошибок, полностью|无错误，完整运行|エラーなし、完走|لا أخطاء، اختبار كامل
-Reached the heat limit|Llegó al límite de calor|Limite de chaleur atteinte|Hitzelimit erreicht|Atingiu o limite de calor|Достигнут предел нагрева|达到温度上限|温度上限に到達|بلغ حد الحرارة
+Reached the {0} limit|Llegó al límite de {0}|Limite de {0} atteinte|Limit von {0} erreicht|Atingiu o limite de {0}|Достигнут предел {0}|达到 {0} 上限|上限{0}に到達|بلغ الحد {0}
+Possible thermal throttle|Posible freno por calor|Bridage thermique possible|Mögliche Hitzedrosselung|Possível freio por calor|Возможен троттлинг|可能过热降频|熱による減速の可能性|تباطؤ حراري محتمل
+Possible thermal throttle, {0} s|Posible freno por calor, {0} s|Bridage thermique possible, {0} s|Mögliche Hitzedrosselung, {0} s|Possível freio por calor, {0} s|Возможен троттлинг, {0} с|可能过热降频，{0} 秒|熱による減速の可能性、{0}秒|تباطؤ حراري محتمل، {0} ث
+CPU is at {0}|La CPU está a {0}|CPU à {0}|CPU hat {0}|CPU a {0}|CPU: {0}|CPU 温度 {0}|CPUは{0}|حرارة CPU ‏{0}
+GPU is at {0}|La GPU está a {0}|GPU à {0}|GPU hat {0}|GPU a {0}|GPU: {0}|GPU 温度 {0}|GPUは{0}|حرارة GPU ‏{0}
+Slowed down from heat 1 time|Frenó por calor 1 vez|Ralenti par la chaleur 1 fois|1-mal durch Hitze gebremst|Freou por calor 1 vez|Замедлялся от нагрева: 1 раз|因过热降速 1 次|熱で1回減速|تباطأ بسبب الحرارة مرة واحدة
+Slowed down from heat {0} times|Frenó por calor {0} veces|Ralenti par la chaleur {0} fois|{0}-mal durch Hitze gebremst|Freou por calor {0} vezes|Замедлялся от нагрева, раз: {0}|因过热降速 {0} 次|熱で{0}回減速|مرات التباطؤ بسبب الحرارة: {0}
+No errors, CPU got to {0}|Sin errores, CPU hasta {0}|Aucune erreur, CPU à {0} max.|Keine Fehler, CPU bis {0}|Sem erros, CPU até {0}|Без ошибок, CPU до {0}|无错误，CPU 最高 {0}|エラーなし、CPU最高{0}|لا أخطاء، بلغ CPU ‏{0}
+No errors, GPU got to {0}|Sin errores, GPU hasta {0}|Aucune erreur, GPU à {0} max.|Keine Fehler, GPU bis {0}|Sem erros, GPU até {0}|Без ошибок, GPU до {0}|无错误，GPU 最高 {0}|エラーなし、GPU最高{0}|لا أخطاء، بلغ GPU ‏{0}
 First checks running|Primeras comprobaciones|Premières vérifications|Erste Prüfungen laufen|Primeiras verificações|Первые проверки|正在进行首次检查|最初の検査中|أول الفحوص جارية
 Not everything ran|No se probó todo|Tout n'a pas été testé|Nicht alles lief|Nem tudo foi testado|Проверено не всё|并非全部运行|一部未実行|لم يُختبر كل شيء
 Press START to test|Pulsa INICIAR para probar|Appuyez sur LANCER|START drücken zum Testen|Aperte INICIAR para testar|Нажмите СТАРТ|按 开始 进行测试|開始を押してテスト|اضغط ابدأ للاختبار
@@ -174,6 +182,7 @@ no errors|sin errores|sans erreur|fehlerfrei|sem erros|без ошибок|无�
 {0} error|{0} error|{0} erreur|{0} Fehler|{0} erro|ошибок: {0}|{0} 个错误|エラー{0}件|أخطاء: {0}
 {0} errors|{0} errores|{0} erreurs|{0} Fehler|{0} erros|ошибок: {0}|{0} 个错误|エラー{0}件|أخطاء: {0}
 at limit|en el límite|à la limite|am Limit|no limite|на пределе|达上限|上限到達|عند الحد
+throttled|frenada|bridé|gedrosselt|freada|замедлен|已降频|減速中|متباطئ
 waiting|en espera|en attente|wartet|aguardando|ожидание|等待中|待機中|بالانتظار
 not run|sin probar|non lancé|lief nicht|não rodou|не запущен|未运行|未実行|لم يعمل
 not tested|sin probar|non testé|kein Test|sem teste|нет теста|未测试|未テスト|لم يُختبر
@@ -201,8 +210,10 @@ Memory test|Prueba de memoria|Test mémoire|Speichertest|Teste de memória|Те�
 Memory to test (% of free)|Memoria a probar (% libre)|Mémoire à tester (% libre)|Testspeicher (% vom freien)|Memória a testar (% livre)|Проверять память (% своб.)|测试内存（空闲的 %）|テストするメモリ(空きの%)|الذاكرة المختبَرة (% من الحرة)
 Memory (% of free)|Memoria (% libre)|Mémoire (% libre)|Speicher (% frei)|Memória (% livre)|Память (% своб.)|内存（空闲的 %）|メモリ(空きの%)|الذاكرة (% من الحرة)
 Run for (minutes)|Duración (minutos)|Durée (minutes)|Dauer (Minuten)|Duração (minutos)|Длительность (мин)|运行时长（分钟）|実行時間(分)|المدة (دقائق)
-Stop if CPU/GPU hits (°C)|Parar si CPU/GPU llega a (°C)|Arrêt si CPU/GPU atteint (°C)|Stopp bei CPU/GPU (°C)|Parar se CPU/GPU chegar a (°C)|Стоп при CPU/GPU (°C)|CPU/GPU 达到时停止 （°C）|CPU/GPUの停止温度 (°C)|توقف إذا بلغ CPU/GPU ‏(°C)
-Stop if CPU/GPU hits|Parar si llega a|Arrêt si atteint|Stopp bei|Parar se chegar a|Стоп при|达到时停止|停止温度|توقف عند
+Stop if CPU hits (°C)|Parar si la CPU llega a (°C)|Arrêt si CPU atteint (°C)|Stopp bei CPU (°C)|Parar se CPU chegar a (°C)|Стоп при CPU (°C)|CPU 达到时停止 （°C）|CPUの停止温度 (°C)|توقف إذا بلغ CPU ‏(°C)
+Stop if GPU hits (°C)|Parar si la GPU llega a (°C)|Arrêt si GPU atteint (°C)|Stopp bei GPU (°C)|Parar se GPU chegar a (°C)|Стоп при GPU (°C)|GPU 达到时停止 （°C）|GPUの停止温度 (°C)|توقف إذا بلغ GPU ‏(°C)
+Stop if CPU hits|Parar si CPU llega a|Arrêt si CPU atteint|Stopp bei CPU|Parar se CPU chegar a|Стоп при CPU|CPU 停止温度|CPUの停止温度|توقف عند CPU
+Stop if GPU hits|Parar si GPU llega a|Arrêt si GPU atteint|Stopp bei GPU|Parar se GPU chegar a|Стоп при GPU|GPU 停止温度|GPUの停止温度|توقف عند GPU
 CPU temp driver: working...|Driver de temp. CPU: trabajando...|Pilote temp. CPU : en cours...|CPU-Temp.-Treiber: arbeitet...|Driver de temp. da CPU: trabalhando...|Драйвер темп. CPU: работа...|CPU 温度驱动：处理中……|CPU温度ドライバー: 処理中…|تعريف حرارة CPU: جارٍ العمل...
 CPU temp driver: not installed|Driver de temp. CPU: no instalado|Pilote temp. CPU : non installé|CPU-Temp.-Treiber: nicht installiert|Driver de temp. da CPU: não instalado|Драйвер темп. CPU: не установлен|CPU 温度驱动：未安装|CPU温度ドライバー: 未導入|تعريف حرارة CPU: غير مثبت
 CPU temp driver: {0}|Driver de temp. CPU: {0}|Pilote temp. CPU : {0}|CPU-Temp.-Treiber: {0}|Driver de temp. da CPU: {0}|Драйвер темп. CPU: {0}|CPU 温度驱动：{0}|CPU温度ドライバー: {0}|تعريف حرارة CPU: {0}
@@ -350,10 +361,21 @@ FAIL: {0} error|FALLO: {0} error|ÉCHEC : {0} erreur|FEHLER: {0} Fehler|FALHA: {
 FAIL: {0} errors|FALLO: {0} errores|ÉCHEC : {0} erreurs|FEHLER: {0} Fehler|FALHA: {0} erros|СБОЙ, ошибок: {0}|失败：{0} 个错误|失敗: エラー{0}件|فشل. الأخطاء: {0}
 INCOMPLETE: no errors, but not tested: {0}|INCOMPLETO: sin errores, pero sin probar: {0}|INCOMPLET : aucune erreur, mais non testé : {0}|UNVOLLSTÄNDIG: keine Fehler, nicht getestet: {0}|INCOMPLETO: sem erros, mas sem testar: {0}|НЕ ЗАВЕРШЁН: ошибок нет, не проверено: {0}|未完成：无错误，但未测试：{0}|未完了: エラーなし、未テスト: {0}|غير مكتمل: بلا أخطاء، لم يُختبر: {0}
 STABLE: no errors|ESTABLE: sin errores|STABLE : aucune erreur|STABIL: keine Fehler|ESTÁVEL: sem erros|СТАБИЛЬНО: ошибок нет|稳定：无错误|安定: エラーなし|مستقر: بلا أخطاء
-TOO HOT: {0}|MUY CALIENTE: {0}|TROP CHAUD : {0}|ZU HEISS: {0}|MUITO QUENTE: {0}|ПЕРЕГРЕВ: {0}|过热：{0}|高温: {0}|ساخن جدًا: {0}
+HEAT: {0}|CALOR: {0}|CHALEUR : {0}|HITZE: {0}|CALOR: {0}|НАГРЕВ: {0}|过热：{0}|高温: {0}|حرارة: {0}
 Stopped early, no errors|Detenida antes, sin errores|Arrêt anticipé, aucune erreur|Früh beendet, keine Fehler|Parado antes, sem erros|Остановлен раньше, ошибок нет|提前停止，无错误|途中停止、エラーなし|أوقف مبكرًا، بلا أخطاء
-Stopped: reached {0} on the SSD|Detenida: el SSD llegó a {0}|Arrêté : SSD à {0}|Gestoppt: SSD erreichte {0}|Parado: o SSD chegou a {0}|Остановлен: SSD нагрелся до {0}|已停止：SSD 达到 {0}|停止: SSDが{0}に到達|أوقف: بلغ SSD ‏{0}
-Stopped: reached {0}|Detenida: se llegó a {0}|Arrêté : {0} atteints|Gestoppt: {0} erreicht|Parado: chegou a {0}|Остановлен: достигнуто {0}|已停止：达到 {0}|停止: {0}に到達|أوقف: بلغ {0}
+Stopped: {0} reached {1}|Detenida: {0} llegó a {1}|Arrêté : {0} à {1}|Gestoppt: {0} erreichte {1}|Parado: {0} chegou a {1}|Остановлен: {0} нагрелся до {1}|已停止：{0} 达到 {1}|停止: {0}が{1}に到達|أوقف: بلغ {0} ‏{1}
+Stopped: possible thermal throttle, {0}|Detenida: posible freno por calor, {0}|Arrêté : bridage thermique possible, {0}|Gestoppt: mögliche Hitzedrosselung, {0}|Parado: possível freio por calor, {0}|Остановлен: возможен троттлинг, {0}|已停止：可能过热降频，{0}|停止: 熱による減速の可能性、{0}|أوقف: تباطؤ حراري محتمل، {0}
+hot, {0} (warning from {1})|caliente, {0} (aviso desde {1})|chaud, {0} (alerte dès {1})|heiß, {0} (Warnung ab {1})|quente, {0} (aviso a partir de {1})|горячо, {0} (предупреждение с {1})|温度高，{0}（{1} 起警告）|高温、{0}（警告は{1}から）|ساخن، {0} (التحذير من {1})
+possible thermal throttle, {0} at {1}|posible freno por calor, {0} a {1}|bridage thermique possible, {0} à {1}|mögliche Hitzedrosselung, {0} bei {1}|possível freio por calor, {0} a {1}|возможен троттлинг, {0} при {1}|可能过热降频，{0}，温度 {1}|熱による減速の可能性、{0}、{1}|تباطؤ حراري محتمل، {0} عند {1}
+possible thermal throttle, {0}|posible freno por calor, {0}|bridage thermique possible, {0}|mögliche Hitzedrosselung, {0}|possível freio por calor, {0}|возможен троттлинг, {0}|可能过热降频，{0}|熱による減速の可能性、{0}|تباطؤ حراري محتمل، {0}
+possible thermal throttle at {0}|posible freno por calor a {0}|bridage thermique possible à {0}|mögliche Hitzedrosselung bei {0}|possível freio por calor a {0}|возможен троттлинг при {0}|可能过热降频，温度 {0}|熱による減速の可能性、{0}|تباطؤ حراري محتمل عند {0}
+possible thermal throttle|posible freno por calor|bridage thermique possible|mögliche Hitzedrosselung|possível freio por calor|возможен троттлинг|可能过热降频|熱による減速の可能性|تباطؤ حراري محتمل
+possible thermal throttle for {0} seconds in a row|posible freno por calor durante {0} segundos seguidos|bridage thermique possible pendant {0} secondes de suite|mögliche Hitzedrosselung, {0} Sekunden am Stück|possível freio por calor por {0} segundos seguidos|возможен троттлинг {0} секунд подряд|可能过热降频，已连续 {0} 秒|熱による減速の可能性が{0}秒連続|تباطؤ حراري محتمل لمدة {0} ثوانٍ متتالية
+back to full speed after {0} s|otra vez a plena velocidad tras {0} s|retour à pleine vitesse après {0} s|nach {0} s wieder volle Geschwindigkeit|de volta à velocidade total após {0} s|снова на полной скорости через {0} с|{0} 秒后恢复全速|{0}秒後に全速へ復帰|عاد إلى السرعة الكاملة بعد {0} ث
+slowed down from heat {0} time, at most {1} s in a row|frenó por calor {0} vez, {1} s seguidos|ralenti par la chaleur {0} fois, {1} s de suite|{0}-mal durch Hitze gebremst, {1} s am Stück|freou por calor {0} vez, {1} s seguidos|замедлялся от нагрева: {0} раз, {1} с подряд|因过热降速 {0} 次，持续 {1} 秒|熱で{0}回減速、{1}秒連続|تباطأ بسبب الحرارة مرة واحدة ({0})، لمدة {1} ث
+slowed down from heat {0} times, at most {1} s in a row|frenó por calor {0} veces, como mucho {1} s seguidos|ralenti par la chaleur {0} fois, au plus {1} s de suite|{0}-mal durch Hitze gebremst, höchstens {1} s am Stück|freou por calor {0} vezes, no máximo {1} s seguidos|замедлялся от нагрева, раз: {0}, не дольше {1} с подряд|因过热降速 {0} 次，最长连续 {1} 秒|熱で{0}回減速、最長{1}秒連続|مرات التباطؤ بسبب الحرارة: {0}، أطولها {1} ث
+got to {0}|llegó a {0}|est monté à {0}|erreichte {0}|chegou a {0}|нагрелся до {0}|最高达到 {0}|最高{0}|بلغ {0}
+3D test error: wrong picture, {0} of {1} points|Error en la prueba 3D: imagen incorrecta, {0} de {1} puntos|Erreur du test 3D : image fausse, {0} points sur {1}|Fehler im 3D-Test: falsches Bild, {0} von {1} Punkten|Erro no teste 3D: imagem errada, {0} de {1} pontos|Ошибка 3D-теста: неверная картинка, точек: {0} из {1}|3D 测试错误：图像有误，{1} 个点中 {0} 个出错|3Dテストのエラー: 画像が不正、{1}点中{0}点|خطأ في اختبار 3D: صورة خاطئة، {0} من {1} نقطة
 Ready. Nothing is running; press START when you are.|Listo. No hay nada en marcha; pulsa INICIAR cuando quieras.|Prêt. Rien n'est lancé ; appuyez sur LANCER quand vous voulez.|Bereit. Es läuft nichts; START drücken, wenn Sie so weit sind.|Pronto. Nada em execução; aperte INICIAR quando quiser.|Готово. Ничего не запущено; нажмите СТАРТ, когда будете готовы.|就绪。当前没有运行任何测试，准备好后请按 开始。|準備完了。用意ができたら開始を押してください。|جاهز. لا شيء قيد التشغيل؛ اضغط ابدأ متى أردت.
 Time is up|Se acabó el tiempo|Temps écoulé|Die Zeit ist um|O tempo acabou|Время вышло|时间到|時間になりました|انتهى الوقت
 Stopped by you|Detenida por ti|Arrêté par vous|Von Ihnen gestoppt|Parado por você|Остановлено вами|已由你停止|手動で停止しました|أوقفته أنت

@@ -245,9 +245,27 @@ sealed class SensorReader
         if (cards.MaxBy(c => c.MemoryBytes) is not { } best) return;
         _card = best.Name; // this one runs the 3D test, whatever else is in the PC
         (r.Gpu, r.GpuLoad, r.GpuMhz, r.GpuWatts) = (best.Temp, best.Load, best.Mhz, best.Watts);
+        r.GpuThrottled = best.Slowed;
     }
 
     // ---- processor ----
+
+    double? _slowed;
+    /// <summary>Intel processors count how long, or on older kernels how often, heat has slowed them down. Null where nothing counts it.</summary>
+    bool? SlowedByHeat()
+    {
+        double? all = null;
+        foreach (var part in new[] { "core", "package" })
+        {
+            double? most = null; // every core of a package counts the same slowdown
+            foreach (var cpu in Linux.In("/sys/devices/system/cpu", "cpu?*"))
+                if ((Linux.Number($"{cpu}/thermal_throttle/{part}_throttle_total_time_ms") ?? Linux.Number($"{cpu}/thermal_throttle/{part}_throttle_count") * 50) is { } v) most = Math.Max(most ?? 0, v);
+            if (most is { } m) all = (all ?? 0) + m;
+        }
+        var before = _slowed;
+        _slowed = all;
+        return all is null ? null : all - before >= 50; // a few thousandths of a second change nothing that anyone could notice
+    }
 
     void ReadProcessor(Readings r)
     {
@@ -257,6 +275,7 @@ sealed class SensorReader
             foreach (var line in (Linux.Text("/proc/cpuinfo") ?? "").Split('\n'))
                 if (line.StartsWith("cpu MHz") && Sensors.Parse(line.Split(':', 2)[1].Trim()) is { } mhz) top = Math.Max(top, mhz * 1000);
         if (top > 100_000) r.CpuGhz = top / 1e6;
+        r.CpuThrottled = SlowedByHeat();
 
         // The energy counters inside Intel and AMD processors; Linux shows them to administrators only
         double whole = 0;

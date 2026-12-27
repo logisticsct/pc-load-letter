@@ -19,6 +19,9 @@ public sealed record Readings
     public double? GpuWatts { get; set; }
     public double? CpuWatts { get; set; }
     public double? RamTemp { get; set; }
+    /// <summary>Whether the chip or the system says that heat is slowing it down. Empty where nothing says.</summary>
+    public bool? CpuThrottled { get; set; }
+    public bool? GpuThrottled { get; set; }
     /// <summary>What the whole Mac uses.</summary>
     public double? MacWatts { get; set; }
     public Battery? Battery { get; set; }
@@ -94,6 +97,7 @@ sealed class SensorReader
                 if (Mac.Arm || Mac.Translated) Try("Energy counters", () => ReadReport(r));
                 Try("Graphics", () => ReadGraphics(r));
                 Try("Battery", () => ReadBattery(r));
+                Try("Heat", () => { if (Io.SlowedByHeat()) r.CpuThrottled = true; }); // "no" is not certain: it only speaks up when it is serious
                 Try("Drives", () => r.Disks = _disks.Read(_shown));
             });
             if (r.CpuGhz is null) Try("Clock speed", () => r.CpuGhz = Mac.TimeClock());

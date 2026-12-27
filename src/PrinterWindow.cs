@@ -104,18 +104,20 @@ public sealed class PrinterWindow : Form
         {
             using var r = new PrinterRenderer(hwnd, size.Width, size.Height, _level);
             Send($"INFO;{r.AdapterName}");
+            _ = TestPicture.Right;
             r.LoadTextures(() => _quit, (n, gb) => Post(() => { _hud.Note = $"Loading textures: {gb:0.0} GB"; _hud.Invalidate(); }));
             var note = $"{_level.Resolution}×{_level.Resolution}, {_level.Passes} rays/pixel, {r.TextureCount} × {r.TextureSize / 1024}K textures, {r.TextureGb:0.0} GB";
             Send("INFO;" + note);
             Post(() => { _hud.Note = note; _hud.Invalidate(); });
             var clock = Stopwatch.StartNew();
-            double mark = 0;
+            double mark = 0, checkedAt = -1;
             int frames = 0;
             while (!_quit)
             {
                 r.Frame((float)clock.Elapsed.TotalSeconds);
                 frames++;
                 double now = clock.Elapsed.TotalSeconds;
+                if (now - checkedAt > 0.25) { if (r.Check() is { } wrong) Send($"CHECK;{wrong}"); checkedAt = now; }
                 if (now - mark < 1) continue;
                 double fps = frames / (now - mark);
                 (mark, frames) = (now, 0);
@@ -175,7 +177,7 @@ sealed class PrinterRenderer : IDisposable
     readonly IDXGISwapChain1 _swap;
     readonly IDXGIAdapter1 _adapter;
     readonly ID3D11VertexShader _vs;
-    readonly ID3D11PixelShader _gen, _scene, _present;
+    readonly ID3D11PixelShader _gen, _scene, _present, _check;
     readonly ID3D11Buffer _cb;
     readonly ID3D11SamplerState _wrap;
     readonly ID3D11BlendState _add;
@@ -183,6 +185,11 @@ sealed class PrinterRenderer : IDisposable
     readonly ID3D11Texture2D _hdr;
     readonly ID3D11RenderTargetView _hdrRtv;
     readonly ID3D11ShaderResourceView _hdrSrv;
+    // The test picture: its pattern in video memory, where it is drawn, and a copy the processor can read
+    readonly ID3D11Texture2D _known, _drawn, _copy;
+    readonly ID3D11ShaderResourceView _knownSrv;
+    readonly ID3D11RenderTargetView _drawnRtv;
+    bool _waiting;
     readonly List<(ID3D11Texture2D Tex, ID3D11ShaderResourceView Srv)> _textures = [];
     readonly GpuLevel _level;
     readonly int _w, _h;
@@ -218,6 +225,12 @@ sealed class PrinterRenderer : IDisposable
         _gen = _dev.CreatePixelShader(Shader("TextureGenPS"));
         _scene = _dev.CreatePixelShader(Shader(Theme.Now.Louie ? "LouiePS" : Theme.Now.Raccoon ? "RaccoonPS" : "ScenePS"));
         _present = _dev.CreatePixelShader(Shader("PresentPS"));
+        _check = _dev.CreatePixelShader(Shader("CheckPS"));
+        _known = _dev.CreateTexture2D(new Texture2DDescription(TextureFormat, TestPicture.TextureSize, TestPicture.TextureSize, 1, 1, BindFlags.ShaderResource));
+        _knownSrv = _dev.CreateShaderResourceView(_known);
+        _drawn = _dev.CreateTexture2D(new Texture2DDescription(TextureFormat, TestPicture.Size, TestPicture.Size, 1, 1, BindFlags.RenderTarget));
+        _drawnRtv = _dev.CreateRenderTargetView(_drawn);
+        _copy = _dev.CreateTexture2D(new Texture2DDescription(TextureFormat, TestPicture.Size, TestPicture.Size, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
         _cb = _dev.CreateBuffer(new BufferDescription((uint)Marshal.SizeOf<FrameData>(), BindFlags.ConstantBuffer));
         _wrap = _dev.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, TextureAddressMode.Wrap, TextureAddressMode.Wrap, TextureAddressMode.Wrap, 0, 1, ComparisonFunction.Never, 0, float.MaxValue));
         _add = _dev.CreateBlendState(new BlendDescription(Blend.One, Blend.One));
@@ -229,6 +242,29 @@ sealed class PrinterRenderer : IDisposable
         _ctx.PSSetConstantBuffer(0, _cb);
         _ctx.PSSetSampler(0, _wrap);
         _ctx.RSSetState(_raster);
+        _ctx.UpdateSubresource(TestPicture.Texture, _known, 0, TestPicture.TextureSize * 4);
+    }
+
+    /// <summary>
+    /// How many points of the last test picture are wrong, and draws the next one. Nothing the first time.
+    /// Looking at the last one, rather than waiting for this one, keeps the chip busy all the time.
+    /// </summary>
+    public unsafe int? Check()
+    {
+        int? wrong = null;
+        if (_waiting)
+        {
+            var m = _ctx.Map(_copy, 0, MapMode.Read);
+            wrong = TestPicture.Wrong(new ReadOnlySpan<byte>((void*)m.DataPointer, (int)m.RowPitch * (TestPicture.Size - 1) + TestPicture.Size * 4), (int)m.RowPitch);
+            _ctx.Unmap(_copy, 0);
+        }
+        _ctx.OMSetBlendState(null!);
+        _ctx.PSSetShader(_check);
+        _ctx.PSSetShaderResource(0, _knownSrv);
+        Draw(_drawnRtv, TestPicture.Size, TestPicture.Size, 1, default);
+        _ctx.CopyResource(_copy, _drawn);
+        _waiting = true;
+        return wrong;
     }
 
     static IDXGIAdapter1 PickAdapter(IDXGIFactory2 factory)
@@ -350,6 +386,6 @@ sealed class PrinterRenderer : IDisposable
     {
         _ctx.ClearState();
         foreach (var t in _textures) { t.Srv.Dispose(); t.Tex.Dispose(); }
-        foreach (var d in new IDisposable[] { _hdrSrv, _hdrRtv, _hdr, _raster, _add, _wrap, _cb, _present, _scene, _gen, _vs, _swap, _ctx, _dev, _adapter }) d.Dispose();
+        foreach (var d in new IDisposable[] { _copy, _drawnRtv, _drawn, _knownSrv, _known, _check, _hdrSrv, _hdrRtv, _hdr, _raster, _add, _wrap, _cb, _present, _scene, _gen, _vs, _swap, _ctx, _dev, _adapter }) d.Dispose();
     }
 }

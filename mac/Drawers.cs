@@ -152,7 +152,7 @@ public sealed class GpuMenu : Control
 public sealed class SettingsMenu : Control
 {
     public const int W = 320, H = 468;
-    const float Top = 44, Line = 37;
+    const float Top = 44, Line = 33;
     static readonly int[] Lengths = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1080, 1440];
     readonly MainForm _main;
     readonly (string Name, Func<string> Value, Func<int, bool> Step, bool Test)[] _rows;
@@ -177,7 +177,8 @@ public sealed class SettingsMenu : Control
             ("Memory test", () => main.MemoryOn ? "On" : "Off", by => { main.MemoryOn = !main.MemoryOn; return true; }, true),
             ("Memory (% of free)", () => $"{main.MemoryShare}%", by => { main.MemoryShare = Math.Clamp(main.MemoryShare + by * 5, 5, 90); return true; }, true),
             ("Run for", () => main.Minutes >= 60 ? main.Minutes % 60 == 0 ? $"{main.Minutes / 60} h" : $"{main.Minutes / 60} h {main.Minutes % 60}" : $"{main.Minutes} min", by => { main.Minutes = by > 0 ? Lengths.FirstOrDefault(l => l > main.Minutes, 1440) : Lengths.LastOrDefault(l => l < main.Minutes, 1); return true; }, true),
-            ("Stop if CPU/GPU hits", () => $"{main.TempLimit:0}°C", by => { main.TempLimit = Math.Clamp(main.TempLimit + by, 60, 115); return true; }, false),
+            ("Stop if CPU hits", () => $"{main.CpuLimit:0}°C", by => { main.CpuLimit = Math.Clamp(main.CpuLimit + by, 60, 115); return true; }, false),
+            ("Stop if GPU hits", () => $"{main.GpuLimit:0}°C", by => { main.GpuLimit = Math.Clamp(main.GpuLimit + by, 60, 115); return true; }, false),
         ];
         _links = [("History charts", main.ShowHistory), ("Export Specs", main.ExportSpecs), ("Credits", main.ShowCredits), ("Logs", main.OpenLogs)];
         _again.Tick += (_, _) => { if (_held != null && ++_heldFor > 4) { _held(); Invalidate(); _main.Dash.Refreshed(); } };
@@ -201,7 +202,7 @@ public sealed class SettingsMenu : Control
     {
         if (Hit(e.Location) is not { Id: { } id } z) return;
         z.Click();
-        if (id is ['<' or '>', .. "Memory (% of free)" or "Run for" or "Stop if CPU/GPU hits"]) (_held, _heldFor) = (z.Click, 0);
+        if (id is ['<' or '>', .. "Memory (% of free)" or "Run for" or "Stop if CPU hits" or "Stop if GPU hits"]) (_held, _heldFor) = (z.Click, 0);
         Invalidate();
         _main.Dash.Refreshed();
     }
@@ -234,7 +235,7 @@ public sealed class SettingsMenu : Control
             using (var p = Ui.Rounded(box, 7))
             using (var fill = new SolidBrush(Theme.Surface))
             using (var edge = new Pen(Theme.Edge)) { g.FillPath(fill, p); g.DrawPath(edge, p); }
-            Mid(value(), bold, can ? Theme.Accent : Theme.Muted, box);
+            Mid(value(), bold, can ? Theme.Accent : Theme.Muted, RectangleF.Inflate(box, -25, 0));
             if (can)
                 foreach (var by in new[] { -1, 1 })
                 {
@@ -294,6 +295,7 @@ public sealed class Credits : Control
         new("wgpu", "The gfx-rs developers", "Runs the 3D test on " + (Mac.Pc == "Mac" ? "Metal" : "Vulkan") + ", with wgpu-native", "MIT or Apache-2.0 license", "https://github.com/gfx-rs/wgpu"),
         new("DirectXShaderCompiler", "Microsoft and contributors", "Prepared the 3D scenes for " + (Mac.Pc == "Mac" ? "the Mac" : "Linux"), "LLVM license", "https://github.com/microsoft/DirectXShaderCompiler"),
         new("Cascadia Code", "Aaron Bell and Microsoft", "The dashboard's typeface", "SIL Open Font License", "https://github.com/microsoft/cascadia-code"),
+        new("DejaVu Sans", "The DejaVu fonts team, on Bitstream's Vera", "The dots and math signs of Neuralese", "Bitstream Vera license", "https://github.com/dejavu-fonts/dejavu-fonts"),
         new("Selawik", "Aaron Bell and Microsoft", "The typeface of the titles", "SIL Open Font License", "https://github.com/microsoft/Selawik"),
 #if !LINUX
         new("apple-codesign", "Gregory Szorc", "Seals the app so that macOS will run it", "MPL-2.0 license", "https://github.com/indygreg/apple-platform-rs"),

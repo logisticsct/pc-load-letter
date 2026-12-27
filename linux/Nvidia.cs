@@ -18,7 +18,9 @@ static unsafe class Nvidia
     [DllImport(Lib)] static extern int nvmlDeviceGetNumFans(nint device, uint* fans);
     [DllImport(Lib)] static extern int nvmlDeviceGetFanSpeedRPM(nint device, uint* versionFanSpeed);
 
-    public sealed record Card(string Name, double? Temp, double? Load, double? Watts, double? Mhz, double? MemoryMhz, double MemoryBytes, List<double> Fans);
+    [DllImport(Lib)] static extern int nvmlDeviceGetCurrentClocksThrottleReasons(nint device, ulong* reasons);
+
+    public sealed record Card(string Name, double? Temp, double? Load, double? Watts, double? Mhz, double? MemoryMhz, double MemoryBytes, List<double> Fans, bool? Slowed);
 
     static readonly bool Works = Start();
     static bool Start()
@@ -44,7 +46,9 @@ static unsafe class Nvidia
             double? temp = nvmlDeviceGetTemperature(d, 0, &v) == 0 ? v : null, load = nvmlDeviceGetUtilizationRates(d, two) == 0 ? two[0] : null,
                 watts = nvmlDeviceGetPowerUsage(d, &v) == 0 ? v / 1000.0 : null, mhz = nvmlDeviceGetClockInfo(d, 0, &v) == 0 ? v : null, memMhz = nvmlDeviceGetClockInfo(d, 2, &v) == 0 ? v : null;
             double bytes = nvmlDeviceGetMemoryInfo(d, mem) == 0 ? mem[0] : 0;
-            all.Add(new(called, temp, load, watts, mhz, memMhz, bytes, Fans(d)));
+            ulong why;
+            bool? slowed = nvmlDeviceGetCurrentClocksThrottleReasons(d, &why) == 0 ? (why & 0x60) != 0 : null; // for heat, by the driver (0x20) or by the card itself (0x40)
+            all.Add(new(called, temp, load, watts, mhz, memMhz, bytes, Fans(d), slowed));
         }
         return all;
     }

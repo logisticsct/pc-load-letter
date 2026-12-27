@@ -8,9 +8,9 @@ public static class Ui
 {
     static Stream Resource(string name) => typeof(Ui).Assembly.GetManifestResourceStream(name)!;
     public static readonly Icon AppIcon = new(Resource("Printer.ico"));
-    static readonly Image Printer = Image.FromStream(Resource("Printer.png")), BlackPrinter = Image.FromStream(Resource("PrinterBlack.png"));
+    static readonly Image Printer = Image.FromStream(Resource("Printer.png")), BlackPrinter = Image.FromStream(Resource("PrinterBlack.png")), NeuralPrinter = Image.FromStream(Resource("PrinterNeural.png"));
     /// <summary>The picture beside the app's name: the printer, or the raccoon or Louie in their skins.</summary>
-    public static Image Mascot => Theme.Chosen.Louie ? Dobermans.InTuxedo : Theme.Chosen.Raccoon ? Critters.InTheCan : Theme.Chosen.Black ? BlackPrinter : Printer;
+    public static Image Mascot => Theme.Chosen.Louie ? Dobermans.InTuxedo : Theme.Chosen.Raccoon ? Critters.InTheCan : Theme.Chosen.Neural ? NeuralPrinter : Theme.Chosen.Black ? BlackPrinter : Printer;
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int value, int size);
 
@@ -277,6 +277,8 @@ public sealed class Dashboard : Form
     }
 
     string Temp(double? c) => c is { } v ? _fahrenheit ? $"{v * 9 / 5 + 32:0}°F" : $"{v:0}°C" : "--";
+    /// <summary>A text with temperatures in it, in the chosen unit.</summary>
+    string Units(string s) => _fahrenheit ? System.Text.RegularExpressions.Regex.Replace(s, @"(\d+)°C", m => Temp(double.Parse(m.Groups[1].Value))) : s;
     string Show(Stat s, double? v) => v is not { } d || s.Count == 0 ? "--" : s.Unit == "°C" ? Temp(d) : s.Format(d);
 
     // ---- the page ----
@@ -360,7 +362,7 @@ public sealed class Dashboard : Form
         using (var strip = new LinearGradientBrush(new RectangleF(0, 0, w, 32), Color.FromArgb(run || bad ? 50 : 18, tone), Color.FromArgb(run || bad ? 28 : 8, tone), 90f)) g.FillRectangle(strip, 0, 0, w, 32);
         using (var edge = new Pen(Color.FromArgb(120, tone))) g.DrawLine(edge, 0, 32, w, 32);
 
-        if (Theme.Now.Hacker || Theme.Now.Raccoon || Theme.Now.Louie) // keep the picture behind the toolbar from fighting with its text
+        if (Theme.Now.Hacker || Theme.Now.Raccoon || Theme.Now.Louie || Theme.Now.Neural) // keep the picture behind the toolbar from fighting with its text
             using (var shade = new SolidBrush(Color.FromArgb(205, Theme.Page))) g.FillRectangle(shade, 0, 0, w, 80);
         string clock = DateTime.Now.ToString(Lang.Now == 0 ? "MMM d, yyyy  h:mm tt" : "yyyy-MM-dd  h:mm tt", System.Globalization.CultureInfo.InvariantCulture); // always AM or PM
         string build = "v" + Application.ProductVersion;
@@ -420,9 +422,9 @@ public sealed class Dashboard : Form
         Part($"{c.Gpu}", "GPU", c.Gpu > 0 ? Mint : Muted);
         Part($"{c.Ssd}", "SSD", c.Ssd > 0 ? Mint : Muted);
 
-        string say = !run && _main.Verdict != "" ? _main.Verdict : !run ? Theme.Now.Greeting : !_main.CanToggle ? "Stopping"
-            : bad ? $"{_main.Errors} error{(_main.Errors == 1 ? "" : "s")} found, see the log" : "Stress test running, no errors";
-        var sayTone = !run && _main.Verdict.StartsWith("STABLE") ? Mint : !run && _main.Verdict.StartsWith("TOO HOT") ? Amber : tone;
+        string say = !run && _main.Verdict != "" ? Units(_main.Verdict) : !run ? Theme.Now.Greeting : !_main.CanToggle ? "Stopping"
+            : bad ? $"{_main.Errors} error{(_main.Errors == 1 ? "" : "s")} found, see the log" : _main.Heat.Red || _main.Heat.Amber ? Units(_main.Heat.Line) : "Stress test running, no errors";
+        var sayTone = !run && _main.Verdict.StartsWith("STABLE") ? Mint : !run && _main.Verdict.StartsWith("HEAT") ? Hot : run && !bad && _main.Heat.At(0) | _main.Heat.At(2) ? Amber : tone;
         float sw = Wide(g, say, Mono(11.5f)) + 40;
         var pill = new RectangleF(Math.Max(x + 6, Math.Min(w / 2 - sw / 2, _language.X - 12 - sw)), 5, sw, 22);
         using (var p = Ui.Rounded(pill, 11))
@@ -524,8 +526,9 @@ public sealed class Dashboard : Form
         var hist = _main.History.Skip(Math.Max(0, _main.History.Count - 60)).Select(s => (float?)s.Cpu).ToList();
         if (ring - 26 - (a.X + 190) > 60) Spark(g, new RectangleF(a.X + 190, a.Y + 34, ring - 26 - (a.X + 190), 42), hist, 60, Accent);
         double worst = Math.Max(_s?.CpuTemp ?? 0, _s?.GpuTemp ?? 0);
-        float used = (float)Math.Clamp(worst / _main.TempLimit, 0, 1);
-        var heat = used >= 1 ? Hot : used > 0.92f ? Amber : Mint;
+        float used = (float)Math.Clamp(Math.Max((_s?.CpuTemp ?? 0) / _main.CpuLimit, (_s?.GpuTemp ?? 0) / _main.GpuLimit), 0, 1);
+        bool warm = _s?.CpuTemp >= _main.CpuAmber || _s?.GpuTemp >= _main.GpuAmber;
+        var heat = used >= 1 ? Hot : warm ? Amber : Mint;
         using (var back = new Pen(Theme.Track, 4)) g.DrawEllipse(back, ring - 4, a.Y + 22, 46, 46);
         if (used > 0) using (var arc = new Pen(heat, 4)) g.DrawArc(arc, ring - 4, a.Y + 22, 46, 46, -90, 360 * used);
         TextMid(g, worst > 0 ? $"{100 * used:0}%" : "--", Mono(12, true), Ink, new RectangleF(ring - 4, a.Y + 22, 46, 46));
@@ -556,7 +559,7 @@ public sealed class Dashboard : Form
         Card(g, d);
         var clip = g.Save();
         using (var p = Ui.Rounded(d, Theme.Now.Corner)) g.SetClip(p, CombineMode.Intersect);
-        bool bad = _main.Errors > 0, hot = used > 0.92f;
+        bool bad = _main.Errors > 0, hot = warm;
         using (var red = new SolidBrush(Color.FromArgb(bad ? 95 : 22, Hot))) g.FillRectangle(red, d.X, d.Y + 4, d.Width / 2, 74);
         using (var amber = new SolidBrush(Color.FromArgb(hot ? 80 : 18, Amber))) g.FillRectangle(amber, d.X + d.Width / 2, d.Y + 4, d.Width / 2, 74);
         g.Restore(clip);
@@ -567,9 +570,12 @@ public sealed class Dashboard : Form
             Say(g, value, Mono(21, true), on ? tone : Ink, ax + 32, d.Y + 32);
         }
         Alarm(d.X, "ERRORS", $"{_main.Errors}", bad, Hot);
-        Alarm(d.X + d.Width / 2, "HOTTEST", worst > 0 ? Temp(worst) : "--", hot, Amber);
-        Pill(g, d.X + 10, d.Y + 81, "halt", _main.HaltOnError ? "On error: stop" : "On error: go on", true, () => _main.HaltOnError = !_main.HaltOnError, !run, _main.HaltOnError ? Mint : Amber);
-        TextRight(g, $"Stops at {Temp(_main.TempLimit)}", Mono(10.5f), Muted, d.Right - Pad, d.Y + 86);
+        Alarm(d.X + d.Width / 2, "HOTTEST", worst > 0 ? Temp(worst) : "--", hot, used >= 1 ? Hot : Amber);
+        float halt = Pill(g, d.X + 10, d.Y + 81, "halt", _main.HaltOnError ? "On error: stop" : "On error: go on", true, () => _main.HaltOnError = !_main.HaltOnError, !run, _main.HaltOnError ? Mint : Amber);
+        string stops = $"Stops at {Temp(_main.CpuLimit)[..^2]} / {Temp(_main.GpuLimit)}"; // CPU, then GPU
+        float tight = 10.5f;
+        while (tight > 7 && Wide(g, stops, Mono(tight)) > d.Right - 10 - halt) tight -= 0.5f;
+        TextRight(g, stops, Mono(tight), Muted, d.Right - 10, d.Y + 86);
     }
 
     static Color Shade(Color c, float k) => Color.FromArgb((int)(c.R * k), (int)(c.G * k), (int)(c.B * k));
@@ -622,9 +628,9 @@ public sealed class Dashboard : Form
         Card(g, r);
         Caption(g, r, part, title, "", r.Width - Pad * 2 - Wide(g, "000°C", Mono(17, true)) - 24 - Wide(g, speed, Mono(17, true)));
         Say(g, _main.ReadingSpan, Mono(9.5f), Faint, r.X + Pad, r.Y + 53, 84);
-        bool hot = temp >= _main.TempLimit;
+        var (amber, red) = part == "CPU" ? (_main.CpuAmber, _main.CpuLimit) : (_main.GpuAmber, _main.GpuLimit);
         var big = Mono(17, true);
-        TextRight(g, Temp(temp), big, hot ? Hot : temp is null ? Muted : Mint, r.Right - Pad, r.Y + 17);
+        TextRight(g, Temp(temp), big, temp >= red ? Hot : temp >= amber ? Amber : temp is null ? Muted : Mint, r.Right - Pad, r.Y + 17);
         TextRight(g, speed, big, Ink, r.Right - Pad - Wide(g, "000°C", big) - 14, r.Y + 17);
         Spread(g, r, r.Y + 53, (part + " temp", "Temp"), (part + " speed", "Speed"), (part + " power", "Power "), (part + " load", "Load"));
         Meter(g, new RectangleF(r.X + Pad, r.Bottom - 18, r.Width - Pad * 2, 7), (load ?? 0) / 100);
@@ -660,7 +666,7 @@ public sealed class Dashboard : Form
         if (share > 0.004) Fill(g, r with { Width = Math.Max(r.Height, r.Width * (float)Math.Min(share, 1)) }, r.Height / 2, c ?? Theme.Now.Meter);
     }
 
-    static bool IsError(string s) => s.StartsWith("App problem") || s.StartsWith("HALTED") || s.Contains("ERROR") || s.StartsWith("FAIL") || s.Contains("failed");
+    static bool IsError(string s) => s.StartsWith("App problem") || s.StartsWith("HALTED") || s.Contains("ERROR") || s.StartsWith("FAIL") || s.Contains("failed") || s.StartsWith("3D test error");
     bool Matches(string s) => _filter switch { "Memory" => s.StartsWith("Memory") || s.StartsWith("MEMORY"), "Errors" => IsError(s), _ => true };
 
     void Live(Graphics g, RectangleF r)
@@ -713,9 +719,9 @@ public sealed class Dashboard : Form
     static (Color, string, string) Sort(string s)
     {
         if (IsError(s)) return (Hot, "", s);
-        if (s.Contains("cutoff") || s.StartsWith("TOO HOT") || s.Contains("not found") || s.StartsWith("Stopped") || s.StartsWith("Not started")) return (Amber, "", s);
-        foreach (var k in new[] { "Memory", "CPU", "3D", "SSD", "Sensors", "Status" })
-            if (s.StartsWith(k + ": ")) return (Mint, k, s[(k.Length + 2)..]);
+        if (s.Contains("cutoff") || s.StartsWith("HEAT") || s.Contains("not found") || s.StartsWith("Stopped") || s.StartsWith("Not started")) return (Amber, "", s);
+        foreach (var k in new[] { "Memory", "CPU", "GPU", "3D", "SSD", "Sensors", "Status" })
+            if (s.StartsWith(k + ": ")) return (s.Contains("in a row") ? Hot : s.Contains("possible thermal throttle") || s.Contains(": hot, ") ? Amber : Mint, k, s[(k.Length + 2)..]);
         if (s.StartsWith("  ")) return (Faint, "Result", s.Trim());
         return (Mint, "", s);
     }
@@ -747,8 +753,9 @@ public sealed class Dashboard : Form
         float y = r.Y + 53;
         foreach (var s in _main.Temps.Take((int)((r.Bottom - 6 - y) / 17)))
         {
-            bool hot = s.Now >= _main.TempLimit;
-            Dot(g, r.X + Pad + 4, y + 7, 6, s.Now is null ? Faint : hot ? Hot : s.Now >= _main.TempLimit - 8 ? Amber : Mint);
+            var (amber, red) = s.Name.StartsWith("GPU") ? (_main.GpuAmber, _main.GpuLimit) : s.Name.StartsWith("SSD") ? (Heat.SsdLimit - 8, Heat.SsdLimit) : (_main.CpuAmber, _main.CpuLimit);
+            bool hot = s.Now >= red;
+            Dot(g, r.X + Pad + 4, y + 7, 6, s.Now is null ? Faint : hot ? Hot : s.Now >= amber ? Amber : Mint);
             TextFit(g, s.Name, Mono(11), Ink, new RectangleF(r.X + Pad + 15, y, c1 - 40 - r.X - Pad - 15, 17));
             TextRight(g, Show(s, s.Now), Mono(11, true), hot ? Hot : Ink, c1, y);
             TextRight(g, Show(s, s.Min), Mono(11), Muted, c2, y);
@@ -865,7 +872,7 @@ public sealed class Dashboard : Form
         }
 
         var big = Mono(17, true);
-        TextRight(g, Temp(temp), big, temp >= MainForm.SsdLimit ? Hot : temp is null ? Muted : Mint, r.Right - Pad, r.Y + 17);
+        TextRight(g, Temp(temp), big, temp >= Heat.SsdLimit ? Hot : temp is null ? Muted : Mint, r.Right - Pad, r.Y + 17);
         // What the drive says about its own health, beside its temperature
         float left = r.Right - Pad - Wide(g, "000°C", big) - 12;
         var said = health switch { "GOOD" => Mint, "CAUTION" => Amber, "BAD" => Hot, _ => Muted };
@@ -903,10 +910,10 @@ public sealed class Dashboard : Form
         string why = word switch
         {
             "FAIL" => failed.Count > 0 ? "Failed: " + string.Join(", ", failed) : "Windows logged a fault",
-            "STABLE" => run ? "No errors so far" : _main.StoppedEarly ? "No errors, stopped early" : "No errors, full run",
-            "TOO HOT" => "Reached the heat limit", "TESTING" => "First checks running", "INCOMPLETE" => "Not everything ran", _ => "Press START to test",
+            "STABLE" => _main.Heat.Note != "" ? Units(_main.Heat.Note) : run ? "No errors so far" : _main.StoppedEarly ? "No errors, stopped early" : "No errors, full run",
+            "HEAT" => Units(_main.Heat.Line), "TESTING" => "First checks running", "INCOMPLETE" => "Not everything ran", _ => "Press START to test",
         };
-        var color = word switch { "STABLE" => Mint, "FAIL" => Hot, "TOO HOT" or "INCOMPLETE" => Amber, _ => Theme.Track };
+        var color = word switch { "STABLE" => Mint, "FAIL" => Hot, "HEAT" => _main.Heat.Red ? Hot : Amber, "INCOMPLETE" => Amber, _ => Theme.Track };
         bool lit = color != Theme.Track;
         var box = new RectangleF(r.X + Pad, r.Y + 52, 206, 82);
         using (var p = Ui.Rounded(box, Theme.Now.Corner))
@@ -925,20 +932,20 @@ public sealed class Dashboard : Form
             for (int i = 0; i < 4; i++)
             {
                 string state = _main.PartState(i);
-                var tone = state switch { "OK" => Mint, "FAIL" => Hot, "TOO HOT" or "NOT RUN" => Amber, _ => Faint };
+                var tone = state switch { "OK" => Mint, "FAIL" => Hot, "HEAT" => _main.Heat.RedAt(i) ? Hot : Amber, "NOT RUN" => Amber, _ => Faint };
                 float x = c.X + i * c.Width / 4;
-                if (state == "FAIL") using (var red = new SolidBrush(Color.FromArgb(70, Hot))) g.FillRectangle(red, x, c.Y, c.Width / 4, c.Height);
+                if (state == "FAIL" || state == "HEAT" && _main.Heat.RedAt(i)) using (var red = new SolidBrush(Color.FromArgb(70, Hot))) g.FillRectangle(red, x, c.Y, c.Width / 4, c.Height);
                 if (i > 0) using (var line = new Pen(Theme.Edge)) g.DrawLine(line, x, c.Y, x, c.Bottom);
                 Say(g, MainForm.PartNames[i], Mono(10.5f), Ink, x + 10, c.Y + 11);
-                Say(g, state switch { "TOO HOT" => "HOT", "NOT RUN" or "WAIT" => "--", _ => state }, Mono(20, true), tone, x + 9, c.Y + 28, c.Width / 4 - 14);
+                Say(g, state switch { "NOT RUN" or "WAIT" => "--", _ => state }, Mono(20, true), tone, x + 9, c.Y + 28, c.Width / 4 - 14);
                 long errors = _main.PartErrors(i);
-                Say(g, state switch { "OK" => "no errors", "FAIL" => $"{Short(errors)} error{(errors == 1 ? "" : "s")}", "TOO HOT" => "at limit", "WAIT" => "waiting", "NOT RUN" => "not run", _ => "not tested" }, Mono(9), Muted, x + 10, c.Y + 58, c.Width / 4 - 13);
+                Say(g, state switch { "OK" => "no errors", "FAIL" => $"{Short(errors)} error{(errors == 1 ? "" : "s")}", "HEAT" => Units(_main.Heat.Say(i)), "WAIT" => "waiting", "NOT RUN" => "not run", _ => "not tested" }, Mono(9), Muted, x + 10, c.Y + 58, c.Width / 4 - 13);
             }
             g.Restore(clip);
             using var edge = new Pen(Theme.Edge);
             g.DrawPath(edge, p);
         }
-        TextFit(g, any ? _main.Totals : "Each part shows OK or FAIL once it has been checked.", Mono(11), Muted, new RectangleF(r.X + Pad, r.Y + 145, r.Width - Pad * 2, 16));
+        Say(g, any ? _main.Totals : "Each part shows OK or FAIL once it has been checked.", Mono(11), Muted, r.X + Pad, r.Y + 145, r.Width - Pad * 2);
     }
 
     static List<PointF> Curve(RectangleF r, IReadOnlyList<float?> v, int slots)

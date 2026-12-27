@@ -75,12 +75,13 @@ public static class Printer3D
         var r = new PrinterRenderer(level);
         Send("INFO;" + r.AdapterName);
         Send("READY;");
+        _ = TestPicture.Right;
         r.LoadTextures(() => _quit, gb => Send(string.Create(CultureInfo.InvariantCulture, $"NOTE;Loading textures: {gb:0.0} GB")));
         var note = $"{level.Resolution}×{level.Resolution}, {level.Passes} rays/pixel, {r.TextureCount} × {r.TextureSize / 1024}K textures, {r.TextureGb:0.0} GB";
         Send("INFO;" + note);
         Send("NOTE;" + note);
         var clock = Stopwatch.StartNew();
-        double mark = 0, shown = -1;
+        double mark = 0, shown = -1, checkedAt = -1;
         int frames = 0;
         while (!_quit)
         {
@@ -89,6 +90,7 @@ public static class Printer3D
             double now = clock.Elapsed.TotalSeconds;
             if (now - shown > 0.03) { r.Picture(view.Next); view.Done(); shown = now; }
             now = clock.Elapsed.TotalSeconds;
+            if (now - checkedAt > 0.25) { Send($"CHECK;{r.CheckPicture()}"); checkedAt = now; }
             if (now - mark < 1) continue;
             Send(string.Create(CultureInfo.InvariantCulture, $"FPS;{frames / (now - mark):0.00}"));
             (mark, frames) = (now, 0);
@@ -111,12 +113,12 @@ sealed unsafe class PrinterRenderer
     readonly Queue* _queue;
     readonly BindGroupLayout* _layout;
     readonly PipelineLayout* _pipes;
-    readonly RenderPipeline* _gen, _scene, _present, _shrinkColor, _shrinkLight;
-    readonly Buffer* _cb, _back;
+    readonly RenderPipeline* _gen, _scene, _present, _check, _shrinkColor, _shrinkLight;
+    readonly Buffer* _cb, _back, _checkBack;
     readonly Sampler* _wrap;
-    readonly Texture* _hdr, _out;
-    readonly TextureView* _hdrTop, _hdrAll, _outView;
-    readonly BindGroup* _presentWith;
+    readonly Texture* _hdr, _out, _drawn;
+    readonly TextureView* _hdrTop, _hdrAll, _outView, _drawnView;
+    readonly BindGroup* _presentWith, _checkWith;
     readonly List<(nint Tex, nint View)> _textures = [];
     readonly Dictionary<(int, int), nint> _pairs = [];
     readonly GpuLevel _level;
@@ -180,6 +182,7 @@ sealed unsafe class PrinterRenderer
         string scene = Theme.Now.Louie ? "LouiePS" : Theme.Now.Raccoon ? "RaccoonPS" : "ScenePS";
         _scene = Pipeline(vs, "FullscreenVS", Shader(scene), scene, Light, add: true);
         _present = Pipeline(vs, "FullscreenVS", Shader("PresentPS"), "PresentPS", Color);
+        _check = Pipeline(vs, "FullscreenVS", Shader("CheckPS"), "CheckPS", Color);
         _shrinkColor = Pipeline(shrink, "vs", shrink, "fs", Color);
         _shrinkLight = Pipeline(shrink, "vs", shrink, "fs", Light);
         Check();
@@ -197,6 +200,17 @@ sealed unsafe class PrinterRenderer
         _hdrAll = Level(_hdr, Light, 0, Mips(level.Resolution));
         _outView = Level(_out, Color, 0);
         _presentWith = Bind(_hdrAll, _hdrAll);
+        // The test picture: its pattern in the graphics chip's memory, where it is drawn, and a copy the processor can read
+        var known = Make(TestPicture.TextureSize, Color, TextureUsage.TextureBinding | TextureUsage.CopyDst, mips: false);
+        var knownAt = new ImageCopyTexture { Texture = known, Aspect = TextureAspect.All };
+        var knownRows = new TextureDataLayout { BytesPerRow = TestPicture.TextureSize * 4, RowsPerImage = TestPicture.TextureSize };
+        var knownSize = new Extent3D(TestPicture.TextureSize, TestPicture.TextureSize, 1);
+        fixed (uint* from = TestPicture.Texture) _gpu.QueueWriteTexture(_queue, in knownAt, from, (nuint)TestPicture.Texture.Length * 4, in knownRows, in knownSize);
+        var knownView = Level(known, Color, 0);
+        _checkWith = Bind(knownView, knownView);
+        _drawn = Make(TestPicture.Size, Color, TextureUsage.RenderAttachment | TextureUsage.CopySrc, mips: false);
+        _drawnView = Level(_drawn, Color, 0);
+        _checkBack = _gpu.DeviceCreateBuffer(dev, new BufferDescriptor { Size = TestPicture.Size * TestPicture.Size * 4, Usage = BufferUsage.MapRead | BufferUsage.CopyDst });
         Check();
     }
 
@@ -409,19 +423,44 @@ sealed unsafe class PrinterRenderer
         MakeMips(_hdr, Light, _level.Resolution);
         var enc = _gpu.DeviceCreateCommandEncoder(_dev, new CommandEncoderDescriptor());
         Draw(_outView, _present, _presentWith, SharedView.Size, 0, SharedView.Size, new FrameData { Res = SharedView.Size, Pad = MathF.Log2((float)_level.Resolution / SharedView.Size) }, true, enc);
-        var from = new ImageCopyTexture { Texture = _out, Aspect = TextureAspect.All };
-        var into = new ImageCopyBuffer { Buffer = _back, Layout = new() { BytesPerRow = Pitch, RowsPerImage = SharedView.Size } };
-        var size = new Extent3D(SharedView.Size, SharedView.Size, 1);
+        CopyOut(enc, _out, _back, SharedView.Size, Pitch, to, SharedView.Size * 4);
+    }
+
+    /// <summary>Draws the test picture and counts the points that are wrong.</summary>
+    public int CheckPicture()
+    {
+#if DEMO
+        if (Environment.GetEnvironmentVariable("PLL_HEAT") is { } f && File.Exists(f + ".bad")) _picture2 ^= 1; // to try out what a wrong picture does
+#endif
+        var enc = _gpu.DeviceCreateCommandEncoder(_dev, new CommandEncoderDescriptor());
+        Draw(_drawnView, _check, _checkWith, TestPicture.Size, 0, TestPicture.Size, default, true, enc);
+        CopyOut(enc, _drawn, _checkBack, TestPicture.Size, TestPicture.Size * 4, _picture, TestPicture.Size * 4);
+#if DEMO
+        _picture[1000] ^= _picture2;
+#endif
+        return TestPicture.Wrong(_picture, TestPicture.Size * 4);
+    }
+#if DEMO
+    byte _picture2;
+#endif
+    readonly byte[] _picture = new byte[TestPicture.Size * TestPicture.Size * 4];
+
+    /// <summary>Finishes the drawing, waits for it, and copies the picture to where the processor can read it.</summary>
+    void CopyOut(CommandEncoder* enc, Texture* picture, Buffer* by, int side, int pitch, Span<byte> to, int row)
+    {
+        var from = new ImageCopyTexture { Texture = picture, Aspect = TextureAspect.All };
+        var into = new ImageCopyBuffer { Buffer = by, Layout = new() { BytesPerRow = (uint)pitch, RowsPerImage = (uint)side } };
+        var size = new Extent3D((uint)side, (uint)side, 1);
         _gpu.CommandEncoderCopyTextureToBuffer(enc, in from, in into, in size);
         ulong number = Submit(enc);
         _mapped = false;
-        const int all = Pitch * SharedView.Size;
-        _gpu.BufferMapAsync(_back, MapMode.Read, 0, all, Mapped, null);
+        int all = pitch * side;
+        _gpu.BufferMapAsync(by, MapMode.Read, 0, (nuint)all, Mapped, null);
         Wait(number);
         for (int i = 0; i < 100 && !_mapped; i++) { _native.DevicePoll(_dev, true, null); Check(); }
         if (!_mapped) throw new InvalidOperationException("the picture could not be read back");
-        var rows = new ReadOnlySpan<byte>(_gpu.BufferGetConstMappedRange(_back, 0, all), all);
-        for (int y = 0; y < SharedView.Size; y++) rows.Slice(y * Pitch, SharedView.Size * 4).CopyTo(to[(y * SharedView.Size * 4)..]);
-        _gpu.BufferUnmap(_back);
+        var rows = new ReadOnlySpan<byte>(_gpu.BufferGetConstMappedRange(by, 0, (nuint)all), all);
+        for (int y = 0; y < side; y++) rows.Slice(y * pitch, row).CopyTo(to[(y * row)..]);
+        _gpu.BufferUnmap(by);
     }
 }

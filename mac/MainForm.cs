@@ -125,8 +125,7 @@ public sealed class MainForm
     GpuTest? _gpuTest;
     CancellationTokenSource? _run;
     DateTime _started, _ends;
-    public const int SsdLimit = 85; // most drives slow themselves down a little below this
-    int _ssdHot, _hot, _macErrors, _gpuErrors;
+    int _macErrors, _gpuErrors;
     string _why = "";
     StreamWriter? _text;
     readonly HashSet<string> _seenEvents = [];
@@ -215,21 +214,22 @@ public sealed class MainForm
     public static readonly string[] PartNames = ["CPU", "RAM", "GPU", "SSD"];
     readonly bool[] _chosen = new bool[4], _checked = new bool[4];
     readonly int[] _macFound = new int[4];
-    readonly bool[] _tooHot = new bool[4];
+    /// <summary>What heat does to the test. The number is where chips that do not say so themselves can be expected to slow down.</summary>
+    public readonly Heat Heat = new(Mac.Pc == "Mac" ? 95 : 88, Mac.Pc == "Mac" ? 95 : 80);
 
     public long PartErrors(int part) => _macFound[part] + part switch
     {
         0 => _test?.CpuErrors ?? _done.Cpu, 1 => _test?.MemoryErrors ?? _done.Memory, 2 => _gpuErrors, _ => _driveTest?.Errors ?? _done.Drive,
     };
-    /// <summary>OK, FAIL, TOO HOT, OFF, WAIT (nothing checked yet), NOT RUN, or -- before the first run.</summary>
-    public string PartState(int part) => Stats.Count == 0 ? "--" : PartErrors(part) > 0 ? "FAIL" : _tooHot[part] ? "TOO HOT" : !_chosen[part] ? "OFF" : _checked[part] ? "OK" : _run is { IsCancellationRequested: false } ? "WAIT" : "NOT RUN";
+    /// <summary>OK, FAIL, HEAT, OFF, WAIT (nothing checked yet), NOT RUN, or -- before the first run.</summary>
+    public string PartState(int part) => Stats.Count == 0 ? "--" : PartErrors(part) > 0 ? "FAIL" : Heat.At(part) ? "HEAT" : !_chosen[part] ? "OFF" : _checked[part] ? "OK" : _run is { IsCancellationRequested: false } ? "WAIT" : "NOT RUN";
     /// <summary>The whole Mac in a word. STABLE needs every chosen part to have been checked without an error.</summary>
     public string Word
     {
         get
         {
             var all = Enumerable.Range(0, 4).Select(PartState).ToList();
-            return Stats.Count == 0 ? "READY" : Errors > 0 ? "FAIL" : all.Contains("TOO HOT") ? "TOO HOT" : all.Contains("WAIT") ? "TESTING" : all.Contains("NOT RUN") ? "INCOMPLETE" : "STABLE";
+            return Stats.Count == 0 ? "READY" : Errors > 0 ? "FAIL" : all.Contains("HEAT") ? "HEAT" : all.Contains("WAIT") ? "TESTING" : all.Contains("NOT RUN") ? "INCOMPLETE" : "STABLE";
         }
     }
     public bool StoppedEarly => !Running && _why != "";
@@ -238,7 +238,7 @@ public sealed class MainForm
     {
         _checked[0] |= t is { CpuChecks: > 0 };
         _checked[1] |= t is not null && (t.Passes > 0 || t.Step >= 2); // one pattern written and read back
-        _checked[2] |= _gpuTest?.Fps > 0;
+        _checked[2] |= _gpuTest?.Checked > 0; // a test picture came out right, or its errors are counted
         _checked[3] |= d is { CheckedGb: > 0 };
     }
     public IReadOnlyList<Stat> Temps => _temps;
@@ -275,7 +275,12 @@ public sealed class MainForm
     public bool CanToggle { get; private set; } = true;
     public TimeSpan Remaining => _ends > DateTime.Now ? _ends - DateTime.Now : TimeSpan.Zero;
     /// <summary>MacBooks normally run at 95 to 100°C under full load and look after themselves, so their limit is above that.</summary>
-    public double TempLimit { get; set; } = Mac.Pc == "Mac" ? 105 : 90;
+    /// <summary>The test stops at these. A Mac is made to run hotter than a PC.</summary>
+    public double CpuLimit { get; set; } = Mac.Pc == "Mac" ? 105 : 95;
+    public double GpuLimit { get; set; } = Mac.Pc == "Mac" ? 105 : 90;
+    /// <summary>The warning starts at these.</summary>
+    public double CpuAmber => Heat.AmberFrom(CpuLimit, Mac.Pc == "Mac" ? 100 : 90);
+    public double GpuAmber => Heat.AmberFrom(GpuLimit, Mac.Pc == "Mac" ? 100 : 85);
     // 0 is off, then the levels in order
     public int SsdChoice { get; set; } // off unless asked for: the test writes to the drive, which wears it
     public int CpuChoice { get; set; } = 1;
@@ -342,6 +347,7 @@ public sealed class MainForm
         _stage.Back = Theme.Page;
         foreach (var d in _drawers) { d.Content.Invalidate(); d.Tab.Invalidate(); }
         _dash.SkinChanged();
+        Lang.Follow(skin);
         ColorWindow(Window);
         if (_history != null) { ColorWindow(_history); _historyStage!.Back = Theme.Page; foreach (var g in new[] { _cpu, _mem, _temp }) { g.BackColor = Theme.Surface; g.Invalidate(); } }
         if (_credits != null) { ColorWindow(_credits); ((Stage)_credits.Content!).Refresh(); }
@@ -590,13 +596,8 @@ public sealed class MainForm
         }
         catch (IOException e) { Log("Logging stopped: " + e.Message); _csv = null; }
 
-        // Three seconds in a row, so a single spike does not end the run.
-        _hot = Math.Max(s.CpuTemp ?? 0, s.GpuTemp ?? 0) >= TempLimit ? _hot + 1 : 0;
-        _ssdHot = _driveTest != null && s.DriveTemp >= SsdLimit ? _ssdHot + 1 : 0;
-        if (_hot >= 3) (_tooHot[0], _tooHot[2]) = (s.CpuTemp >= TempLimit, s.GpuTemp >= TempLimit);
-        else if (_ssdHot >= 3) _tooHot[3] = true;
-        if (_hot >= 3) Stop($"Stopped: reached {TempLimit:0}°C");
-        else if (_ssdHot >= 3) Stop($"Stopped: reached {SsdLimit}°C on the SSD");
+        var tooHot = Heat.Tick(s, CpuLimit, CpuAmber, GpuLimit, GpuAmber, t.CpuThrottled, t.GpuThrottled, CpuChoice > 0, _gpuTest?.Fps > 0, _driveTest != null, HaltOnError, Log);
+        if (tooHot != "") Stop(tooHot);
         else if (DateTime.Now >= _ends) Stop("");
     }
 
@@ -625,10 +626,11 @@ public sealed class MainForm
         }
         Toggle(_panel, false);
         var run = _run = new CancellationTokenSource();
-        (_started, _hot, _macErrors, _gpuErrors, _done, _why, Verdict, Failed) = (DateTime.Now, 0, 0, 0, default, "", "", false);
+        (_started, _macErrors, _gpuErrors, _done, _why, Verdict, Failed) = (DateTime.Now, 0, 0, default, "", "", false);
         Elapsed = TimeSpan.Zero;
         Totals = "";
-        foreach (var a in new Array[] { _checked, _macFound, _tooHot }) Array.Clear(a);
+        foreach (var a in new Array[] { _checked, _macFound }) Array.Clear(a);
+        Heat.Reset();
         (_chosen[0], _chosen[1], _chosen[2], _chosen[3]) = (CpuChoice > 0, MemoryOn, GpuChoice > 0, SsdChoice > 0);
         _seenEvents.Clear();
         foreach (var w in Workers) w.Reset();
@@ -653,7 +655,7 @@ public sealed class MainForm
             Log($"PC Load Letter {System.Windows.Forms.Application.ProductVersion} on {Specs.Hostname()}");
             Log($"{Mac.Chip}, {(Mac.Pc == "Mac" ? "macOS " : "")}{Mac.Version}");
             Log($"Levels: CPU {Levels[CpuChoice]}, memory {(MemoryOn ? "On" : "Off")}, 3D GPU {Levels[GpuChoice]}, SSD {Levels[SsdChoice]}, for {Span(TimeSpan.FromMinutes(Minutes))}");
-            Log($"STARTED for {Span(TimeSpan.FromMinutes(Minutes))}. Stops at {TempLimit:0}°C{(HaltOnError ? " or on the first error" : "; errors are counted, not stopped on")}.");
+            Log($"STARTED for {Span(TimeSpan.FromMinutes(Minutes))}. Stops at CPU {CpuLimit:0}°C, GPU {GpuLimit:0}°C{(HaltOnError ? " or on the first error" : "; errors are counted, not stopped on")}.");
             var cpu = CpuChoice > 0 ? CpuLevel.All[CpuChoice - 1] : null;
             int ram = MemoryOn ? MemoryShare : 0;
             _test = await Task.Run(() => new StressTest(cpu, ram, Log));
@@ -682,7 +684,7 @@ public sealed class MainForm
             {
                 _gpuTest = null;
                 if (!_closing) Toggle(_gpuPanel, false);
-                if (gt.Failed && _gpuErrors == 0) _gpuErrors = 1;
+                _gpuErrors = Math.Max(_gpuErrors, gt.Errors);
                 await Task.Run(gt.Dispose);
             }
             if (_test is { } test)
@@ -719,7 +721,7 @@ public sealed class MainForm
         foreach (var st in Stats) st.Add(st.Get(s));
         if (_test is { } t) Totals = TotalsText(t, _driveTest);
         NoteChecked(_test, _driveTest);
-        if (_gpuTest is { Failed: true } && _gpuErrors == 0) _gpuErrors = 1;
+        if (_gpuTest is { } g) _gpuErrors = Math.Max(_gpuErrors, g.Errors);
         if ((int)Elapsed.TotalSeconds % 15 == 14) _ = CheckMac();
         if (HaltOnError && Errors > 0) { Stop("HALTED: an error was found"); return; }
         // A heartbeat, so the log alone tells the story
@@ -742,11 +744,13 @@ public sealed class MainForm
 
     void Summarize(string? csvPath)
     {
+        Heat.End();
         long errors = Errors;
         Failed = errors > 0;
-        Verdict = Failed ? $"FAIL{(_why.StartsWith("HALTED") ? ", halted" : "")}: {errors} error{(errors == 1 ? "" : "s")}" : _why == "" ? Word == "INCOMPLETE" ? "INCOMPLETE: no errors, but not tested: " + string.Join(", ", PartNames.Where((_, n) => PartState(n) == "NOT RUN")) : "STABLE: no errors" : _why.StartsWith("Stopped: reached") ? "TOO HOT: " + _why : "Stopped early, no errors";
+        Verdict = Failed ? $"FAIL{(_why.StartsWith("HALTED") ? ", halted" : "")}: {errors} error{(errors == 1 ? "" : "s")}" : Heat.Red ? $"HEAT: {Heat.Line}" : _why == "" ? Word == "INCOMPLETE" ? "INCOMPLETE: no errors, but not tested: " + string.Join(", ", PartNames.Where((_, n) => PartState(n) == "NOT RUN")) : "STABLE: no errors" : "Stopped early, no errors";
         Log($"{Verdict}. Ran {Span(Elapsed)}. {Totals}");
         Log($"Result: {Word}. " + string.Join(", ", PartNames.Select((p, n) => $"{p} {PartState(n)}")));
+        foreach (var line in Heat.Summary()) Log(line);
         foreach (var st in Stats.Where(x => x.Count > 0)) Log($"  {st.Name}: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");
         foreach (var (_, st) in Fans.Where(f => f.Stat.Count > 0)) Log($"  {st.Name} speed: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");
         if (csvPath != null) Log("Saved " + Path.GetFileName(csvPath) + " and .log");

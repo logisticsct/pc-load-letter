@@ -11,6 +11,11 @@ public sealed class GpuTest : IDisposable
     volatile bool _stopping;
     double _fps = -1;
 
+    /// <summary>Test pictures that were compared with the right answer, and those that were wrong.</summary>
+    public int Checked { get; private set; }
+    public int Wrong { get; private set; }
+    public int Errors => Wrong + (Failed ? 1 : 0);
+
     /// <summary>The 3D test was running and died with a graphics error.</summary>
     public bool Failed { get; private set; }
 
@@ -38,6 +43,11 @@ public sealed class GpuTest : IDisposable
                 var p = line.Split(';', 2);
                 if (p.Length < 2) continue;
                 if (p[0] == "READY") { up = true; Ready?.Invoke(); }
+                else if (p[0] == "CHECK" && int.TryParse(p[1], out int bad))
+                {
+                    if (bad > 0) { Wrong++; if (Wrong <= 20) log($"3D test error: wrong picture, {bad:N0} of {TestPicture.Size * TestPicture.Size:N0} points"); }
+                    Checked++;
+                }
                 else if (p[0] == "FPS") Volatile.Write(ref _fps, Sensors.Parse(p[1]) ?? 0);
                 else if (p[0] == "ERR") { failed = true; Failed = up; log((up ? "3D test failed: " : "3D test did not start: ") + p[1]); }
                 else if (p[0] == "NOTE") Note = p[1];

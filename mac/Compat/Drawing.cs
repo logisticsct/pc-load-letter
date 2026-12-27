@@ -60,7 +60,7 @@ namespace System.Drawing
     {
         public string Name => name;
         static SKTypeface Load(string file) { using var s = typeof(FontFamily).Assembly.GetManifestResourceStream(file)!; return SKTypeface.FromStream(s); }
-        static readonly SKTypeface Mono = Load("CascadiaMono-Regular.ttf"), MonoBold = Load("CascadiaMono-Bold.ttf"), Sans = Load("selawk.ttf"), SansBold = Load("selawkb.ttf"), SansSemi = Load("selawksb.ttf");
+        static readonly SKTypeface Mono = Load("CascadiaMono-Regular.ttf"), MonoBold = Load("CascadiaMono-Bold.ttf"), Sans = Load("selawk.ttf"), SansBold = Load("selawkb.ttf"), SansSemi = Load("selawksb.ttf"), Dots = Load("Dots.ttf"), DotsBold = Load("DotsBold.ttf");
         static readonly SKTypeface? Japanese = SKFontManager.Default.MatchCharacter('ア');
         public static readonly FontFamily[] Families = [new("Cascadia Mono"), .. Japanese is null ? Array.Empty<FontFamily>() : [new("MS Gothic")]];
         internal static SKTypeface Get(string name, bool bold) => name switch
@@ -71,6 +71,7 @@ namespace System.Drawing
         /// <summary>A font of the system's for a character the app's own do not have.</summary>
         internal static SKTypeface? For(int character, bool bold, bool japanese)
         {
+            if (character is >= 0x2190 and <= 0x22ff or >= 0x2800 and <= 0x28ff or 0x25c7) return bold ? DotsBold : Dots;
             lock (Spare)
                 return Spare.TryGetValue((character, bold, japanese), out var t) ? t : Spare[(character, bold, japanese)] = SKFontManager.Default.MatchCharacter(null,
                     bold ? SKFontStyle.Bold : SKFontStyle.Normal, [character is >= 0x600 and <= 0x8ff ? "ar" : japanese ? "ja" : "zh-Hans"], character);

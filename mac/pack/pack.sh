@@ -11,8 +11,8 @@ for kind in "osx-arm64 arm64 apple-silicon" "osx-x64 x86_64 intel"; do
   cp "$here/THIRD-PARTY.txt" "$license" "$app/Contents/Resources/"
   chmod 755 "$app/Contents/MacOS/"*
   "$sign" sign "$app" > "$dir/sign.txt" 2>&1 || { cat "$dir/sign.txt"; exit 1; }
-  cp "$here/../README.md" "$here/THIRD-PARTY.txt" "$license" "$dir/"
-  zip="$out/PCLoadLetter-1.0.2c-mac-$3.zip"; rm -f "$zip"
+  cp "$here/README.md" "$here/THIRD-PARTY.txt" "$license" "$dir/"
+  zip="$out/PCLoadLetter-1.0.2d-mac-$3.zip"; rm -f "$zip"
   (cd "$dir" && zip -qry "$zip" "PC Load Letter.app" README.md THIRD-PARTY.txt LICENSE)
 done
 rm -rf "$here/../bin" "$here/../obj"

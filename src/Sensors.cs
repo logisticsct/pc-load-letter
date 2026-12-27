@@ -7,6 +7,8 @@ namespace PCLoadMonitor;
 
 public readonly record struct Readings(double? Cpu, double? Gpu, double? GpuMhz, double? GpuLoad, double? GpuWatts, double? CpuWatts = null, double? DriveTemp = null, double? RamTemp = null, string DriveHealth = "", int? DriveLife = null)
 {
+    /// <summary>Whether the processor says that heat is slowing it down. Empty where it does not say.</summary>
+    public bool? CpuThrottled { get; init; }
     /// <summary>Every temperature sensor worth showing, most important first.</summary>
     public IReadOnlyList<(string Name, double Value)> Temps { get => field ?? []; init; } // a blank reading has no list
     /// <summary>Every voltage (V), current (A), power (W) and fan speed (RPM) sensor.</summary>
@@ -138,6 +140,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         if (p.Length < 8) return;
         var t = new Readings(Sensors.Parse(p[0]), Sensors.Parse(p[1]), Sensors.Parse(p[2]), Sensors.Parse(p[3]), Sensors.Parse(p[4]), Sensors.Parse(p[5]), Sensors.Parse(p[6]), Sensors.Parse(p[7]), p.Length > 9 ? p[8] : "", p.Length > 9 ? (int?)Sensors.Parse(p[9]) : null)
         {
+            CpuThrottled = p.Length > 10 ? p[10] switch { "1" => true, "0" => false, _ => null } : null,
             Powers = parts.Skip(1).Where(x => x.StartsWith('~')).Select(x => x.Split('=')).Where(x => x.Length == 2 && Sensors.Parse(x[1]) != null)
                 .Select(x => (Of: x[0].Split('~'), Value: Sensors.Parse(x[1])!.Value)).Where(x => x.Of.Length == 4).Select(x => (x.Of[1], x.Of[2], x.Of[3], x.Value)).ToList(),
             Temps = parts.Skip(1).Where(x => !x.StartsWith('~')).Select(x => x.Split('=')).Where(x => x.Length == 2 && Sensors.Parse(x[1]) != null)
@@ -247,7 +250,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
             {
                 Readings r = default;
                 Try("reading", () => r = Read(pc));
-                lock (_said) _out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{r.Cpu:0.0};{r.Gpu:0.0};{r.GpuMhz:0};{r.GpuLoad:0};{r.GpuWatts:0};{r.CpuWatts:0};{r.DriveTemp:0.0};{r.RamTemp:0.0};{r.DriveHealth};{r.DriveLife}")
+                lock (_said) _out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{r.Cpu:0.0};{r.Gpu:0.0};{r.GpuMhz:0};{r.GpuLoad:0};{r.GpuWatts:0};{r.CpuWatts:0};{r.DriveTemp:0.0};{r.RamTemp:0.0};{r.DriveHealth};{r.DriveLife};{(r.CpuThrottled is { } slow ? slow ? "1" : "0" : "")}")
                     + string.Concat(r.Temps.Select(t => string.Create(CultureInfo.InvariantCulture, $"|{t.Name}={t.Value:0.0}")))
                     + string.Concat(r.Powers.Select(t => string.Create(CultureInfo.InvariantCulture, $"|~{t.Group}~{t.Name}~{t.Unit}={t.Value:0.000}"))));
                 if (n == 3) Describe(pc, r);
@@ -338,6 +341,9 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
 
         var cpu = Pick(SensorType.Temperature, HardwareType.Cpu, "Package", "Tctl", "Tdie", "Core Max", "")
             ?? Pick(SensorType.Temperature, HardwareType.Motherboard, "CPU");
+        // Intel only: how far each core is from the temperature where it slows itself down
+        var room = pc.Hardware.Where(h => h.HardwareType == HardwareType.Cpu).SelectMany(h => h.Sensors).Where(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Distance") && s.Value != null).Select(s => s.Value!.Value).ToList();
+        bool? throttled = room.Count > 0 ? room.Min() <= 0 : null;
         var temps = new List<(string, double)>();
         // Per-core sensors are left out: the package and hottest-core values already cover them.
         foreach (var a in all.Where(a => a.Kind == SensorType.Temperature && a.Hw != HardwareType.Motherboard && !a.Name.Contains('#')).DistinctBy(a => (a.Hw, a.Name)))
@@ -351,8 +357,8 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         foreach (var hw in new[] { HardwareType.GpuNvidia, HardwareType.GpuAmd, HardwareType.GpuIntel })
             if (all.Any(a => a.Hw == hw))
                 return new(cpu, Pick(SensorType.Temperature, hw, "GPU Core", ""), Pick(SensorType.Clock, hw, "GPU Core"),
-                    Pick(SensorType.Load, hw, "GPU Core", "D3D 3D"), Pick(SensorType.Power, hw, "GPU Package", "GPU Core", ""), watts, _driveTemp, _ramTemp, _health.State, _health.Life) { Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
-        return new(cpu, null, null, null, null, watts, _driveTemp, _ramTemp, _health.State, _health.Life) { Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
+                    Pick(SensorType.Load, hw, "GPU Core", "D3D 3D"), Pick(SensorType.Power, hw, "GPU Package", "GPU Core", ""), watts, _driveTemp, _ramTemp, _health.State, _health.Life) { CpuThrottled = throttled, Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
+        return new(cpu, null, null, null, null, watts, _driveTemp, _ramTemp, _health.State, _health.Life) { CpuThrottled = throttled, Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
     }
 
     static string Clean(string s) => s.Replace('|', ' ').Replace('=', ' ').Replace('~', ' ').Trim();

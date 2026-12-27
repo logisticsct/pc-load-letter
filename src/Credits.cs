@@ -23,6 +23,7 @@ public sealed class Credits : Form
         new("Vortice.Windows", "Amer Koleci and contributors", "Direct3D for the 3D printer", "MIT", "https://github.com/amerkoleci/Vortice.Windows", "AmerKoleci"),
         new("Vortice.Mathematics", "Amer Koleci and contributors", "Math for the 3D printer", "MIT", "https://github.com/amerkoleci/Vortice.Mathematics", "AmerKoleci"),
         new("SharpGenTools", "Alexandre Mutel, Jeremy Koritzinsky, Amer Koleci", "Used by Vortice", "MIT", "https://github.com/SharpGenTools/SharpGenTools", "xoofx", "AmerKoleci"),
+        new("DejaVu Sans", "The DejaVu fonts team, on Bitstream's Vera", "The dots and math signs of Neuralese", "Bitstream Vera license", "https://github.com/dejavu-fonts/dejavu-fonts"),
         new(".NET", "Microsoft and contributors", "What the app is built with", "MIT", "https://github.com/dotnet/dotnet", "dotnetfdn"),
     ];
 

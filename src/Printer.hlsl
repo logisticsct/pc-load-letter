@@ -971,3 +971,23 @@ float4 PresentPS(float4 pos : SV_Position) : SV_Target
     c = saturate(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14));
     return float4(pow(c, 1 / 2.2), 1);
 }
+
+// ---------- the test picture ----------
+// Made of whole numbers only, small enough that no graphics chip may round them, so every point has one right answer.
+// TestPicture.cs works out the same picture on the processor. Change both together.
+Texture2D Known : register(t0);
+float4 CheckPS(float4 pos : SV_Position) : SV_Target
+{
+    uint2 at = (uint2)pos.xy;
+    uint h = at.x * 374761393u + at.y * 668265263u + 1u;
+    float3 f = float3(at.x, at.y, 7);
+    [loop] for (uint i = 0; i < 256; i++)
+    {
+        h = (h ^ (h >> 15)) * 2246822519u + i;
+        uint4 t = (uint4)(Known.Load(int3(h & 511u, (h >> 9) & 511u, 0)) * 255 + 0.5);
+        f = f.yzx * 4093 + f + float3(t.xyz);
+        f -= 4096 * floor(f * (1.0 / 4096));
+        h ^= ((uint)f.x << 20) ^ ((uint)f.y << 10) ^ (uint)f.z ^ (t.w << 5);
+    }
+    return float4(h & 255u, (h >> 8) & 255u, (h >> 16) & 255u, h >> 24) / 255.0;
+}

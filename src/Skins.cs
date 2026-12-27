@@ -35,6 +35,9 @@ public sealed record Skin(string Name, bool Dark)
     public bool Festive { get; init; }
     /// <summary>The 3D printer turns black and prints in glowing green.</summary>
     public bool Hacker { get; init; }
+    public bool Neural { get; init; }
+    /// <summary>The language this skin comes with, by its place in Lang.Names. Most have none and leave the words alone.</summary>
+    public int? Words { get; init; }
     /// <summary>The printer turns black, with ink that glows in the colour of Glow.</summary>
     public bool Black { get; init; }
     /// <summary>Raccoons take the printer's place, in 3D and in the pictures.</summary>
@@ -81,6 +84,31 @@ public sealed record Skin(string Name, bool Dark)
             var line = new RectangleF(r.X, r.Y, r.Width * 0.45f, 2); // an ember along the top edge that fades out
             using var b = new LinearGradientBrush(new RectangleF(line.X - 1, line.Y, line.Width + 2, 2), Hex(0xff7a00), Color.FromArgb(0, 0xff, 0x7a, 0x00), 0f);
             g.FillRectangle(b, line);
+        },
+    };
+
+    static readonly Skin Neuralese = new("Neuralese", true)
+    {
+        Page = Hex(0x03070d), Surface = Hex(0x08121c), CardTop = Hex(0x0d1c2a), Raised = Hex(0x10222f), Track = Hex(0x1c3444), Grid = Hex(0x142834), Edge = Hex(0x23485a),
+        Ink = Hex(0xeafcff), Muted = Hex(0x8fb9c6), Faint = Hex(0x6a93a2), Accent = Hex(0x4de8ff), Button = Hex(0xff4fa3),
+        Good = Hex(0x3df2b4), Amber = Hex(0xffc44d), Hot = Hex(0xff5468), Info = Hex(0xff7fc0), Tag = Hex(0x3a1530), Meter = Hex(0x4de8ff),
+        LineA = Hex(0x4de8ff), LineB = Hex(0xff7fc0), Glow = Color.FromArgb(0, 190, 255), Corner = 16, Black = true, Neural = true, Words = Lang.Dotted, Solid = 224,
+        Backdrop = (g, w, h) =>
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var rnd = new Random(7); int layers = 9, per = 8;
+            PointF At(int l, int i) => new(w * (l + 0.5f) / layers + 26 * MathF.Sin(l * 5 + i * 3), h * (i + 0.5f) / per + 22 * MathF.Cos(l * 3 + i * 7));
+            for (int l = 0; l + 1 < layers; l++) for (int i = 0; i < per; i++) for (int k = 0; k < per; k++)
+            {
+                double v = rnd.NextDouble(); if (v < 0.35) continue;
+                using var p = new Pen(Color.FromArgb((int)(18 + 120 * Math.Pow(v, 6)), v > 0.93 ? Hex(0xff4fa3) : Hex(0x4de8ff)), v > 0.93 ? 2f : 1f);
+                g.DrawLine(p, At(l, i), At(l + 1, k));
+            }
+            for (int l = 0; l < layers; l++) for (int i = 0; i < per; i++)
+            {
+                var c = At(l, i); bool hot = rnd.NextDouble() > 0.7; Halo(g, c.X, c.Y, hot ? 60 : 34, Color.FromArgb(hot ? 120 : 70, hot ? Hex(0xff4fa3) : Hex(0x4de8ff)));
+                using var b = new SolidBrush(hot ? Hex(0xff9fcd) : Hex(0xa8f4ff)); g.FillEllipse(b, c.X - 4, c.Y - 4, 8, 8);
+            }
         },
     };
 
@@ -152,7 +180,8 @@ public sealed record Skin(string Name, bool Dark)
         Greeting = "Pharaoh Louie is watching. Press START", Backdrop = Dobermans.Yard, Trim = Dobermans.Satin, Chase = Dobermans.Chase,
     };
 
-    public static readonly Skin[] All = [Inkjet, Graphite, Ember, Purple, Christmas, Billiam, Coons, Doberman];
+    static readonly Skin NeuraleseEnglish = Neuralese with { Name = "Neuralese English", Words = 0 };
+    public static readonly Skin[] All = [Inkjet, Graphite, Ember, Purple, Christmas, Billiam, Coons, Doberman, Neuralese, NeuraleseEnglish];
 
     // ---- decorations ----
 

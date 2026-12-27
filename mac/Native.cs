@@ -121,6 +121,26 @@ static unsafe class Io
     [DllImport(Lib)] public static extern int IOConnectCallStructMethod(uint connection, uint selector, void* input, nint inputSize, void* output, nint* outputSize);
     [DllImport(Lib)] public static extern int IOCreatePlugInInterfaceForService(uint service, nint pluginType, nint interfaceType, nint** plugin, int* score);
 
+    [DllImport(Lib)] static extern int IOPMCopyCPUPowerStatus(nint* status);
+    const string Objects = "/usr/lib/libobjc.A.dylib";
+    [DllImport(Objects)] static extern nint objc_getClass(string name);
+    [DllImport(Objects)] static extern nint sel_registerName(string name);
+    [DllImport(Objects)] static extern nint objc_msgSend(nint to, nint what);
+    static nint _process;
+
+    /// <summary>macOS says so itself: an Intel Mac with a speed limit under 100%, any Mac with a thermal state of serious or critical.</summary>
+    public static bool SlowedByHeat()
+    {
+        nint status = 0;
+        if (IOPMCopyCPUPowerStatus(&status) == 0 && status != 0 && Take(status) is Dictionary<string, object?> d && d.Number("CPU_Speed_Limit") < 100) return true;
+        if (_process == 0)
+        {
+            NativeLibrary.Load("/System/Library/Frameworks/Foundation.framework/Foundation");
+            _process = objc_msgSend(objc_getClass("NSProcessInfo"), sel_registerName("processInfo"));
+        }
+        return _process != 0 && objc_msgSend(_process, sel_registerName("thermalState")) >= 2;
+    }
+
     /// <summary>Every device of a class. The caller releases each.</summary>
     public static List<uint> All(string kind)
     {
