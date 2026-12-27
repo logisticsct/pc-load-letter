@@ -12,7 +12,7 @@ Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Curr
 
 The rest of this page is about the Windows version.
 
-[![Promo: press START, get STABLE or FAIL, check every drive, switch between nine languages and eight skins, and watch the 3D printer](docs/promo.webp)](docs/promo.mp4)
+![Promo: press START, get STABLE or FAIL, then drive health, temps, power, fans, nine languages, eight skins and the 3D printer](docs/promo.webp)
 
 ## Why use it
 - **Lightweight and Portable** - no installer or annoying login
