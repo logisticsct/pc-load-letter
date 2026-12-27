@@ -1,12 +1,16 @@
 # PC Load Letter
 
-**A stress test and hardware monitor for Windows PCs, in one exe, and now for Macs.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD.
+**A stress test and hardware monitor for Windows PCs, in one exe, and now for Macs and Linux.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD.
 It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**.
 
 ### [⬇ Download the latest version](https://github.com/logisticsct/pc-load-letter/releases/latest)
 Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.2c**, an early test version.
 
-**Mac** (new, and still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start. The rest of this page is about the Windows version.
+**Mac** (new, and still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start.
+
+**Linux** (new, and still being tested): made for Ubuntu 22.04 or newer, 64-bit Intel or AMD. Nothing to install: extract it and run it. See the [Linux README](linux/README.md) for the first start and which sensors to expect.
+
+The rest of this page is about the Windows version.
 
 [![Promo: press START, get STABLE or FAIL, check every drive, switch between nine languages and eight skins, and watch the 3D printer](docs/promo.webp)](docs/promo.mp4)
 
@@ -356,6 +360,7 @@ Built with:
 
 PawnIO's official signed installer (https://pawnio.eu) is included unchanged.
 The Mac version is built with other projects; they are credited in the [Mac README](mac/README.md), with their license texts in [mac/pack/THIRD-PARTY.txt](mac/pack/THIRD-PARTY.txt).
+The same goes for the Linux version: [Linux README](linux/README.md) and [linux/pack/THIRD-PARTY.txt](linux/pack/THIRD-PARTY.txt).
 
 Not affiliated with or endorsed by HP or any project above. The printer model is hand-made and carries no HP logo.
 
