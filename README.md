@@ -87,13 +87,19 @@ Found a bug? Email **support@logisticsct.com**: see **Bug reports**.
   Windows' cache and compares every byte. The file is deleted afterwards. Other drives are not tested.
 - **Windows' own hardware error log** (WHEA) is checked during the run.
 
-**The levels**
+### Moderate, High or Max?
+All three levels check every result in the same way. The difference is how hard they push the PC.
 
-| | Moderate | High | Max |
+| | Moderate (default) | High | Max |
 |---|---|---|---|
-| **CPU** | mixed math, each worker busy about half the time | mixed math, all the time | the math that draws the most power, all the time: the hottest setting |
+| **Best for** | A first look, or a quick check after a repair | A real stress test of an hour or more | The worst case for heat and power |
+| **CPU** | Works about half the time | Works all the time | Works all the time on the math that draws the most power |
 | **3D GPU** | 1536 x 1536, 2 rays per pixel, 4K textures, up to about 10% of the free video memory | 2560 x 2560, 4 rays, 8K textures, up to about 40% | 3840 x 3840, 8 rays, 16K textures, up to about 75%: sized for an RTX 5090 |
-| **SSD** | a 4 GB file, writes at most 4 GB | a 16 GB file, writes at most 100 GB | a 32 GB file, writes at most 500 GB |
+| **SSD** (off by default) | A 4 GB file, writes at most 4 GB | A 16 GB file, writes at most 100 GB | A 32 GB file, writes at most 500 GB |
+
+- **A simple plan for a new or repaired PC:** Moderate for a first look, then High for an hour. Use Max to prove the cooling; watch the temperatures on small coolers and laptops.
+- **Moderate still works the graphics card hard.** The 3D test always draws as fast as it can, so the card can sit near 100% at any level. Higher levels make each picture heavier and use more video memory.
+- **Memory has no levels.** It is on or off, and fills half of the free memory unless you change that in Settings.
 
 The SSD test always leaves 10 GB of the drive free, so on a full drive the file is smaller. Writing wears an SSD a little, which is why it is off by default.
 
