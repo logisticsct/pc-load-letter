@@ -11,6 +11,7 @@ Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Curr
 ![The dashboard during a test, in the HP Inkjet skin](docs/hp-inkjet.png)
 
 ## Why use it
+- **Lightweight and Portable** - no installer or annoying login
 - **Plain answers.** STABLE or FAIL for the PC, and OK or FAIL for the CPU, RAM, GPU and SSD, so you know which part let you down. No scores.
 - **It checks the work.** Every CPU result is compared with the known right answer, and memory and SSD data is read back and compared.
 - **Nothing starts by itself.** Until you press START, it only shows live readings.
