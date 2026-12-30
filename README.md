@@ -4,22 +4,30 @@
 It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**, or **HEAT** if it ran too hot.
 
 ### [⬇ Download the latest version](https://github.com/logisticsct/pc-load-letter/releases/latest)
-Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.3**, an early test version.
+Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.4**, an early test version.
 
-**Mac** (new, and still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start.
+**Mac** (version 1.0.3, still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start.
 
-**Linux** (new, and still being tested): made for Ubuntu 22.04 or newer, 64-bit Intel or AMD. Nothing to install: extract it and run it. See the [Linux README](linux/README.md) for the first start and which sensors to expect.
+**Linux** (version 1.0.3, still being tested): made for Ubuntu 22.04 or newer, 64-bit Intel or AMD. Nothing to install: extract it and run it. See the [Linux README](linux/README.md) for the first start and which sensors to expect.
+
+All downloads are on the same page. The Mac and Linux versions have the same tests, skins and languages as Windows. They do not have the larger text of 1.0.4, the update check or the About page.
 
 The rest of this page is about the Windows version.
 
 ![Promo: press START, get STABLE or FAIL, then drive health, temps, power, fans, nine languages, skins and the 3D printer](docs/promo.webp)
 
-## New in 1.0.3
+## New in 1.0.4 (Windows)
+- **Larger text** in the whole app. The window is the same size
+- **About PC Load Letter** and **Credits** are next to each other at the bottom of Settings, and the last line of About is no longer cut off
+
+If you have 1.0.3 on Windows, the app offers 1.0.4 by itself. You can also press **Check now** in Settings.
+
+**New in 1.0.3**
 - **Video memory test**: finds bad memory on the graphics card
 - **Power swing test**: jumps between idle and full load, to catch a weak power supply
 - **Check for updates** in Settings, on by default: see [Updates](#updates) (Windows)
 - **New layout**: every test has its switch under its own card, and the run time is in one row, now with 1 and 5 minutes
-- **About**, at the bottom of Settings: what changed in each version (Windows)
+- **About**: what changed in each version (Windows)
 
 ## Why use it
 - **Lightweight and Portable** - no installer or annoying login
@@ -83,7 +91,7 @@ The short version. Every button, card and setting is explained under [The dashbo
 **Louie Mode**: a Doberman pharaoh in front of the pyramids, and another one chasing a crowd of chicken drumsticks.
 ![Louie Mode skin, with the 3D test running](docs/louie.png)
 
-*The screenshots show the real app with sample sensor readings, on a Linux machine without a graphics card. The Windows version looks the same. The FPS is so low because there is no graphics card; a real one is far faster.*
+*The screenshots show the real Windows app with sample sensor readings, on a machine without a graphics card. The FPS is so low because there is no graphics card; a real one is far faster.*
 
 ## First run
 1. Open the exe. It is not code-signed, so Windows may warn you: More info > Run anyway.
@@ -208,7 +216,7 @@ test starts. It holds:
 - the buttons for **the CPU temperature driver**, explained further down
 - **History charts**: larger charts of CPU use, memory use and temperatures over the last five minutes; point at a line to read a value
 - **Check for updates when the app opens**, and **Check now**: see **Updates** below
-- **Export Specs**, **Credits** (everyone whose work is in the app), **Logs** and **About** (what changed in each version)
+- **Export Specs**, **Logs**, **About PC Load Letter** (what changed in each version) and **Credits** (everyone whose work is in the app)
 
 The dashboard opens in the middle of the screen, or as far left of it as needed for an open drawer to fit beside it.
 

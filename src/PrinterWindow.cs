@@ -149,7 +149,7 @@ public sealed class PrinterWindow : Form
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             float k = DeviceDpi / 96f;
             using var big = new Font("Segoe UI Semibold", 15f);
-            using var small = new Font(Theme.Mono, 8f);
+            using var small = new Font(Theme.Mono, 9.5f);
             using var ink = new SolidBrush(Theme.Ink);
             using var edge = new Pen(Theme.Accent);
             g.DrawLine(edge, 0, Height - 1, Width, Height - 1);
@@ -162,10 +162,10 @@ public sealed class PrinterWindow : Form
             float cw = (Width - 16 * k) / cells.Length;
             for (int i = 0; i < cells.Length; i++)
             {
-                Lang.Put(g, cells[i].Item1, small, muted, 10 * k + i * cw, 3 * k);
+                Lang.Put(g, cells[i].Item1, small, muted, 10 * k + i * cw, 2 * k, null, cw - 6 * k);
                 Lang.Put(g, cells[i].Item2, big, ink, 8 * k + i * cw, 15 * k);
             }
-            Lang.Put(g, Note, small, muted, 10 * k, 45 * k);
+            Lang.Put(g, Note, small, muted, 10 * k, 44 * k, null, Width - 20 * k);
         }
     }
 }

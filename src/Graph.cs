@@ -33,13 +33,13 @@ public sealed class Graph : Control
         float k = DeviceDpi / 96f;
         using var ink = new SolidBrush(Theme.Ink);
         using var muted = new SolidBrush(Theme.Muted);
-        using var small = new Font("Segoe UI", 8.5f);
+        using var small = new Font("Segoe UI", 10.5f);
         using var big = new Font("Segoe UI Semibold", 20f);
-        using var titleFont = new Font("Segoe UI Semibold", 10f);
+        using var titleFont = new Font("Segoe UI Semibold", 12f);
 
         float left = 190 * k;
         Lang.Put(g, _title, titleFont, muted, 12 * k, 10 * k);
-        float y = 32 * k;
+        float y = 36 * k;
         var now = _data.Count > 0 ? _data[^1] : null;
         foreach (var s in _series)
         {
@@ -50,7 +50,7 @@ public sealed class Graph : Control
                 using var key = new SolidBrush(s.Color);
                 g.FillRectangle(key, x + 2 * k, y + 17 * k, 14 * k, 3 * k);
                 Lang.Put(g, s.Name, small, muted, x + 20 * k, y + 10 * k);
-                x += 56 * k;
+                x += 64 * k;
             }
             Lang.Put(g, v is null ? "--" : $"{v:0}{_unit}", big, ink, x, y - 2 * k);
             y += 38 * k;
@@ -65,7 +65,7 @@ public sealed class Graph : Control
         foreach (var t in new[] { 0, 50, 100 })
         {
             g.DrawLine(grid, plot.Left, Y(t), plot.Right, Y(t));
-            Lang.Put(g, $"{t}{_unit}", small, muted, new RectangleF(left - 20 * k, Y(t) - 10 * k, 50 * k, 20 * k), right);
+            Lang.Put(g, $"{t}{_unit}", small, muted, new RectangleF(left - 26 * k, Y(t) - 10 * k, 56 * k, 20 * k), right);
         }
 
         int count = Math.Min(_data.Count, _window), first = _data.Count - count;
