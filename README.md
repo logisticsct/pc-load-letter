@@ -4,7 +4,7 @@
 It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**, or **HEAT** if it ran too hot.
 
 ### [⬇ Download the latest version](https://github.com/logisticsct/pc-load-letter/releases/latest)
-Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.4**, an early test version.
+**Windows** (version 1.0.4, an early test version): Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`.
 
 **Mac** (version 1.0.3, still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start.
 
@@ -14,9 +14,12 @@ All downloads are on the same page. The Mac and Linux versions have the same tes
 
 The rest of this page is about the Windows version.
 
-![Promo: press START, get STABLE or FAIL, then drive health, temps, power, fans, nine languages, skins and the 3D printer](docs/promo.webp)
+<picture>
+  <source type="image/avif" srcset="docs/promo.avif">
+  <img src="docs/promo.webp" width="100%" alt="Moving picture: press START, every test, STABLE, HEAT or FAIL, live readings, drive health, power, fans, nine languages, ten skins, updates and the 3D printer">
+</picture>
 
-## New in 1.0.4 (Windows)
+## New for Windows (version 1.0.4)
 - **Larger text** in the whole app. The window is the same size
 - **About PC Load Letter** and **Credits** are next to each other at the bottom of Settings, and the last line of About is no longer cut off
 
