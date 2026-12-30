@@ -92,18 +92,18 @@ public sealed partial class MainForm : Form
     readonly Graph _cpu, _mem, _temp;
     readonly NumericUpDown _ram = Num(5, 90, 50, 5),
         _minutes = Num(1, 1440, 10), _cpuLimit = Num(60, 110, 95), _gpuLimit = Num(60, 105, 90);
-    readonly ComboBox _ssd = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
-    readonly ComboBox _cpuLevel = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
-    readonly ComboBox _gpu = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
-    readonly ComboBox _vram = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
-    readonly ComboBox _memory = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
-    readonly ComboBox _skin = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122 };
-    readonly Label _driver = new() { Size = new Size(280, 34), Margin = new Padding(3, 10, 3, 3) };
+    readonly ComboBox _ssd = new() { Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 146, BackColor = Theme.Surface, ForeColor = Theme.Ink };
+    readonly ComboBox _cpuLevel = new() { Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 146, BackColor = Theme.Surface, ForeColor = Theme.Ink };
+    readonly ComboBox _gpu = new() { Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 146, BackColor = Theme.Surface, ForeColor = Theme.Ink };
+    readonly ComboBox _vram = new() { Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 146, BackColor = Theme.Surface, ForeColor = Theme.Ink };
+    readonly ComboBox _memory = new() { Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 146, BackColor = Theme.Surface, ForeColor = Theme.Ink };
+    readonly ComboBox _skin = new() { Font = new Font("Segoe UI", 11f), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 146 };
+    readonly Label _driver = new() { Size = new Size(350, 46), Margin = new Padding(3, 10, 3, 3) };
     readonly Button _install = new() { Text = "Install driver", AutoSize = true, FlatStyle = FlatStyle.Flat }, _remove = new() { Text = "Remove driver", AutoSize = true, FlatStyle = FlatStyle.Flat };
     bool _exporting;
     readonly CheckBox _keep = new() { Text = "Keep the CPU temp driver installed", AutoSize = true };
     readonly CheckBox _look = new() { Text = "Check for updates when the app opens", AutoSize = true, Margin = new Padding(3, 12, 3, 3) };
-    readonly Label _news = new() { AutoSize = true, MaximumSize = new Size(286, 0), Margin = new Padding(3, 2, 3, 4) };
+    readonly Label _news = new() { AutoSize = true, MaximumSize = new Size(350, 0), Margin = new Padding(3, 2, 3, 4) };
     readonly Button _check = new() { AutoSize = true, FlatStyle = FlatStyle.Flat };
     readonly Updates _updates = new(Path.Combine(DataDir, "no-update-check"));
     readonly Dashboard _dash;
@@ -139,7 +139,7 @@ public sealed partial class MainForm : Form
     StressTest? _test;
     DriveTest? _driveTest;
     GpuTest? _gpuTest;
-    readonly Button _go = new() { Text = "Start", Height = 40, Dock = DockStyle.Fill, FlatStyle = FlatStyle.Flat, BackColor = Theme.Mint, ForeColor = Theme.Page };
+    readonly Button _go = new() { Text = "Start", Height = 46, Dock = DockStyle.Fill, FlatStyle = FlatStyle.Flat, BackColor = Theme.Mint, ForeColor = Theme.Page };
     readonly Label _status = new() { AutoSize = true, ForeColor = Theme.Muted, Text = "Idle", MaximumSize = new Size(270, 0) };
     readonly TextBox _log = new() { Dock = DockStyle.Fill, BackColor = Theme.Surface, ForeColor = Theme.Ink, BorderStyle = BorderStyle.None, Multiline = true, ReadOnly = true, TabStop = false };
 
@@ -477,7 +477,7 @@ public sealed partial class MainForm : Form
     public void Pin(bool on) { _dash.TopMost = _panel.TopMost = _powerPanel.TopMost = _fansPanel.TopMost = _gpuPanel.TopMost = TopMost = on; _gpuPanel.Place(); }
 
     static NumericUpDown Num(int min, int max, int val, int inc = 1) => new()
-    { Minimum = min, Maximum = max, Value = val, Increment = inc, Width = 80, BackColor = Theme.Surface, ForeColor = Theme.Ink, BorderStyle = BorderStyle.FixedSingle };
+    { Minimum = min, Maximum = max, Value = val, Increment = inc, Width = 90, BackColor = Theme.Surface, ForeColor = Theme.Ink, BorderStyle = BorderStyle.FixedSingle };
 
     public MainForm()
     {
@@ -487,8 +487,8 @@ public sealed partial class MainForm : Form
         _sensors = new SensorClient(SensorLog, KeepDriverFile);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
-        Font = new Font("Segoe UI", 9f);
-        ClientSize = new Size(1080, 680);
+        Font = new Font("Segoe UI", 11f);
+        ClientSize = new Size(1180, 740);
         MinimumSize = new Size(860, 560);
         BackColor = Theme.Page;
         ForeColor = Theme.Ink;
@@ -504,12 +504,13 @@ public sealed partial class MainForm : Form
 
         static TableLayoutPanel Column(int left)
         {
-            var t = new TableLayoutPanel { Width = 320, ColumnCount = 2, Padding = new Padding(left, 12, 12, 12) };
+            var t = new TableLayoutPanel { Width = 390, ColumnCount = 2, Padding = new Padding(left, 12, 12, 12) };
             t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             return t;
         }
         var settings = Column(12);
+        settings.AutoScroll = true;
         var side = settings; // where Row and Wide put things
         void Row(string label, Control c)
         {
@@ -575,12 +576,13 @@ public sealed partial class MainForm : Form
         Wide(_look);
         Wide(_news);
         Wide(_check);
-        var more = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(296, 0), Margin = new Padding(0, 4, 0, 0) };
+        var more = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(362, 0), Margin = new Padding(0, 4, 0, 0) };
         more.Controls.Add(Link("History charts", ShowHistory));
         more.Controls.Add(Link("Export Specs", ExportSpecs));
-        more.Controls.Add(Link("Credits", () => Credits.Open(_dash!)));
         more.Controls.Add(Link("Logs", OpenLogs));
-        more.Controls.Add(Link("About", () => About.Open(_dash!)));
+        more.SetFlowBreak(more.Controls[^1], true);   // About and Credits stay together on the second line
+        more.Controls.Add(Link("About PC Load Letter", () => About.Open(_dash!)));
+        more.Controls.Add(Link("Credits", () => Credits.Open(_dash!)));
         Wide(more);
 
         side = Column(4);

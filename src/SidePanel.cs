@@ -26,7 +26,7 @@ public sealed class SidePanel : Form
     public bool IsOpen { get; private set; }
     public event Action? Changed;
     /// <summary>Height when open.</summary>
-    public int Tall => _content is TableLayoutPanel ? _content.PreferredSize.Height : _content.Height;
+    public int Tall => _content is TableLayoutPanel ? Math.Min(_content.PreferredSize.Height, Screen.FromControl(_dash).WorkingArea.Height) : _content.Height; // the settings scroll on a low screen
 
     float D => _dash.DeviceDpi / 96f;
     int TabWidth => (int)(30 * D);
@@ -39,7 +39,7 @@ public sealed class SidePanel : Form
         (_dash, _label, _content, _slot, _low) = (dash, label, content, slot, low);
         Text = "PC Load Letter: " + label.ToLowerInvariant();
         Icon = Ui.AppIcon;
-        Font = new Font("Segoe UI", 9f);
+        Font = new Font("Segoe UI", 11f);
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -144,7 +144,10 @@ public sealed class SidePanel : Form
             using var arrow = new Pen(Theme.Accent, 2 * k);
             float x = Width / 2f + k, way = _panel.IsOpen ? 3.5f * k : -3.5f * k;
             g.DrawLines(arrow, new PointF[] { new(x + way, 15 * k), new(x - way, 21 * k), new(x + way, 27 * k) });
-            using var font = new Font(Theme.Mono, 12 * k, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var full = new Font(Theme.Mono, 14 * k, FontStyle.Bold, GraphicsUnit.Pixel);
+            // Smaller where the tab is short, to stay clear of the arrow
+            float fits = Math.Clamp((Height - 64 * k) / Lang.Size(g, Lang.Apart(_panel._label), full, 4000).Width, 0.6f, 1);
+            using var font = new Font(Theme.Mono, 14 * k * fits, FontStyle.Bold, GraphicsUnit.Pixel);
             using var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             g.TranslateTransform(x, Height / 2f);
             g.RotateTransform(90);
@@ -167,7 +170,7 @@ public sealed class GpuMenu : Control
     }
 
     float K => Width / (float)PrinterWindow.ViewSize;
-    static RectangleF Row(int i) => new(20, 222 + i * 52, 380, 44);
+    static RectangleF Row(int i) => new(20, 220 + i * 63, 380, 58);
     int At(Point p) { for (int i = 0; i < 4; i++) if (Row(i).Contains(p.X / K, p.Y / K)) return i; return -1; }
     bool Idle => !_main.Running;
 
@@ -195,9 +198,9 @@ public sealed class GpuMenu : Control
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.DrawImage(Ui.Mascot, new RectangleF(150, 14, 120, 120));
-        using var title = new Font("Segoe UI Semibold", 19, GraphicsUnit.Pixel);
-        using var text = new Font(Theme.Mono, 11, GraphicsUnit.Pixel);
-        using var name = new Font(Theme.Mono, 13, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var title = new Font("Segoe UI Semibold", 21, GraphicsUnit.Pixel);
+        using var text = new Font(Theme.Mono, 13.4f, GraphicsUnit.Pixel);
+        using var name = new Font(Theme.Mono, 15, FontStyle.Bold, GraphicsUnit.Pixel);
         using var ink = new SolidBrush(Theme.Ink);
         using var muted = new SolidBrush(Theme.Muted);
         using var accent = new SolidBrush(Theme.Accent);
@@ -205,7 +208,7 @@ public sealed class GpuMenu : Control
         Lang.Put(g, "3D GPU test", title, ink, new RectangleF(0, 142, 420, 28), mid);
         string say = Idle ? _main.GpuChoice > 0 ? Theme.Now.Louie ? "Pick a level, then press START. Louie guards the pyramid here." : Theme.Now.Raccoon ? "Pick a level, then press START. The raccoons eat here." : "Pick a level, then press START. The printer runs here." : "The 3D test is off. Pick a level to turn it on."
             : _main.GpuChoice > 0 ? _main.GpuStopped ? "The 3D test is not running. See the live log." : "Starting the 3D test..." : "The 3D test is off for this run.";
-        Lang.Put(g, say, text, muted, new RectangleF(0, 178, 420, 34), mid);
+        Lang.Put(g, say, text, muted, new RectangleF(10, 174, 400, 40), mid);
         for (int i = 0; i < 4; i++)
         {
             var r = Row(i);
@@ -214,9 +217,9 @@ public sealed class GpuMenu : Control
             using (var fill = new SolidBrush(on ? Theme.Track : _over == i ? Theme.Raised : Theme.Surface))
             using (var edge = new Pen(on ? Theme.Accent : Theme.Edge)) { g.FillPath(fill, p); g.DrawPath(edge, p); }
             var l = i > 0 ? GpuLevel.All[i - 1] : null;
-            Lang.Put(g, l?.Name ?? "Off", name, on ? accent : ink, r.X + 12, r.Y + 5);
+            Lang.Put(g, l?.Name ?? "Off", name, on ? accent : ink, r.X + 12, r.Y + 3);
             Lang.Put(g, l is null ? "No load on the graphics card" : $"{l.Resolution}×{l.Resolution}, {l.Passes} rays/pixel, up to {l.TextureSize / 1024}K textures, {l.MemoryShare:0%} of memory",
-                text, muted, r.X + 12, r.Y + 24);
+                text, muted, new RectangleF(r.X + 12, r.Y + 20, r.Width - 18, 38));
         }
     }
 }

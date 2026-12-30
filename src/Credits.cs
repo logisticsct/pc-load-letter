@@ -42,7 +42,7 @@ public sealed class Credits : Form
     {
         Text = Lang.T("PC Load Letter: credits");
         Icon = Ui.AppIcon;
-        Font = new Font("Segoe UI", 9f);
+        Font = new Font("Segoe UI", 11f);
         (BackColor, ForeColor) = (Theme.Page, Theme.Ink);
         FormBorderStyle = FormBorderStyle.Sizable;
         (MinimizeBox, MaximizeBox, ShowInTaskbar) = (false, false, false); // a title bar with an X
@@ -58,28 +58,28 @@ public sealed class Credits : Form
         top.Controls.Add(new PictureBox { Image = Ui.Mascot, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(72, 72), Margin = new Padding(0, 0, 14, 0), Anchor = AnchorStyles.None });
         var who = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0), Anchor = AnchorStyles.Left };
         who.Controls.Add(Line("PC Load Letter", Theme.Ink, 20, true));
-        who.Controls.Add(Line(Lang.T("Version " + Application.ProductVersion), Theme.Muted, 10));
+        who.Controls.Add(Line(Lang.T("Version " + Application.ProductVersion), Theme.Muted, 12));
         top.Controls.Add(who);
 
         var list = _list = new TableLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(16, 4, 16, 8) };
-        _title = Line(Lang.T("Credits"), Theme.Ink, 18, true);
+        _title = Line(Lang.T("Credits"), Theme.Ink, 16, true);
         foreach (var w in All)
         {
-            var head = Pair(Link(w.Name, w.Url, 10), Line("by " + w.By, Theme.Ink, 9));
-            foreach (var h in w.Handles) head.Controls.Add(Link("@" + h, "https://x.com/" + h, 9));
-            _entries.Add(Entry(head, Line($"{w.For}. {w.License} license", Theme.Muted, 9)));
+            var head = Pair(Link(w.Name, w.Url, 11), Line("by " + w.By, Theme.Ink, 10));
+            foreach (var h in w.Handles) head.Controls.Add(Link("@" + h, "https://x.com/" + h, 10));
+            _entries.Add(Entry(head, Line($"{w.For}. {w.License} license", Theme.Muted, 10)));
         }
         // Styled like the names above, but there is no page to link to
-        _entries.Add(Entry(Line("Billiam", Theme.Accent, 10, true), Line("Creator of Billy 11 - the most advanced Windows 11 installer", Theme.Muted, 9)));
-        _entries.Add(Entry(Line("Office Space (1999)", Theme.Accent, 10, true), Line("Written and directed by Mike Judge, 20th Century Fox. Where the app's name comes from", Theme.Muted, 9)));
-        _entries.Add(Entry(Line("Languages", Theme.Accent, 10, true), Line("Translations by Claude.Ai Opus 5.6. Corrections: support@logisticsct.com", Theme.Muted, 9)));
-        _entries.Add(Line("Not affiliated with or endorsed by HP or any project above.", Theme.Faint, 8.5f, top: 12));
+        _entries.Add(Entry(Line("Billiam", Theme.Accent, 11, true), Line("Creator of Billy 11 - the most advanced Windows 11 installer", Theme.Muted, 10)));
+        _entries.Add(Entry(Line("Office Space (1999)", Theme.Accent, 11, true), Line("Written and directed by Mike Judge, 20th Century Fox. Where the app's name comes from", Theme.Muted, 10)));
+        _entries.Add(Entry(Line("Languages", Theme.Accent, 11, true), Line("Translations by Claude.Ai Opus 5.6. Corrections: support@logisticsct.com", Theme.Muted, 10)));
+        _entries.Add(Line("Not affiliated with or endorsed by HP or any project above.", Theme.Faint, 9.5f, top: 12));
         Arrange(1);
 
         var foot = _foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 1, Padding = new Padding(16, 8, 16, 10), BackColor = Theme.Surface };
-        foot.Controls.Add(Line(Lang.T("Built with the work of these people. Thank you."), Theme.Ink, 10, true));
-        foot.Controls.Add(Line("Constructed by Claude.Ai Opus 5.6", Theme.Ink, 11, true, 10));
-        foot.Controls.Add(Pair(Line("Ben@LogisticsCT", Theme.Ink, 11, true), Line("//", Theme.Muted, 11), Link("@LogisticsCT", "https://x.com/LogisticsCT", 11)));
+        foot.Controls.Add(Line(Lang.T("Built with the work of these people. Thank you."), Theme.Ink, 11, true));
+        foot.Controls.Add(Line("Constructed by Claude.Ai Opus 5.6", Theme.Ink, 12, true, 10));
+        foot.Controls.Add(Pair(Line("Ben@LogisticsCT", Theme.Ink, 12, true), Line("//", Theme.Muted, 12), Link("@LogisticsCT", "https://x.com/LogisticsCT", 12)));
         foot.Controls[^1].Margin = new Padding(0, 4, 0, 0);
         foreach (Control c in foot.Controls) c.Anchor = AnchorStyles.None;
 
@@ -108,6 +108,7 @@ public sealed class Credits : Form
         _list.Controls.Add(_title, 0, 0);
         int rows = (_entries.Count + columns - 1) / columns;
         for (int i = 0; i < _entries.Count; i++) _list.Controls.Add(_entries[i], i / rows, 1 + i % rows);
+        _list.Controls.Add(new Panel { Size = new Size(1, 20), Margin = new Padding(0) }, 0, rows + 1);   // room under the last line when it scrolls
         _list.ResumeLayout(true);
     }
 

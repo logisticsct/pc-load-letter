@@ -18,7 +18,7 @@ public sealed class PowerMenu : Control
         _main = main;
         DoubleBuffered = true;
         SetStyle(ControlStyles.Selectable, true);
-        Size = new Size(W, H);
+        Size = new Size(W * 6 / 5, H * 6 / 5); // drawn a fifth larger than the numbers below say
     }
 
     float K => Width / (float)W;

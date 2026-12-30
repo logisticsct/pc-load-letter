@@ -15,7 +15,7 @@ public sealed class FansMenu : Control
         _main = main;
         DoubleBuffered = true;
         SetStyle(ControlStyles.Selectable, true);
-        Size = new Size(W, H);
+        Size = new Size(W * 6 / 5, H * 6 / 5); // drawn a fifth larger than the numbers below say
     }
 
     static int Fits => (H - 22 - ListTop) / Row;

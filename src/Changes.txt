@@ -1,4 +1,7 @@
 # What the About page lists: a version on a line of its own, newest first, then its changes. Each text also has its line in Languages.txt.
+1.0.4
+Larger text in the whole app
+
 1.0.3
 Check for updates in Settings, and this About page
 Video memory test: finds bad memory on the graphics card

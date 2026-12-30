@@ -3,7 +3,7 @@ namespace PCLoadMonitor;
 /// <summary>Offers a newer version, and shows the download. OK means that the new version has been started and this one has to close.</summary>
 public sealed class UpdateWindow : Form
 {
-    const int Wide = 420;
+    const int Wide = 510;
     readonly Updates _updates;
     readonly Updates.Release _new;
     readonly CancellationTokenSource _stop = new();
@@ -18,7 +18,7 @@ public sealed class UpdateWindow : Form
         (_updates, _new) = (updates, release);
         Text = Lang.T("PC Load Letter: update");
         Icon = Ui.AppIcon;
-        Font = new Font("Segoe UI", 9f);
+        Font = new Font("Segoe UI", 11f);
         (BackColor, ForeColor) = (Theme.Page, Theme.Ink);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         (MinimizeBox, MaximizeBox, ShowInTaskbar) = (false, false, false);
@@ -26,20 +26,20 @@ public sealed class UpdateWindow : Form
         (AutoSize, AutoSizeMode) = (true, AutoSizeMode.GrowAndShrink);
 
         var all = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(14, 12, 14, 12) };
-        all.Controls.Add(Words($"Version {release.Version} is available", Theme.Accent, 14, true));
-        all.Controls.Add(Words($"You have version {Application.ProductVersion}. The download is {Math.Max(1, release.Size / 1_000_000)} MB.", Theme.Muted, 9));
+        all.Controls.Add(Words($"Version {release.Version} is available", Theme.Accent, 16, true));
+        all.Controls.Add(Words($"You have version {Application.ProductVersion}. The download is {Math.Max(1, release.Size / 1_000_000)} MB.", Theme.Muted, 11));
         if (release.Notes != "")
         {
-            all.Controls.Add(Words("What is new", Theme.Ink, 10, true, 12));
+            all.Controls.Add(Words("What is new", Theme.Ink, 12, true, 12));
             var notes = new TextBox
             {
                 Text = release.Notes.Replace("\n", Environment.NewLine), Multiline = true, ReadOnly = true, TabStop = false, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None,
-                BackColor = Theme.Surface, ForeColor = Theme.Ink, Size = new Size(Wide, 170), Margin = new Padding(3, 4, 3, 3),
+                BackColor = Theme.Surface, ForeColor = Theme.Ink, Size = new Size(Wide, 200), Margin = new Padding(3, 4, 3, 3),
             };
             notes.HandleCreated += (_, _) => Ui.ScrollBar(notes);
             all.Controls.Add(notes);
         }
-        all.Controls.Add(_say = Words("The app closes and opens again by itself.", Theme.Ink, 9, false, 10));
+        all.Controls.Add(_say = Words("The app closes and opens again by itself.", Theme.Ink, 11, false, 10));
         _bar.Paint += (_, e) =>
         {
             e.Graphics.Clear(Theme.Track);
@@ -99,7 +99,7 @@ public sealed class UpdateWindow : Form
 
     static Button Press(string text, Color back, Color ink)
     {
-        var b = new Button { Text = Lang.T(text), AutoSize = true, FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = ink, Padding = new Padding(6, 1, 6, 1), Font = Dotted(new Font("Segoe UI", 9f)) };
+        var b = new Button { Text = Lang.T(text), AutoSize = true, FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = ink, Padding = new Padding(6, 1, 6, 1), Font = Dotted(new Font("Segoe UI", 11f)) };
         b.FlatAppearance.BorderColor = Theme.Edge;
         return b;
     }

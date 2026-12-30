@@ -14,8 +14,8 @@
     <AssemblyTitle>PC Load Letter</AssemblyTitle>
     <RootNamespace>PCLoadMonitor</RootNamespace>
     <!-- Change both together, and only when the owner says so: the first is what people see, the second must be plain numbers -->
-    <InformationalVersion>1.0.3</InformationalVersion>
-    <AssemblyVersion>1.0.3.0</AssemblyVersion>
+    <InformationalVersion>1.0.4</InformationalVersion>
+    <AssemblyVersion>1.0.4.0</AssemblyVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

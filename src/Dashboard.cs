@@ -170,7 +170,9 @@ public sealed class Dashboard : Form
         if (!_fonts.TryGetValue((family, px, style), out var f)) _fonts[(family, px, style)] = f = new Font(family, px, style, GraphicsUnit.Pixel);
         return f;
     }
-    Font Mono(float px, bool bold = false) => F(Theme.Mono, px, bold || Theme.Now.Bold ? FontStyle.Bold : FontStyle.Regular);
+    /// <summary>Small text is drawn a good fifth larger than its number says.</summary>
+    static float Up(float px) => px <= 12.5f ? px * 1.22f : px <= 13 ? 15 : px;
+    Font Mono(float px, bool bold = false) => F(Theme.Mono, Up(px), bold || Theme.Now.Bold ? FontStyle.Bold : FontStyle.Regular);
     Font Head(float px) => F("Segoe UI Semibold", px);
 
     static void Say(Graphics g, string s, Font f, Color c, float x, float y, float room = 0)
@@ -244,7 +246,7 @@ public sealed class Dashboard : Form
     void Caption(Graphics g, RectangleF r, string caps, string title, string right = "", float room = 0)
     {
         Spaced(g, caps, r.X + Pad, r.Y + 12);
-        Say(g, title, Head(15), Ink, r.X + Pad, r.Y + 27, room);
+        Say(g, title, Head(17), Ink, r.X + Pad, r.Y + 27, room);
         if (right != "") TextRight(g, right, Mono(10.5f), Muted, r.Right - Pad, r.Y + 14);
     }
 
@@ -326,7 +328,7 @@ public sealed class Dashboard : Form
         Theme.With(Theme.Now.Bar, () => TopBar(g, w));
         Toolbar(g, w, 44);
 
-        float full = w - Gap * 2, y1 = 84, h1 = 108, h4 = 139, chip = 164 + Foot;
+        float full = w - Gap * 2, y1 = 80, h1 = 108, h4 = 134, chip = 170 + Foot;
         // Extra height goes half to the live log's row, half to the workers and memory
         float y4 = h - Gap - h4, y2 = y1 + h1 + Gap, h3 = 180 + Math.Max(0, h - MinH) / 2, y3 = y4 - Gap - h3, h2 = y3 - Gap - y2;
         _lanes = [new(0, y3 - 25, w, 26), new(0, y4 - 35, w, 36)];
@@ -419,7 +421,7 @@ public sealed class Dashboard : Form
             x += Wide(g, name, Mono(11)) + 14;
         }
         Part($"{total}", total == 1 ? "agent" : "agents", total > 0 ? Mint : Ink);
-        Part($"{c.Cpu}/{Environment.ProcessorCount}", "CPU workers", c.Cpu > 0 ? Mint : Muted);
+        Part($"{c.Cpu}/{Environment.ProcessorCount}", "CPU", c.Cpu > 0 ? Mint : Muted);
         Part($"{c.Memory}", "memory", c.Memory > 0 ? Mint : Muted);
         Part($"{c.Gpu}", "GPU", c.Gpu > 0 ? Mint : Muted);
         Part($"{c.Ssd}", "SSD", c.Ssd > 0 ? Mint : Muted);
@@ -427,13 +429,15 @@ public sealed class Dashboard : Form
         string say = !run && _main.Verdict != "" ? Units(_main.Verdict) : !run ? Theme.Now.Greeting : !_main.CanToggle ? "Stopping"
             : bad ? $"{_main.Errors} error{(_main.Errors == 1 ? "" : "s")} found, see the log" : _main.Heat.Red || _main.Heat.Amber ? Units(_main.Heat.Line) : "Stress test running, no errors";
         var sayTone = !run && _main.Verdict.StartsWith("STABLE") ? Mint : !run && _main.Verdict.StartsWith("HEAT") ? Hot : run && !bad && _main.Heat.At(0) | _main.Heat.At(2) ? Amber : tone;
-        float sw = Wide(g, say, Mono(11.5f)) + 40;
+        float sayPx = 11.5f;
+        while (sayPx > 8 && Wide(g, say, Mono(sayPx)) + 40 > _language.X - 18 - x) sayPx -= 0.5f;
+        float sw = Wide(g, say, Mono(sayPx)) + 40;
         var pill = new RectangleF(Math.Max(x + 6, Math.Min(w / 2 - sw / 2, _language.X - 12 - sw)), 5, sw, 22);
         using (var p = Ui.Rounded(pill, 11))
         using (var edge = new Pen(sayTone))
         using (var b = new SolidBrush(Color.FromArgb(40, sayTone))) { g.FillPath(b, p); g.DrawPath(edge, p); }
         Dot(g, pill.X + 14, 16, 6, sayTone);
-        Say(g, say, Mono(11.5f), sayTone == Muted ? Ink : sayTone, pill.X + 25, 9.5f);
+        Say(g, say, Mono(sayPx), sayTone == Muted ? Ink : sayTone, pill.X + 25, 7.8f);
 
         if (_agents is { } a)
         {
@@ -477,7 +481,7 @@ public sealed class Dashboard : Form
         Row(g, new RectangleF(x, y, room, 28), "Run for", lengths.FindIndex(l => l.Minutes == _main.Minutes), [.. lengths.Select(l => l.Name)], n => _main.Minutes = lengths[n].Minutes);
 
         x = w - Gap - Right();
-        Say(g, "Opacity", Mono(_small), Muted, x, y + 6);
+        Say(g, "Opacity", Mono(_small), Muted, x, y + 5);
         var slider = new RectangleF(x + Wide(g, "Opacity", Mono(_small)) + 12, y + 2, 30, 24);
         float at = (float)((Opacity - 0.4) / 0.6);
         Fill(g, new RectangleF(slider.X, y + 12, slider.Width, 4), 2, Theme.Track);
@@ -510,15 +514,15 @@ public sealed class Dashboard : Form
 
         float rest = r.Width - 330 - Gap * 3, x = go.Right + Gap;
         // Time run
-        var a = new RectangleF(x, r.Y, rest * 0.42f, r.Height);
+        var a = new RectangleF(x, r.Y, rest * 0.37f, r.Height);
         Card(g, a);
         Spaced(g, "TIME RUN", a.X + Pad, a.Y + 13);
         Say(g, $"{(int)_main.Elapsed.TotalHours:00}:{_main.Elapsed:mm\\:ss}", Mono(32, true), Accent, a.X + Pad - 1, a.Y + 29);
         string left = !run ? $"set for {(_main.Minutes < 60 ? _main.Minutes + " min" : _main.Minutes % 60 == 0 ? _main.Minutes / 60 + " h" : Length(_main.Minutes))}" : _main.Swing is { } swing ? swing.Now : $"{(int)_main.Remaining.TotalHours}:{_main.Remaining:mm\\:ss} left";
-        Say(g, left, Mono(11), Muted, a.X + Pad, a.Y + 81, a.Right - 116 - a.X - Pad);
-        float ring = a.Right - 62;
+        Say(g, left, Mono(11), Muted, a.X + Pad, a.Y + 81, a.Right - 124 - a.X - Pad);
+        float ring = a.Right - 72;
         var hist = _main.History.Skip(Math.Max(0, _main.History.Count - 60)).Select(s => (float?)s.Cpu).ToList();
-        if (ring - 26 - (a.X + 190) > 60) Spark(g, new RectangleF(a.X + 190, a.Y + 34, ring - 26 - (a.X + 190), 42), hist, 60, Accent);
+        if (ring - 26 - (a.X + 176) > 60) Spark(g, new RectangleF(a.X + 176, a.Y + 34, ring - 26 - (a.X + 176), 42), hist, 60, Accent);
         double worst = Math.Max(_s?.CpuTemp ?? 0, _s?.GpuTemp ?? 0);
         float used = (float)Math.Clamp(Math.Max((_s?.CpuTemp ?? 0) / _main.CpuLimit, (_s?.GpuTemp ?? 0) / _main.GpuLimit), 0, 1);
         bool warm = _s?.CpuTemp >= _main.CpuAmber || _s?.GpuTemp >= _main.GpuAmber;
@@ -526,10 +530,10 @@ public sealed class Dashboard : Form
         using (var back = new Pen(Theme.Track, 4)) g.DrawEllipse(back, ring - 4, a.Y + 22, 46, 46);
         if (used > 0) using (var arc = new Pen(heat, 4)) g.DrawArc(arc, ring - 4, a.Y + 22, 46, 46, -90, 360 * used);
         TextMid(g, worst > 0 ? $"{100 * used:0}%" : "--", Mono(12, true), Ink, new RectangleF(ring - 4, a.Y + 22, 46, 46));
-        TextMid(g, "of heat limit", Mono(9.5f), Muted, new RectangleF(ring - 26, a.Y + 74, 90, 18));
+        TextMid(g, "of heat limit", Mono(9.5f), Muted, new RectangleF(ring - 41, a.Y + 76, 120, 18));
 
         // Counters
-        var c = new RectangleF(a.Right + Gap, r.Y, rest * 0.34f, r.Height);
+        var c = new RectangleF(a.Right + Gap, r.Y, rest * 0.345f, r.Height);
         Card(g, c);
         int live = _main.Workers.Count(k => k.Live);
         long rate = _main.Workers.Sum(k => (long)k.Rate);
@@ -566,10 +570,10 @@ public sealed class Dashboard : Form
         Alarm(d.X, "ERRORS", $"{_main.Errors}", bad, Hot);
         Alarm(d.X + d.Width / 2, "HOTTEST", worst > 0 ? Temp(worst) : "--", hot, used >= 1 ? Hot : Amber);
         float halt = Pill(g, d.X + 10, d.Y + 81, "halt", _main.HaltOnError ? "On error: stop" : "On error: go on", true, () => _main.HaltOnError = !_main.HaltOnError, !run, _main.HaltOnError ? Mint : Amber);
-        string stops = $"Stops at {Temp(_main.CpuLimit)[..^2]} / {Temp(_main.GpuLimit)}"; // CPU, then GPU
+        string stops = $"Stops at {Temp(_main.CpuLimit)[..^2]}/{Temp(_main.GpuLimit)}"; // CPU, then GPU
         float tight = 10.5f;
         while (tight > 7 && Wide(g, stops, Mono(tight)) > d.Right - 10 - halt) tight -= 0.5f;
-        TextRight(g, stops, Mono(tight), Muted, d.Right - 10, d.Y + 86);
+        TextRight(g, stops, Mono(tight), Muted, d.Right - 10, d.Y + 84.5f);
     }
 
     static Color Shade(Color c, float k) => Color.FromArgb((int)(c.R * k), (int)(c.G * k), (int)(c.B * k));
@@ -598,7 +602,7 @@ public sealed class Dashboard : Form
             using (var fill = new SolidBrush(Color.FromArgb(70, Theme.Page)))
             using (var edge = new Pen(w.Errors > 0 ? Color.FromArgb(150, Hot) : Theme.Edge, Theme.Now.Line)) { g.FillPath(fill, p); g.DrawPath(edge, p); }
             Fill(g, new RectangleF(b.X + 3, b.Y + 6, 3, row - 12), 1.5f, tone);
-            Dot(g, b.X + 17, b.Y + 15, 8, tone);
+            Dot(g, b.X + 17, b.Y + 16.5f, 8, tone);
             Say(g, $"cpu-worker-{w.Id:00}", Mono(12.5f), Ink, b.X + 28, b.Y + 7);
             Say(g, w.Errors > 0 ? $"{w.Errors} wrong result{(w.Errors == 1 ? "" : "s")}" : w.Live ? $"checking math, {w.Rate:N0}/s" : "idle", Mono(10.5f), w.Errors > 0 ? Hot : Muted, b.X + 13, b.Y + 25);
             Say(g, $"{w.Checks:N0} checks", Mono(10), Faint, b.X + 13, b.Y + 40);
@@ -625,16 +629,19 @@ public sealed class Dashboard : Form
     {
         bool idle = !_main.Running;
         float at = Math.Min(Wide(g, label, Mono(11)), r.Width * 0.36f) + 12;
-        Say(g, label, Mono(11), Muted, r.X, r.Y + 6, at - 10);
+        Say(g, label, Mono(11), Muted, r.X, r.Y + 4.5f, at - 10);
         var box = new RectangleF(r.X + at, r.Y, r.Width - at, r.Height - 2);
-        float each = (box.Width - 4) / names.Length, size = 11;
-        while (size > 8 && names.Any(n => Wide(g, n, Mono(size, true)) > each - 5)) size -= 0.5f;
+        float each = (box.Width - 4) / names.Length, size = 11, at2 = box.X + 2;
+        while (size > 8 && names.Sum(n => Wide(g, n, Mono(size, true)) + 8) > box.Width - 4) size -= 0.5f;
+        bool even = names.All(n => Wide(g, n, Mono(size, true)) <= each - 8);
+        float spare = (box.Width - 4 - names.Sum(n => Wide(g, n, Mono(size, true)))) / names.Length;
         Fill(g, box, 8, Theme.Raised);
         using (var p = Ui.Rounded(box, 8)) using (var edge = new Pen(Theme.Edge, Theme.Now.Line)) g.DrawPath(edge, p);
         for (int i = 0; i < names.Length; i++)
         {
             int n = i;
-            var cell = new RectangleF(box.X + 2 + i * each, box.Y + 2, each, box.Height - 4);
+            float own = even ? each : Wide(g, names[i], Mono(size, true)) + spare;
+            var cell = new RectangleF(at2, box.Y + 2, own, box.Height - 4); at2 += own;
             string id = label + names[i];
             if (i == chosen) Fill(g, cell, 6, Theme.Track);
             else if (idle && _hover == id) Fill(g, cell, 6, Theme.Surface);
@@ -658,7 +665,7 @@ public sealed class Dashboard : Form
         if (part == "CPU") Row(g, under, "CPU test", _main.CpuChoice, LevelNames, n => _main.CpuChoice = n);
         else Row(g, under, "3D test", _main.GpuChoice, LevelNames, n => _main.GpuChoice = n);
         Caption(g, r, part, title, "", r.Width - Pad * 2 - Wide(g, "000°C", Mono(17, true)) - 24 - Wide(g, speed, Mono(17, true)));
-        Say(g, _main.ReadingSpan, Mono(9.5f), Faint, r.X + Pad, r.Y + 53, 84);
+        Say(g, _main.ReadingSpan, Mono(9.5f), Faint, r.X + Pad, r.Y + 53, 90);
         var (amber, red) = part == "CPU" ? (_main.CpuAmber, _main.CpuLimit) : (_main.GpuAmber, _main.GpuLimit);
         var big = Mono(17, true);
         TextRight(g, Temp(temp), big, temp >= red ? Hot : temp >= amber ? Amber : temp is null ? Muted : Mint, r.Right - Pad, r.Y + 17);
@@ -673,21 +680,21 @@ public sealed class Dashboard : Form
 
     void Spread(Graphics g, RectangleF r, float y, (Stat Stat, string Label, double? Now)[] rows)
     {
-        float right = r.Right - Pad, col = (r.Width - Pad * 2 - 72) / 4;
-        string[] heads = ["now", "avg", "lowest", "highest"];
+        float right = r.Right - Pad, col = (r.Width - Pad * 2 - 78) / 4;
+        string[] heads = ["now", "avg", "low", "high"];
         for (int i = 0; i < 4; i++) TextRight(g, heads[i], Mono(10), Faint, right - (3 - i) * col, y);
-        y += 16;
+        y += 17;
         foreach (var (s, label, value) in rows)
         {
             string Bare(double v) => s.Unit == "°C" ? $"{(_fahrenheit ? v * 9 / 5 + 32 : v):0}" : s.Format(v).Replace(s.Unit, "").Trim();
             string Of(double v) => s.Count == 0 ? "--" : Bare(v);
-            Say(g, label, Mono(11), Ink, r.X + Pad, y, 39);
-            Say(g, s.Unit == "°C" && _fahrenheit ? "°F" : s.Unit, Mono(10), Faint, r.X + Pad + 42, y + 1);
+            Say(g, label, Mono(11), Ink, r.X + Pad, y, 47);
+            Say(g, s.Unit == "°C" && _fahrenheit ? "°F" : s.Unit, Mono(10), Faint, r.X + Pad + 49, y + 1);
             TextRight(g, value is { } v ? Bare(v) : "--", Mono(11, true), Ink, right - 3 * col, y);
             TextRight(g, Of(s.Average), Mono(11), Info, right - 2 * col, y);
             TextRight(g, Of(s.Min), Mono(11), Mint, right - col, y);
             TextRight(g, Of(s.Max), Mono(11), Amber, right, y);
-            y += 17;
+            y += 18;
         }
     }
 
@@ -703,12 +710,12 @@ public sealed class Dashboard : Form
     void Live(Graphics g, RectangleF r)
     {
         Card(g, r);
-        Caption(g, r, "LIVE", "Live log");
         _logArea = r;
-        float x = r.Right - Pad - 134 - new[] { "All", "Memory", "Errors" }.Sum(n => Wide(g, n, Mono(11)) + 20);
+        float x = r.Right - Pad - 152 - new[] { "All", "Memory", "Errors" }.Sum(n => Wide(g, n, Mono(11)) + 20);
+        Caption(g, r, "LIVE", "Live log", "", x - r.X - Pad - 6);
         foreach (var f in new[] { "All", "Memory", "Errors" }) x = Pill(g, x, r.Y + 14, "filter" + f, f, _filter == f, () => (_filter, _logBack) = (f, 0));
         bool follow = _logBack == 0;
-        var tag = new RectangleF(r.Right - Pad - 128, r.Y + 14, 128, 24);
+        var tag = new RectangleF(r.Right - Pad - 146, r.Y + 14, 146, 24);
         using (var p = Ui.Rounded(tag, 12))
         using (var b = new SolidBrush(Color.FromArgb(follow ? 45 : 12, follow ? Mint : Muted)))
         using (var edge = new Pen(follow ? Mint : Theme.Edge)) { g.FillPath(b, p); g.DrawPath(edge, p); }
@@ -719,12 +726,12 @@ public sealed class Dashboard : Form
         float y = r.Y + 50;
         var now = _main.MemoryNow;
         Say(g, "RAM", Mono(11, true), now != "" ? Mint : Faint, r.X + Pad, y);
-        TextFit(g, now != "" ? now : "No memory is being tested", Mono(11), now != "" ? Mint : Muted, new RectangleF(r.X + Pad + 32, y, r.Width - Pad * 2 - 32, 18));
+        TextFit(g, now != "" ? now : "No memory is being tested", Mono(11), now != "" ? Mint : Muted, new RectangleF(r.X + Pad + 36, y, r.Width - Pad * 2 - 36, 18));
         using (var line = new Pen(Theme.Edge)) g.DrawLine(line, r.X + Pad, y + 19, r.Right - Pad, y + 19);
         y += 25;
 
         var shown = _log.Where(l => Matches(l.Text)).ToList();
-        const float row = 19;
+        const float row = 19.3f;
         int fit = Math.Max(1, (int)((r.Bottom - 8 - y) / row));
         _logBack = Math.Clamp(_logBack, 0, Math.Max(0, shown.Count - fit));
         foreach (var (time, text) in shown.Skip(Math.Max(0, shown.Count - fit - _logBack)).Take(fit))
@@ -732,12 +739,12 @@ public sealed class Dashboard : Form
             var (tone, kind, body) = Sort(text);
             Fill(g, new RectangleF(r.X + Pad, y + 1, 2.5f, row - 5), 1, tone);
             Say(g, $"{time:HH:mm:ss}", Mono(11), Muted, r.X + Pad + 9, y);
-            Dot(g, r.X + Pad + 76, y + 7.5f, 6, tone);
-            float tx = r.X + Pad + 87;
+            Dot(g, r.X + Pad + 87, y + 8.5f, 6, tone);
+            float tx = r.X + Pad + 99;
             if (kind != "")
             {
                 float kw = Wide(g, kind, Mono(10)) + 12;
-                Fill(g, new RectangleF(tx, y - 1, kw, 17), 5, Theme.Now.Tag);
+                Fill(g, new RectangleF(tx, y - 1, kw, 18), 5, Theme.Now.Tag);
                 Say(g, kind, Mono(10), Info, tx + 6, y + 1);
                 tx += kw + 7;
             }
@@ -760,7 +767,7 @@ public sealed class Dashboard : Form
     void Temps(Graphics g, RectangleF r)
     {
         Card(g, r);
-        Caption(g, r, "SENSORS", "Running temps");
+        Caption(g, r, "SENSORS", "Running temps", "", r.Width - Pad * 2 - 96 - Wide(g, "now", Mono(10)) - 6);
         bool off = _main.SensorsStopped;
         if ((off || _main.NeedsCpuDriver) && !_main.Running)
         {
@@ -771,7 +778,7 @@ public sealed class Dashboard : Form
             if (!busy) Zone(go, "driver", off ? _main.StartSensors : _main.InstallCpuDriver);
             r.Height -= 34;
         }
-        float c3 = r.Right - Pad, c2 = c3 - 50, c1 = c2 - 50;
+        float c3 = r.Right - Pad, c2 = c3 - 48, c1 = c2 - 48;
         TextRight(g, "now", Mono(10), Muted, c1, r.Y + 32);
         TextRight(g, "low", Mono(10), Muted, c2, r.Y + 32);
         TextRight(g, "high", Mono(10), Muted, c3, r.Y + 32);
@@ -782,16 +789,16 @@ public sealed class Dashboard : Form
             return;
         }
         float y = r.Y + 53;
-        foreach (var s in _main.Temps.Take((int)((r.Bottom - 6 - y) / 17)))
+        foreach (var s in _main.Temps.Take((int)((r.Bottom - 4 - y) / 17.5f)))
         {
             var (amber, red) = s.Name.StartsWith("GPU") ? (_main.GpuAmber, _main.GpuLimit) : s.Name.StartsWith("SSD") ? (Heat.SsdLimit - 8, Heat.SsdLimit) : (_main.CpuAmber, _main.CpuLimit);
             bool hot = s.Now >= red;
-            Dot(g, r.X + Pad + 4, y + 7, 6, s.Now is null ? Faint : hot ? Hot : s.Now >= amber ? Amber : Mint);
-            TextFit(g, s.Name, Mono(11), Ink, new RectangleF(r.X + Pad + 15, y, c1 - 40 - r.X - Pad - 15, 17));
+            Dot(g, r.X + Pad + 4, y + 8.5f, 6, s.Now is null ? Faint : hot ? Hot : s.Now >= amber ? Amber : Mint);
+            TextFit(g, s.Name, Mono(11), Ink, new RectangleF(r.X + Pad + 15, y, c1 - 36 - r.X - Pad - 15, 17));
             TextRight(g, Show(s, s.Now), Mono(11, true), hot ? Hot : Ink, c1, y);
             TextRight(g, Show(s, s.Min), Mono(11), Muted, c2, y);
             TextRight(g, Show(s, s.Max), Mono(11), Muted, c3, y);
-            y += 17;
+            y += 17.5f;
         }
     }
 
@@ -861,7 +868,7 @@ public sealed class Dashboard : Form
             float x = r.X + Pad + i * (w + 5);
             double done = t is { Step: >= 0 } ? Math.Clamp((t.Step + t.StepDone - i * 2) / 2, 0, 1) : 0;
             Meter(g, new RectangleF(x, r.Y + 83, w, 8), done, Mint);
-            TextFit(g, names[i], Mono(9.5f), done is > 0 and < 1 ? Ink : Faint, new RectangleF(x, r.Y + 94, w + 4, 15));
+            Say(g, names[i], Mono(9.5f), done is > 0 and < 1 ? Ink : Faint, x, r.Y + 94, w);
         }
         float foot = r.Bottom - 42;
         Row(g, new RectangleF(r.X + Pad, foot, 230, 28), "RAM test", _main.MemoryOn ? 1 : 0, OffOn, n => _main.MemoryOn = n == 1);
@@ -897,7 +904,7 @@ public sealed class Dashboard : Form
             float x = r.X + Pad + i * (w + 5);
             double done = busy ? Math.Clamp((t!.Step + t.StepDone - i * 2) / 2, 0, 1) : 0;
             Meter(g, new RectangleF(x, r.Y + 83, w, 8), done, Mint);
-            TextFit(g, names[i], Mono(9.5f), done is > 0 and < 1 ? Ink : Faint, new RectangleF(x, r.Y + 94, w + 4, 15));
+            Say(g, names[i], Mono(9.5f), done is > 0 and < 1 ? Ink : Faint, x, r.Y + 94, w);
         }
         float foot = r.Bottom - 42;
         Row(g, new RectangleF(r.X + Pad, foot, 230, 28), "VRAM test", _main.VramOn ? 1 : 0, OffOn, n => _main.VramOn = n == 1);
@@ -950,8 +957,8 @@ public sealed class Dashboard : Form
         string life = health == "" ? "reading" : health == "UNKNOWN" ? "not available" : lasts is { } l ? $"{l}% life left" : "drive health";
         TextRight(g, health is "" or "UNKNOWN" ? "SMART --" : "SMART " + health, Mono(11, true), said, left, r.Y + 13);
         TextRight(g, life, Mono(10.5f), Muted, left, r.Y + 28);
-        Say(g, title, Head(15), Ink, r.X + Pad, r.Y + 27, left - Wide(g, life, Mono(10.5f)) - 10 - r.X - Pad);
-        float after = r.X + Pad + Wide(g, title, Head(15)) + 8;
+        Say(g, title, Head(17), Ink, r.X + Pad, r.Y + 27, left - Wide(g, life, Mono(10.5f)) - 10 - r.X - Pad);
+        float after = r.X + Pad + Wide(g, title, Head(17)) + 8;
         if (used is { } u && size > 0 && $"{u / size * 100:0}% full" is var full && after + Wide(g, full, Mono(10.5f)) < left - Wide(g, life, Mono(10.5f)) - 6)
             Say(g, full, Mono(10.5f), u / size > 0.9 ? Amber : Muted, after, r.Y + 31);
 
@@ -988,12 +995,12 @@ public sealed class Dashboard : Form
         };
         var color = word switch { "STABLE" => Mint, "FAIL" => Hot, "HEAT" => _main.Heat.Red ? Hot : Amber, "INCOMPLETE" => Amber, _ => Theme.Track };
         bool lit = color != Theme.Track;
-        var box = new RectangleF(r.X + Pad, r.Y + 52, 206, 82);
+        var box = new RectangleF(r.X + Pad, r.Y + 52, 200, 90);
         using (var p = Ui.Rounded(box, Theme.Now.Corner))
         using (var b = new LinearGradientBrush(box, color, Shade(color, 0.8f), 90f))
         using (var edge = new Pen(color, 2)) { g.FillPath(b, p); g.DrawPath(edge, p); }
-        TextMid(g, word, Mono(word.Length > 7 ? 22 : 31, true), lit ? Theme.On(color) : Muted, new RectangleF(box.X, box.Y + 6, box.Width, 46));
-        TextMid(g, why, Mono(10.5f), lit ? Theme.On(color) : Muted, new RectangleF(box.X, box.Y + 52, box.Width, 20));
+        TextMid(g, word, Mono(word.Length > 7 ? 22 : 31, true), lit ? Theme.On(color) : Muted, new RectangleF(box.X, box.Y + 8, box.Width, 46));
+        TextMid(g, why, Mono(10.5f), lit ? Theme.On(color) : Muted, new RectangleF(box.X, box.Y + 57, box.Width, 20));
 
         // One cell per part, drawn like the counters at the top
         var c = new RectangleF(box.Right + Gap, box.Y, r.Right - Pad - box.Right - Gap, box.Height);
@@ -1022,18 +1029,22 @@ public sealed class Dashboard : Form
                     "OK" => i == MainForm.Psu ? "held up" : "no errors", "FAIL" => i == MainForm.Psu ? "power fault" : _main.Down != null ? "errors" : $"{Short(errors)} error{(errors == 1 ? "" : "s")}",
                     "HEAT" => _main.Down != null ? "hot" : Units(_main.Heat.Say(i)), "WAIT" => "waiting", "NOT RUN" => "not run", _ => "not tested",
                 };
-                Say(g, MainForm.PartNames[i], Mono(10.5f), Ink, x + 10, y + (two ? 6 : 11));
+                Say(g, MainForm.PartNames[i], Mono(10.5f), Ink, x + 10, y + (two ? 6 : 9));
                 if (two) TextRight(g, big, Mono(15, true), tone, x + cw - 8, y + 3);
-                else Say(g, big, Mono(20, true), tone, x + 9, y + 28, cw - 12);
+                else Say(g, big, Mono(20, true), tone, x + 9, y + 26, cw - 12);
+                // On two lines where one would have to be small
+                small = Lang.T(small);
                 float size = 9;
-                while (size > 7.5f && Wide(g, small, Mono(size)) > cw - 13) size -= 0.25f;
-                Say(g, small, Mono(size), Muted, x + 10, y + (two ? 24 : 58), cw - 11);
+                int cut = two || Lang.Arabic(small) || Wide(g, small, Mono(size)) <= cw - 13 ? -1 : small.IndexOf(' ');
+                string[] lines = cut > 0 ? [small[..cut], small[(cut + 1)..]] : [small];
+                while (size > 6.5f && lines.Any(l => Wide(g, l, Mono(size)) > cw - 13)) size -= 0.25f;
+                for (int l = 0; l < lines.Length; l++) Say(g, lines[l], Mono(size), Muted, x + 10, y + (two ? 25 : 55) + l * 14, cw - 11);
             }
             g.Restore(clip);
             using var edge = new Pen(Theme.Edge);
             g.DrawPath(edge, p);
         }
-        Say(g, any || down != null ? _main.Finding : "Each part shows OK or FAIL once it has been checked.", Mono(11), Muted, r.X + Pad, r.Y + 145, r.Width - Pad * 2);
+        Say(g, any || down != null ? _main.Finding : "Each part shows OK or FAIL once it has been checked.", Mono(11), Muted, r.X + Pad, r.Y + 151, r.Width - Pad * 2);
     }
 
     static List<PointF> Curve(RectangleF r, IReadOnlyList<float?> v, int slots)
