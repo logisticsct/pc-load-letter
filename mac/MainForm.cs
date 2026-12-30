@@ -26,6 +26,7 @@ public sealed record Sample(DateTime Time, double Cpu, double Mem, double? CpuTe
     public string DriveHealth { get; init; } = "";
     public int? DriveLife { get; init; }
     public double? RamTemp { get; init; }
+    public VramInfo? Vram { get; init; }
     /// <summary>The whole Mac, as its own controller measures it.</summary>
     public double? MacWatts { get; init; }
     public double? Battery { get; init; }
@@ -84,7 +85,7 @@ public sealed class Worker(int id)
 public sealed record PowerReading(string Group, Stat Stat);
 
 /// <summary>The app itself: the window, the readings and the test. The dashboard and the drawers show what is in here.</summary>
-public sealed class MainForm
+public sealed partial class MainForm
 {
     // Apple's own places for these. The Documents folder would do too, but macOS asks for permission before an app may use it.
     static readonly string LogDir = Mac.Os == "Linux" ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PC Load Letter", "Logs") : Mac.Is ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "PC Load Letter") : Path.Combine(Path.GetTempPath(), "PC Load Letter logs");
@@ -141,7 +142,7 @@ public sealed class MainForm
 
     public string Verdict { get; private set; } = "";
     public bool Failed { get; private set; }
-    public long Errors => (_test?.CpuErrors ?? _done.Cpu) + (_test?.MemoryErrors ?? _done.Memory) + (_driveTest?.Errors ?? _done.Drive) + _macErrors + _macFound.Sum() + _gpuErrors;
+    public long Errors => (_test?.CpuErrors ?? _done.Cpu) + (_test?.MemoryErrors ?? _done.Memory) + (_driveTest?.Errors ?? _done.Drive) + _macErrors + _macFound.Sum() + _gpuErrors + VramErrors;
     public string MemoryNow => _test?.MemoryNow ?? "";
     public bool SensorsStopped => _sensors.Stopped;
     public void StartSensors() => _sensors.Start();
@@ -210,28 +211,14 @@ public sealed class MainForm
     public string SensorStatus => _sensors.Status;
     public IReadOnlyList<Stat> Stats { get; private set; } = [];
     public string Totals { get; private set; } = "";
-    /// <summary>What the test covers. A fault that macOS records without naming the part counts for the Mac as a whole.</summary>
-    public static readonly string[] PartNames = ["CPU", "RAM", "GPU", "SSD"];
-    readonly bool[] _chosen = new bool[4], _checked = new bool[4];
-    readonly int[] _macFound = new int[4];
+    readonly int[] _macFound = new int[6];
     /// <summary>What heat does to the test. The number is where chips that do not say so themselves can be expected to slow down.</summary>
     public readonly Heat Heat = new(Mac.Pc == "Mac" ? 95 : 88, Mac.Pc == "Mac" ? 95 : 80);
 
     public long PartErrors(int part) => _macFound[part] + part switch
     {
-        0 => _test?.CpuErrors ?? _done.Cpu, 1 => _test?.MemoryErrors ?? _done.Memory, 2 => _gpuErrors, _ => _driveTest?.Errors ?? _done.Drive,
+        0 => _test?.CpuErrors ?? _done.Cpu, 1 => _test?.MemoryErrors ?? _done.Memory, 2 => _gpuErrors, 3 => _driveTest?.Errors ?? _done.Drive, Vram => VramErrors, _ => 0,
     };
-    /// <summary>OK, FAIL, HEAT, OFF, WAIT (nothing checked yet), NOT RUN, or -- before the first run.</summary>
-    public string PartState(int part) => Stats.Count == 0 ? "--" : PartErrors(part) > 0 ? "FAIL" : Heat.At(part) ? "HEAT" : !_chosen[part] ? "OFF" : _checked[part] ? "OK" : _run is { IsCancellationRequested: false } ? "WAIT" : "NOT RUN";
-    /// <summary>The whole Mac in a word. STABLE needs every chosen part to have been checked without an error.</summary>
-    public string Word
-    {
-        get
-        {
-            var all = Enumerable.Range(0, 4).Select(PartState).ToList();
-            return Stats.Count == 0 ? "READY" : Errors > 0 ? "FAIL" : all.Contains("HEAT") ? "HEAT" : all.Contains("WAIT") ? "TESTING" : all.Contains("NOT RUN") ? "INCOMPLETE" : "STABLE";
-        }
-    }
     public bool StoppedEarly => !Running && _why != "";
 
     void NoteChecked(StressTest? t, DriveTest? d)
@@ -258,6 +245,7 @@ public sealed class MainForm
         new("CPU load", "%", x => x.Cpu), new("GPU load", "%", x => x.GpuLoad),
         new($"Whole {Mac.Pc} power", "W", x => x.MacWatts), new("Battery", "%", x => x.Battery),
         new("RAM temp", "°C", x => x.RamTemp),
+        new("VRAM used", "%", x => x.Vram?.Percent), new("VRAM temp", "°C", x => x.Vram?.Temp),
         new("Drive temp", "°C", x => x.DriveTemp), new("Drive read", "MB/s", x => x.ReadMb), new("Drive write", "MB/s", x => x.WriteMb), new("Drive busy", "%", x => x.Disk),
     ];
     readonly Stat[] _sinceOpened = NewStats();
@@ -282,8 +270,11 @@ public sealed class MainForm
     public double CpuAmber => Heat.AmberFrom(CpuLimit, Mac.Pc == "Mac" ? 100 : 90);
     public double GpuAmber => Heat.AmberFrom(GpuLimit, Mac.Pc == "Mac" ? 100 : 85);
     // 0 is off, then the levels in order
-    public int SsdChoice { get; set; } // off unless asked for: the test writes to the drive, which wears it
+    int _ssdChoice;
+    public int SsdChoice { get => _ssdChoice; set { _ssdChoice = value; SsdChosen(value); _settings.Invalidate(); } } // off unless asked for: the test writes to the drive, which wears it
     public int CpuChoice { get; set; } = 1;
+    void ChoicesChanged() { _settings.Invalidate(); _powerMenu.Invalidate(); _dash.Refreshed(); }
+    static string LowestRail() => ""; // these systems seldom say
     int _gpuChoice = 1;
     public int GpuChoice { get => _gpuChoice; set { _gpuChoice = value; _gpuMenu.Invalidate(); _settings.Invalidate(); } }
     public async void Toggle() { if (_run is null) await RunAsync(); else Stop("Stopped by you"); }
@@ -370,6 +361,7 @@ public sealed class MainForm
     int _dashWide; // in pixels
     int _beside; // how much wider than the dashboard and its tabs the window was made for the open drawers
     int? _waitFor; // the width the window has been asked to take
+    (int Full, int Beside) _late; // the same after giving up on it: on a busy computer it can still come
     double _opacity = 1;
 
     public bool Hidden => Window.WindowState == WindowState.Minimized || !Window.IsVisible;
@@ -414,10 +406,10 @@ public sealed class MainForm
         if (want == _beside) { _stage.Relay(); return; }
         _beside = want;
         int full = _dashWide + TabWide + want;
-        _waitFor = full;
+        (_waitFor, _late) = (full, default);
         Window.Width = full / Px;
         // Normally the new size arrives at once and everything is put in its place then. If the window may not change, make do with what there is.
-        DispatcherTimer.RunOnce(() => { if (_waitFor == full) { _waitFor = null; if (Math.Abs(_stage.Pixels.Width - full) > 4) _beside = 0; _stage.Relay(); } }, TimeSpan.FromMilliseconds(250));
+        DispatcherTimer.RunOnce(() => { if (_waitFor == full) { _waitFor = null; if (Math.Abs(_stage.Pixels.Width - full) > 4) (_late, _beside) = ((full, want), 0); _stage.Relay(); } }, TimeSpan.FromMilliseconds(250));
         _stage.Relay();
     }
 
@@ -427,6 +419,7 @@ public sealed class MainForm
         {
             if (Math.Abs(all.Width - w) <= 4) _waitFor = null;
         }
+        else if (_late.Full > 0 && Math.Abs(all.Width - _late.Full) <= 4) (_beside, _late) = (_late.Beside, default);
         if (_waitFor is null) _dashWide = Math.Max(100, all.Width - TabWide - _beside);
         _dash.Bounds = new(0, 0, _dashWide, all.Height);
         float k = _dash.K;
@@ -513,7 +506,7 @@ public sealed class MainForm
         if ((Window.Screens.Primary ?? Window.Screens.All.FirstOrDefault()) is { } p)
         {
             double s = p.Scaling, left = p.WorkingArea.X / s, top = p.WorkingArea.Y / s, wide = p.WorkingArea.Width / s, high = p.WorkingArea.Height / s;
-            double bar = 32, h = Math.Min(990, high - bar), k = h / 900, w = Math.Min(1440, wide - 30), drawer = 420 * k + 2;
+            double bar = 32, h = Math.Min(990, high - bar), k = h / 925, w = Math.Min(1440, wide - 30), drawer = 420 * k + 2;
             if (wide - 30 - drawer >= 1360 * k) w = Math.Min(w, wide - 30 - drawer);
             (Window.Width, Window.Height) = (w + 30, h);
             double x = Math.Min((wide - w - 30) / 2, wide - w - 30 - drawer); // it never moves by itself, so start where a drawer fits beside it
@@ -531,6 +524,7 @@ public sealed class MainForm
             _sensors.Start();
             Task.Run(() => { var kind = Specs.MemoryKind(); Dispatcher.UIThread.Post(() => MemoryKind = kind); });
             _agents.Start();
+            LookForPowerDown();
             if (Mac.Translated)
             {
                 Verdict = "Please use the Apple silicon (M-series) version on this Mac";
@@ -541,6 +535,7 @@ public sealed class MainForm
         Window.Closing += (_, e) =>
         {
             _closing = true;
+            PowerNote.Clear(); // the PC may be on its way down, but because someone asked for it
             if (_run is null) { _sensors.Dispose(); _agents.Dispose(); return; }
             e.Cancel = true; // shut the test down first; it closes the window when done
             Stop("Window closed");
@@ -567,7 +562,7 @@ public sealed class MainForm
         var own = _disks.Find(d => d.Now.System)?.Now;
         var s = new Sample(DateTime.Now, Mac.CpuPercent(), mem.Percent, t.Cpu, t.Gpu)
         {
-            CpuGhz = t.CpuGhz, Disk = own?.Busy, ReadMb = own?.ReadMb, WriteMb = own?.WriteMb, DriveTemp = own?.Temp, DriveHealth = own?.Health ?? "", DriveLife = own?.Life, RamTemp = t.RamTemp, MacWatts = t.MacWatts, Battery = t.Battery?.Percent, GpuMhz = t.GpuMhz, GpuLoad = t.GpuLoad, GpuWatts = t.GpuWatts, CpuWatts = t.CpuWatts, Fps = _gpuTest?.Fps, NewErrors = fresh,
+            CpuGhz = t.CpuGhz, Disk = own?.Busy, ReadMb = own?.ReadMb, WriteMb = own?.WriteMb, DriveTemp = own?.Temp, DriveHealth = own?.Health ?? "", DriveLife = own?.Life, RamTemp = t.RamTemp, Vram = t.Vram, MacWatts = t.MacWatts, Battery = t.Battery?.Percent, GpuMhz = t.GpuMhz, GpuLoad = t.GpuLoad, GpuWatts = t.GpuWatts, CpuWatts = t.CpuWatts, Fps = _gpuTest?.Fps, NewErrors = fresh,
             MemUsedGb = mem.UsedGb, MemTotalGb = mem.TotalGb, DriveUsedGb = space.UsedGb, DriveTotalGb = space.TotalGb,
         };
         foreach (var gone in _temps.Where(x => t.Temps.All(n => n.Name != x.Name))) gone.Add(null);
@@ -592,13 +587,13 @@ public sealed class MainForm
         try
         {
             _csv?.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"{s.Time:yyyy-MM-dd HH:mm:ss},{s.Cpu:0.0},{s.Mem:0.0},{mem.UsedGb:0.00},{s.CpuTemp:0.0},{s.GpuTemp:0.0},{s.CpuGhz:0.00},{s.GpuMhz:0},{s.GpuLoad:0},{s.GpuWatts:0.0},{s.Disk:0},{s.Fps:0.0},{s.CpuWatts:0.0},{Errors},{s.ReadMb:0.0},{s.WriteMb:0.0},{s.DriveTemp:0},{s.RamTemp:0},{s.MacWatts:0.0},{s.Battery:0}"));
+                $"{s.Time:yyyy-MM-dd HH:mm:ss},{s.Cpu:0.0},{s.Mem:0.0},{mem.UsedGb:0.00},{s.CpuTemp:0.0},{s.GpuTemp:0.0},{s.CpuGhz:0.00},{s.GpuMhz:0},{s.GpuLoad:0},{s.GpuWatts:0.0},{s.Disk:0},{s.Fps:0.0},{s.CpuWatts:0.0},{Errors},{s.ReadMb:0.0},{s.WriteMb:0.0},{s.DriveTemp:0},{s.RamTemp:0},{s.MacWatts:0.0},{s.Battery:0},{s.Vram?.Percent:0},{s.Vram?.Temp:0}"));
         }
         catch (IOException e) { Log("Logging stopped: " + e.Message); _csv = null; }
 
-        var tooHot = Heat.Tick(s, CpuLimit, CpuAmber, GpuLimit, GpuAmber, t.CpuThrottled, t.GpuThrottled, CpuChoice > 0, _gpuTest?.Fps > 0, _driveTest != null, HaltOnError, Log);
+        var tooHot = Heat.Tick(s, CpuLimit, CpuAmber, GpuLimit, GpuAmber, t.CpuThrottled, t.GpuThrottled, CpuChoice > 0 && Steady(t.CpuThrottled), _gpuTest?.Fps > 0 && Steady(t.GpuThrottled), _driveTest != null, HaltOnError, Log);
         if (tooHot != "") Stop(tooHot);
-        else if (DateTime.Now >= _ends) Stop("");
+        else if (TimeUp) Stop("");
     }
 
     void Stop(string why)
@@ -612,10 +607,16 @@ public sealed class MainForm
 
     async Task RunAsync()
     {
-        if (CpuChoice <= 0 && GpuChoice <= 0 && SsdChoice <= 0 && !MemoryOn)
+        if (CpuChoice <= 0 && GpuChoice <= 0 && SsdChoice <= 0 && !MemoryOn && !VramOn)
         {
             Verdict = "Nothing selected to test";
             Log("Not started: everything is off. Turn on Memory, CPU, 3D GPU or SSD first.");
+            return;
+        }
+        if (PowerOn && CpuChoice <= 0 && GpuChoice <= 0)
+        {
+            Verdict = "The power test needs the CPU or 3D test";
+            Log("Not started: the power swing test needs the CPU test or the 3D test, better both. Turn one of them on.");
             return;
         }
         if (SsdChoice > 0 && DriveTest.Fit(DriveLevel.All[SsdChoice - 1]) < 1)
@@ -631,6 +632,7 @@ public sealed class MainForm
         Totals = "";
         foreach (var a in new Array[] { _checked, _macFound }) Array.Clear(a);
         Heat.Reset();
+        ResetExtras();
         (_chosen[0], _chosen[1], _chosen[2], _chosen[3]) = (CpuChoice > 0, MemoryOn, GpuChoice > 0, SsdChoice > 0);
         _seenEvents.Clear();
         foreach (var w in Workers) w.Reset();
@@ -648,7 +650,7 @@ public sealed class MainForm
                 csvPath = Path.Combine(LogDir, $"run_{_started:yyyy-MM-dd_HH-mm-ss}.csv");
                 _text = new StreamWriter(Path.ChangeExtension(csvPath, ".log")) { AutoFlush = true };
                 _csv = new StreamWriter(csvPath) { AutoFlush = true };
-                _csv.WriteLine("time,cpu_percent,memory_percent,memory_used_gb,cpu_temp_c,gpu_temp_c,cpu_ghz,gpu_mhz,gpu_load_percent,gpu_watts,disk_busy_percent,fps,cpu_watts,errors,drive_read_mb_s,drive_write_mb_s,drive_temp_c,ram_temp_c," + Mac.Pc.ToLowerInvariant() + "_watts,battery_percent");
+                _csv.WriteLine("time,cpu_percent,memory_percent,memory_used_gb,cpu_temp_c,gpu_temp_c,cpu_ghz,gpu_mhz,gpu_load_percent,gpu_watts,disk_busy_percent,fps,cpu_watts,errors,drive_read_mb_s,drive_write_mb_s,drive_temp_c,ram_temp_c," + Mac.Pc.ToLowerInvariant() + "_watts,battery_percent,vram_percent,vram_temp_c");
             }
             catch (Exception e) { csvPath = null; Log("No log file: " + e.Message); }
 
@@ -656,7 +658,8 @@ public sealed class MainForm
             Log($"{Mac.Chip}, {(Mac.Pc == "Mac" ? "macOS " : "")}{Mac.Version}");
             Log($"Levels: CPU {Levels[CpuChoice]}, memory {(MemoryOn ? "On" : "Off")}, 3D GPU {Levels[GpuChoice]}, SSD {Levels[SsdChoice]}, for {Span(TimeSpan.FromMinutes(Minutes))}");
             Log($"STARTED for {Span(TimeSpan.FromMinutes(Minutes))}. Stops at CPU {CpuLimit:0}°C, GPU {GpuLimit:0}°C{(HaltOnError ? " or on the first error" : "; errors are counted, not stopped on")}.");
-            var cpu = CpuChoice > 0 ? CpuLevel.All[CpuChoice - 1] : null;
+            var cpu = CpuChoice > 0 ? PowerOn ? CpuLevel.Swing : CpuLevel.All[CpuChoice - 1] : null;
+            if (VramOn || PowerOn) Log($"Also on: {string.Join(", ", new[] { VramOn ? "video memory test" : "", PowerOn ? "power swing test" : "" }.Where(x => x != ""))}");
             int ram = MemoryOn ? MemoryShare : 0;
             _test = await Task.Run(() => new StressTest(cpu, ram, Log));
             if (_sensors.Latest.Cpu is null)
@@ -674,12 +677,14 @@ public sealed class MainForm
                 catch (Exception e) { Log("SSD test did not start: " + e.Message); }
             }
 
+            await StartExtras(csvPath is null ? "" : Path.ChangeExtension(csvPath, ".log"), run.Token);
             await Task.Delay(Timeout.Infinite, run.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception e) { Log("Error: " + e.Message); }
         finally
         {
+            await EndExtras();
             if (_gpuTest is { } gt)
             {
                 _gpuTest = null;
@@ -692,7 +697,7 @@ public sealed class MainForm
                 var drive = _driveTest;
                 await Task.Run(() => { test.Dispose(); drive?.Dispose(); });
                 _done = (test.CpuErrors, test.MemoryErrors, drive?.Errors ?? 0);
-                Totals = TotalsText(test, drive);
+                Totals = TotalsText(test, drive) + _extraTotals;
                 NoteChecked(test, drive);
                 _driveTest = null;
                 if (drive != null) Log("SSD test file removed");
@@ -719,9 +724,10 @@ public sealed class MainForm
     {
         Elapsed = DateTime.Now - _started;
         foreach (var st in Stats) st.Add(st.Get(s));
-        if (_test is { } t) Totals = TotalsText(t, _driveTest);
+        if (_test is { } t) Totals = TotalsText(t, _driveTest) + _extraTotals;
         NoteChecked(_test, _driveTest);
         if (_gpuTest is { } g) _gpuErrors = Math.Max(_gpuErrors, g.Errors);
+        TrackExtras();
         if ((int)Elapsed.TotalSeconds % 15 == 14) _ = CheckMac();
         if (HaltOnError && Errors > 0) { Stop("HALTED: an error was found"); return; }
         // A heartbeat, so the log alone tells the story
@@ -747,9 +753,9 @@ public sealed class MainForm
         Heat.End();
         long errors = Errors;
         Failed = errors > 0;
-        Verdict = Failed ? $"FAIL{(_why.StartsWith("HALTED") ? ", halted" : "")}: {errors} error{(errors == 1 ? "" : "s")}" : Heat.Red ? $"HEAT: {Heat.Line}" : _why == "" ? Word == "INCOMPLETE" ? "INCOMPLETE: no errors, but not tested: " + string.Join(", ", PartNames.Where((_, n) => PartState(n) == "NOT RUN")) : "STABLE: no errors" : "Stopped early, no errors";
+        Verdict = Failed ? $"FAIL{(_why.StartsWith("HALTED") ? ", halted" : "")}: {errors} error{(errors == 1 ? "" : "s")}" : Heat.Red ? $"HEAT: {Heat.Line}" : _why == "" ? Word == "INCOMPLETE" ? "INCOMPLETE: no errors, but not tested: " + string.Join(", ", Parts.Where(n => PartState(n) == "NOT RUN").Select(n => PartNames[n])) : "STABLE: no errors" : "Stopped early, no errors";
         Log($"{Verdict}. Ran {Span(Elapsed)}. {Totals}");
-        Log($"Result: {Word}. " + string.Join(", ", PartNames.Select((p, n) => $"{p} {PartState(n)}")));
+        Log($"Result: {Word}. " + string.Join(", ", Parts.Select(n => $"{PartNames[n]} {PartState(n)}")));
         foreach (var line in Heat.Summary()) Log(line);
         foreach (var st in Stats.Where(x => x.Count > 0)) Log($"  {st.Name}: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");
         foreach (var (_, st) in Fans.Where(f => f.Stat.Count > 0)) Log($"  {st.Name} speed: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");

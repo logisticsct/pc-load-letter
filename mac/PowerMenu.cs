@@ -7,7 +7,7 @@ namespace PCLoadMonitor;
 /// <summary>What the POWER drawer shows: watts, the battery, and every power sensor that was found.</summary>
 public sealed class PowerMenu : Control
 {
-    const int W = 320, H = 468, ListTop = 214, Line = 17;
+    const int W = 320, H = 468, ListTop = 298, Line = 17;
     readonly MainForm _main;
     int _top; // first line of the list on show
 
@@ -18,6 +18,14 @@ public sealed class PowerMenu : Control
 
     float K => Width / (float)W;
     static int Fits => (H - 26 - ListTop) / Line;
+
+    RectangleF _switch;
+    protected override void OnMouseMove(MouseEventArgs e) { Cursor = !_main.Running && _switch.Contains(e.X / K, e.Y / K) ? Cursors.Hand : Cursors.Default; base.OnMouseMove(e); }
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (!_main.Running && _switch.Contains(e.X / K, e.Y / K)) _main.PowerOn = !_main.PowerOn;
+    }
 
     protected override void OnMouseWheel(MouseEventArgs e) { _top -= Math.Sign(e.Delta) * 3; Invalidate(); }
 
@@ -74,8 +82,27 @@ public sealed class PowerMenu : Control
         Say(whole is { Stat.Now: { } w } ? $"{w:0} W" : parts is { } p2 ? $"{p2:0} W" : "-- W", big, whole != null || parts != null ? Theme.Accent : Theme.Muted, 23, 63);
         Say(whole != null ? _main.Battery is { PluggedIn: false } ? "Running on the battery" : _main.Battery is { AdapterWatts: { } a } ? $"Plugged in, {a:0} W adapter" : $"Measured by the {Mac.Pc} itself" : $"Not the whole {Mac.Pc}: no sensor for that found", small, Theme.Muted, 24, 99);
 
+        // The power swing test
+        var swing = new RectangleF(12, 126, W - 24, 76);
+        Box(swing);
+        Say("POWER SWING TEST", bold, Theme.Ink, 24, 137, 176);
+        _switch = new(212, 132, 86, 24);
+        bool on = _main.PowerOn, can = !_main.Running;
+        using (var p = Ui.Rounded(_switch, 7)) using (var back = new SolidBrush(Theme.Page)) using (var edge = new Pen(Theme.Edge)) { g.FillPath(back, p); g.DrawPath(edge, p); }
+        var chosen = new RectangleF(on ? 256 : 215, 135, 39, 18);
+        using (var p = Ui.Rounded(chosen, 5)) using (var fill = new SolidBrush(on ? can ? Theme.Accent : Theme.Muted : Theme.Track)) g.FillPath(fill, p);
+        using (var mid = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+        {
+            using var off = new SolidBrush(on ? Theme.Muted : Theme.Ink);
+            using var yes = new SolidBrush(on ? Theme.On(can ? Theme.Accent : Theme.Muted) : Theme.Muted);
+            Lang.Put(g, "Off", on ? text : bold, off, new RectangleF(215, 135, 39, 18), mid);
+            Lang.Put(g, "On", on ? bold : text, yes, new RectangleF(256, 135, 39, 18), mid);
+        }
+        Say("Jumps between idle and full load.", small, Theme.Muted, 24, 165, W - 48);
+        Say("Can shut a weak PC off: save your work first.", small, Theme.Muted, 24, 181, W - 48);
+
         // Battery
-        var cells = new RectangleF(12, 126, W - 24, 70);
+        var cells = new RectangleF(12, 210, W - 24, 70);
         Box(cells);
         var b0 = _main.Battery;
         (string Name, string Value, string State, Color Tone)[] three = b0 is null ? [("BATTERY", "--", _main.SensorStatus == "OK" ? "none found" : "reading", Theme.Muted), ("HEALTH", "--", "", Theme.Muted), ("CYCLES", "--", "", Theme.Muted)] :
@@ -96,9 +123,9 @@ public sealed class PowerMenu : Control
 
         // Everything
         var lines = Lines();
-        Right("now", small, Theme.Faint, 206, 200);
-        Right("low", small, Theme.Faint, 256, 200);
-        Right("high", small, Theme.Faint, 306, 200);
+        Right("now", small, Theme.Faint, 206, 284);
+        Right("low", small, Theme.Faint, 256, 284);
+        Right("high", small, Theme.Faint, 306, 284);
         if (lines.Count == 0)
         {
             using var b = new SolidBrush(Theme.Muted);

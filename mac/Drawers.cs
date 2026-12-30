@@ -152,7 +152,7 @@ public sealed class GpuMenu : Control
 public sealed class SettingsMenu : Control
 {
     public const int W = 320, H = 468;
-    const float Top = 44, Line = 33;
+    const float Top = 42, Line = 30;
     static readonly int[] Lengths = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1080, 1440];
     readonly MainForm _main;
     readonly (string Name, Func<string> Value, Func<int, bool> Step, bool Test)[] _rows;
@@ -175,6 +175,7 @@ public sealed class SettingsMenu : Control
             ("CPU test", () => levels[main.CpuChoice], by => Move(main.CpuChoice, by, 4, i => main.CpuChoice = i), true),
             ($"SSD test ({Mac.Pc} drive)", () => levels[main.SsdChoice], by => Move(main.SsdChoice, by, 4, i => main.SsdChoice = i), true),
             ("Memory test", () => main.MemoryOn ? "On" : "Off", by => { main.MemoryOn = !main.MemoryOn; return true; }, true),
+            ("Video memory test", () => main.VramOn ? "On" : "Off", by => { main.VramOn = !main.VramOn; return true; }, true),
             ("Memory (% of free)", () => $"{main.MemoryShare}%", by => { main.MemoryShare = Math.Clamp(main.MemoryShare + by * 5, 5, 90); return true; }, true),
             ("Run for", () => main.Minutes >= 60 ? main.Minutes % 60 == 0 ? $"{main.Minutes / 60} h" : $"{main.Minutes / 60} h {main.Minutes % 60}" : $"{main.Minutes} min", by => { main.Minutes = by > 0 ? Lengths.FirstOrDefault(l => l > main.Minutes, 1440) : Lengths.LastOrDefault(l => l < main.Minutes, 1); return true; }, true),
             ("Stop if CPU hits", () => $"{main.CpuLimit:0}°C", by => { main.CpuLimit = Math.Clamp(main.CpuLimit + by, 60, 115); return true; }, false),

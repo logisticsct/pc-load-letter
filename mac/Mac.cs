@@ -104,6 +104,25 @@ public static unsafe class Mac
         return Math.Max(1, Math.Min((m.TotalGb - m.UsedGb) * 0.5, m.TotalGb * 0.6)) * gb;
     }
 
+    /// <summary>How much of the graphics card's own memory is free, in bytes. Half of it if macOS does not say.</summary>
+    public static double FreeVideoMemory(uint vendor)
+    {
+        if (Is)
+            foreach (var card in Io.All("IOAccelerator"))
+                try
+                {
+                    if (Io.Above(card, "VRAM,totalMB") is not long mb || mb <= 256) continue;
+                    var s = Io.Get(card, "PerformanceStatistics") as Dictionary<string, object?>;
+                    double all = mb * 1048576.0, used = (s?.GetValueOrDefault("inUseVidMemoryBytes") ?? s?.GetValueOrDefault("vramUsedBytes")) is long u ? u : all / 2;
+                    return Math.Max(0, all - used);
+                }
+                finally { _ = Io.IOObjectRelease(card); }
+        return 0;
+    }
+
+    /// <summary>A name for the time since the Mac was started, new at every start.</summary>
+    public static string? BootId => Is ? Text("kern.bootsessionuuid") : null;
+
     /// <summary>Asks for the fast cores. Without it an M-series chip may leave a background thread on the slow ones.</summary>
     public static void FastCores() { if (Is) _ = pthread_set_qos_class_self_np(0x19, 0); } // user-initiated
 

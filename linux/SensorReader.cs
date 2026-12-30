@@ -206,8 +206,12 @@ sealed class SensorReader
         (_rank, _card) = (rank, label);
         // The one that is built into the processor shares its temperature sensor's fate, but not its name
         (r.Gpu, r.GpuLoad, r.GpuMhz, r.GpuWatts) = (temp, load, mhz is > 0 ? mhz : null, watts);
+        // Graphics inside the processor also say "vram", but that is a piece of the RAM: only a card has a sensor for its memory's temperature
+        double? own = Linux.Number(c.Device + "/mem_info_vram_total"), speed = c.Inputs.FirstOrDefault(i => i.Kind == "freq" && i.Label == "mclk") is { File: { } mf } ? Linux.Number(mf) / 1e6 : null;
+        r.Vram = own is > 0 && At("mem") is { } warm ? new(Linux.Number(c.Device + "/mem_info_vram_used") / Gb, own / Gb, Sane(warm) ? warm : null, speed, Linux.Text(c.Device + "/product_name") ?? "") : null;
     }
 
+    const double Gb = 1024.0 * 1024 * 1024;
     readonly Dictionary<string, (double Asleep, long At)> _sleep = [];
 
     /// <summary>Graphics inside an Intel processor: speed, and how much of the time they were awake. Their temperature is the processor's.</summary>
@@ -246,6 +250,7 @@ sealed class SensorReader
         _card = best.Name; // this one runs the 3D test, whatever else is in the PC
         (r.Gpu, r.GpuLoad, r.GpuMhz, r.GpuWatts) = (best.Temp, best.Load, best.Mhz, best.Watts);
         r.GpuThrottled = best.Slowed;
+        r.Vram = new(best.MemoryUsed / Gb, best.MemoryBytes / Gb, best.MemoryTemp, best.MemoryMhz, best.Name);
     }
 
     // ---- processor ----

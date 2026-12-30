@@ -19,6 +19,8 @@ public sealed record Readings
     public double? GpuWatts { get; set; }
     public double? CpuWatts { get; set; }
     public double? RamTemp { get; set; }
+    /// <summary>Only for graphics with memory of their own.</summary>
+    public VramInfo? Vram { get; set; }
     /// <summary>Whether the chip or the system says that heat is slowing it down. Empty where nothing says.</summary>
     public bool? CpuThrottled { get; set; }
     public bool? GpuThrottled { get; set; }
@@ -359,6 +361,7 @@ sealed class SensorReader
                 {
                     best = (amd ? 1000 : 0) + l;
                     r.GpuLoad = Math.Clamp(l, 0, 100);
+                    if (amd && Io.Above(card, "VRAM,totalMB") is long mb and > 256) r.Vram = new((s.Number("inUseVidMemoryBytes") ?? s.Number("vramUsedBytes")) / 1073741824, mb / 1024.0, null, s.Number("Memory Clock(MHz)"), "");
                     if (s.Number("Core Clock(MHz)") is > 0 and var mhz) r.GpuMhz = mhz;
                     if (s.Number("Total Power(W)") is > 0 and var w) r.GpuWatts = w;
                     if (s.Number("Temperature(C)") is > 5 and < 130 and var t) r.Gpu ??= t;

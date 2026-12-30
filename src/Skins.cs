@@ -44,6 +44,12 @@ public sealed record Skin(string Name, bool Dark)
     public bool Raccoon { get; init; }
     /// <summary>Louie the Doberman takes the printer's place, in 3D and in the pictures.</summary>
     public bool Louie { get; init; }
+    /// <summary>Every word in bold.</summary>
+    public bool Bold { get; init; }
+    /// <summary>How thick the outlines are.</summary>
+    public float Line { get; init; } = 1;
+    /// <summary>The picture that stands for the app in this skin, instead of the printer.</summary>
+    public string? Mascot { get; init; }
     /// <summary>Draws Trim over the card's edge instead of inside it.</summary>
     public bool Outside { get; init; }
     /// <summary>How solid the cards are, 0 to 255; less lets the backdrop show through.</summary>
@@ -181,6 +187,9 @@ public sealed record Skin(string Name, bool Dark)
     };
 
     static readonly Skin NeuraleseEnglish = Neuralese with { Name = "Neuralese English", Words = 0 };
+    static readonly Dictionary<string, Image> Pics = [];
+    /// <summary>One of a skin's own pictures, read when it is first needed.</summary>
+    public static Image Pic(string name) { lock (Pics) return Pics.TryGetValue(name, out var i) ? i : Pics[name] = Image.FromStream(typeof(Skin).Assembly.GetManifestResourceStream(name)!); }
     public static readonly Skin[] All = [Inkjet, Graphite, Ember, Purple, Christmas, Billiam, Coons, Doberman, Neuralese, NeuraleseEnglish];
 
     // ---- decorations ----

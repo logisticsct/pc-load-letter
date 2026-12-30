@@ -23,7 +23,7 @@ public static class Lang
     static readonly Dictionary<string, string[]> Exact = [];
     static readonly List<(Regex Fits, string Longest, string[] Texts)> Patterns = [];
     static readonly ConcurrentDictionary<string, string> Known = [];
-    static readonly string[] Labels = ["CPU", "GPU", "Memory", "SSD", "3D", "Sensors", "Status"]; // what a line in the log is about
+    static readonly string[] Labels = ["CPU", "GPU", "Video memory", "Memory", "SSD", "3D", "Sensors", "Status"]; // what a line in the log is about
 #if LANGCHECK
     public static readonly ConcurrentDictionary<string, bool> Missing = [];
 #endif

@@ -21,6 +21,7 @@ public sealed record Sample(DateTime Time, double Cpu, double Mem, double? CpuTe
     public string DriveHealth { get; init; } = "";
     public int? DriveLife { get; init; }
     public double? RamTemp { get; init; }
+    public VramInfo? Vram { get; init; }
     public double? Volts12 { get; init; }
     public double? Volts5 { get; init; }
     public double? Volts3 { get; init; }
@@ -77,7 +78,7 @@ public sealed class Worker(int id)
     }
 }
 
-public sealed class MainForm : Form
+public sealed partial class MainForm : Form
 {
     static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PC Load Letter");
     static readonly string LogDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PC Load Letter");
@@ -94,12 +95,17 @@ public sealed class MainForm : Form
     readonly ComboBox _ssd = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
     readonly ComboBox _cpuLevel = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
     readonly ComboBox _gpu = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
+    readonly ComboBox _vram = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
     readonly ComboBox _memory = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122, BackColor = Theme.Surface, ForeColor = Theme.Ink };
     readonly ComboBox _skin = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 122 };
     readonly Label _driver = new() { Size = new Size(280, 34), Margin = new Padding(3, 10, 3, 3) };
     readonly Button _install = new() { Text = "Install driver", AutoSize = true, FlatStyle = FlatStyle.Flat }, _remove = new() { Text = "Remove driver", AutoSize = true, FlatStyle = FlatStyle.Flat };
     bool _exporting;
     readonly CheckBox _keep = new() { Text = "Keep the CPU temp driver installed", AutoSize = true };
+    readonly CheckBox _look = new() { Text = "Check for updates when the app opens", AutoSize = true, Margin = new Padding(3, 12, 3, 3) };
+    readonly Label _news = new() { AutoSize = true, MaximumSize = new Size(286, 0), Margin = new Padding(3, 2, 3, 4) };
+    readonly Button _check = new() { AutoSize = true, FlatStyle = FlatStyle.Flat };
+    readonly Updates _updates = new(Path.Combine(DataDir, "no-update-check"));
     readonly Dashboard _dash;
     readonly SidePanel _panel, _powerPanel, _fansPanel, _gpuPanel;
     readonly FansMenu _fansMenu;
@@ -198,6 +204,46 @@ public sealed class MainForm : Form
         _remove.Enabled = version != null && !InstallingDriver && !Running;
     }
 
+    // ---- updates ----
+
+    void ShowUpdate()
+    {
+        var (say, color) = _updates.Now switch
+        {
+            Updates.State.Checking => ("Checking for updates", Theme.Muted),
+            Updates.State.Latest => ($"You have the latest version, {Application.ProductVersion}", Theme.Mint),
+            Updates.State.Found => ($"Version {_updates.Newer!.Version} is available", Theme.Accent),
+            Updates.State.Offline => ("Connect to the internet to check for updates", Theme.Muted),
+            Updates.State.Trouble => ("GitHub gave no usable answer. Try again later", Theme.Muted),
+            _ => ($"Version {Application.ProductVersion}, not checked", Theme.Muted),
+        };
+        bool found = _updates.Now == Updates.State.Found;
+        (_news.Text, _news.ForeColor) = (Lang.T(say), color);
+        _news.RightToLeft = Lang.Arabic(_news.Text) ? RightToLeft.Yes : RightToLeft.No;
+        _check.Text = Lang.T(found ? "Update..." : "Check now");
+        (_check.BackColor, _check.ForeColor) = found ? (Theme.Button, Theme.On(Theme.Button)) : (Theme.Raised, Theme.Ink);
+        _check.Enabled = !Running && _updates.Now != Updates.State.Checking; // nothing but the test while a test runs
+        _panel.Place(); // the text may now take another line
+    }
+
+    async Task CheckForUpdates()
+    {
+        var check = _updates.Check();
+        ShowUpdate();
+        await check;
+        if (_closing) return;
+        ShowUpdate();
+        OfferUpdate();
+    }
+
+    /// <summary>Not during a test: then Settings shows it, and the button there opens the window later.</summary>
+    void OfferUpdate()
+    {
+        if (_updates.Newer is not { } newer || Running || _closing) return;
+        using var window = new UpdateWindow(_updates, newer) { TopMost = _dash.TopMost };
+        if (window.ShowDialog(_dash) == DialogResult.OK) _dash.Close(); // the new version is starting
+    }
+
     /// <summary>Puts the current skin on this window's controls and redraws the dashboard.</summary>
     void ApplySkin()
     {
@@ -224,12 +270,13 @@ public sealed class MainForm : Form
         Ui.TitleBar(this);
         Ui.ScrollBar(_log);
         Invalidate(true);
+        ShowUpdate();
         _dash.SkinChanged();
     }
 
     public string Verdict { get; private set; } = "";
     public bool Failed { get; private set; }
-    public long Errors => (_test?.CpuErrors ?? _done.Cpu) + (_test?.MemoryErrors ?? _done.Memory) + (_driveTest?.Errors ?? _done.Drive) + _windowsErrors + _windowsFound.Sum() + _gpuErrors;
+    public long Errors => (_test?.CpuErrors ?? _done.Cpu) + (_test?.MemoryErrors ?? _done.Memory) + (_driveTest?.Errors ?? _done.Drive) + _windowsErrors + _windowsFound.Sum() + _gpuErrors + VramErrors;
     public string MemoryNow => _test?.MemoryNow ?? "";
     public bool SensorsStopped => _sensors.Stopped;
     public void StartSensors() => _sensors.Start();
@@ -298,28 +345,14 @@ public sealed class MainForm : Form
     public string SensorStatus => _sensors.Status;
     public IReadOnlyList<Stat> Stats { get; private set; } = [];
     public string Totals { get; private set; } = "";
-    /// <summary>What the test covers. Windows only names the part for some of the faults it records; the rest count for the PC as a whole.</summary>
-    public static readonly string[] PartNames = ["CPU", "RAM", "GPU", "SSD"];
-    readonly bool[] _chosen = new bool[4], _checked = new bool[4];
-    readonly int[] _windowsFound = new int[4];
+    readonly int[] _windowsFound = new int[6];
     /// <summary>What heat does to the test. The number is where chips that do not say so themselves can be expected to slow down.</summary>
     public readonly Heat Heat = new(88, 80);
 
     public long PartErrors(int part) => _windowsFound[part] + part switch
     {
-        0 => _test?.CpuErrors ?? _done.Cpu, 1 => _test?.MemoryErrors ?? _done.Memory, 2 => _gpuErrors, _ => _driveTest?.Errors ?? _done.Drive,
+        0 => _test?.CpuErrors ?? _done.Cpu, 1 => _test?.MemoryErrors ?? _done.Memory, 2 => _gpuErrors, 3 => _driveTest?.Errors ?? _done.Drive, Vram => VramErrors, _ => 0,
     };
-    /// <summary>OK, FAIL, HEAT, OFF, WAIT (nothing checked yet), NOT RUN, or -- before the first run.</summary>
-    public string PartState(int part) => Stats.Count == 0 ? "--" : PartErrors(part) > 0 ? "FAIL" : Heat.At(part) ? "HEAT" : !_chosen[part] ? "OFF" : _checked[part] ? "OK" : _run is { IsCancellationRequested: false } ? "WAIT" : "NOT RUN";
-    /// <summary>The whole PC in a word. STABLE needs every chosen part to have been checked without an error.</summary>
-    public string Word
-    {
-        get
-        {
-            var all = Enumerable.Range(0, 4).Select(PartState).ToList();
-            return Stats.Count == 0 ? "READY" : Errors > 0 ? "FAIL" : all.Contains("HEAT") ? "HEAT" : all.Contains("WAIT") ? "TESTING" : all.Contains("NOT RUN") ? "INCOMPLETE" : "STABLE";
-        }
-    }
     public bool StoppedEarly => !Running && _why != "";
 
     void NoteChecked(StressTest? t, DriveTest? d)
@@ -345,6 +378,7 @@ public sealed class MainForm : Form
         new("CPU load", "%", x => x.Cpu), new("GPU load", "%", x => x.GpuLoad),
         new("12V rail", "V", x => x.Volts12), new("5V rail", "V", x => x.Volts5), new("3.3V rail", "V", x => x.Volts3), new("Whole PC power", "W", x => x.PcWatts),
         new("RAM temp", "°C", x => x.RamTemp),
+        new("VRAM used", "%", x => x.Vram?.Percent), new("VRAM temp", "°C", x => x.Vram?.Temp),
         new("Drive temp", "°C", x => x.DriveTemp), new("Drive read", "MB/s", x => x.ReadMb), new("Drive write", "MB/s", x => x.WriteMb), new("Drive busy", "%", x => x.Disk),
     ];
     readonly Stat[] _sinceOpened = NewStats();
@@ -370,6 +404,8 @@ public sealed class MainForm : Form
     public double GpuAmber => Heat.AmberFrom(GpuLimit, 85);
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public int SsdChoice { get => _ssd.SelectedIndex; set => _ssd.SelectedIndex = value; }
+    void ChoicesChanged() { _vram.SelectedIndex = VramOn ? 1 : 0; _powerMenu.Invalidate(); _dash.Refreshed(); }
+    string LowestRail() => Stats.Count > 0 && Reading("12V rail") is { Count: > 0 } v ? $", 12V never below {v.Min.ToString("0.00", CultureInfo.InvariantCulture)} V" : "";
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public int CpuChoice { get => _cpuLevel.SelectedIndex; set => _cpuLevel.SelectedIndex = value; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -505,6 +541,11 @@ public sealed class MainForm : Form
         _memory.Items.AddRange(["Off", "On"]);
         _memory.SelectedIndex = 1;
         Row("Memory test", _memory);
+        _vram.Items.AddRange(["Off", "On"]);
+        _vram.SelectedIndex = 0; // off unless asked for
+        Row("Video memory test", _vram);
+        _vram.SelectedIndexChanged += (_, _) => { if (VramOn != _vram.SelectedIndex > 0) VramOn = _vram.SelectedIndex > 0; };
+        _ssd.SelectedIndexChanged += (_, _) => { SsdChosen(_ssd.SelectedIndex); _dash?.Refreshed(); };
         Row("Memory to test (% of free)", _ram);
         Row("Run for (minutes)", _minutes);
         Row("Stop if CPU hits (°C)", _cpuLimit);
@@ -524,11 +565,22 @@ public sealed class MainForm : Form
             ShowDriver();
         };
         Wide(_keep);
-        var more = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 4, 0, 0) };
+        _look.Checked = _updates.AtOpening;
+        _look.CheckedChanged += (_, _) =>
+        {
+            try { _updates.AtOpening = _look.Checked; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("Could not save that setting: " + e.Message); }
+        };
+        _check.Click += async (_, _) => { if (_updates.Newer is null) await CheckForUpdates(); else OfferUpdate(); };
+        Wide(_look);
+        Wide(_news);
+        Wide(_check);
+        var more = new FlowLayoutPanel { AutoSize = true, MaximumSize = new Size(296, 0), Margin = new Padding(0, 4, 0, 0) };
         more.Controls.Add(Link("History charts", ShowHistory));
         more.Controls.Add(Link("Export Specs", ExportSpecs));
         more.Controls.Add(Link("Credits", () => Credits.Open(_dash!)));
         more.Controls.Add(Link("Logs", OpenLogs));
+        more.Controls.Add(Link("About", () => About.Open(_dash!)));
         Wide(more);
 
         side = Column(4);
@@ -576,12 +628,16 @@ public sealed class MainForm : Form
             _sensors.Start();
             Task.Run(() => MemorySpeed = SystemStats.MemorySpeed());
             _agents.Start();
+            LookForPowerDown();
             Log("Ready. Nothing is running; press START when you are.");
+            _ = Updates.CleanUp();
+            if (_updates.AtOpening) _ = CheckForUpdates();
         };
         FormClosing += (_, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } }; // the app lives in the dashboard
         _dash.FormClosing += (_, e) =>
         {
             _closing = true;
+            PowerNote.Clear(); // the PC may be on its way down, but because someone asked for it
             if (_run is null) { _sensors.Dispose(); _agents.Dispose(); return; }
             e.Cancel = true; // shut the test down first; it closes the window when done
             Stop("Window closed");
@@ -596,7 +652,7 @@ public sealed class MainForm : Form
     {
         void Say(Control c)
         {
-            if (c is Label or Button or CheckBox && c != _driver && c.Text != "")
+            if (c is Label or Button or CheckBox && c != _driver && c != _news && c != _check && c.Text != "")
             {
                 var english = _words.TryGetValue(c, out var w) && w.Shown == c.Text ? w.English : c.Text;
                 _words[c] = (english, Lang.T(english));
@@ -619,6 +675,7 @@ public sealed class MainForm : Form
         Say(this);
         Say(_panel);
         ShowDriver();
+        ShowUpdate();
         _gpuTest?.Speak();
         foreach (var p in new[] { _panel, _powerPanel, _fansPanel, _gpuPanel }) p.Invalidate(true);
         _dash.Refreshed();
@@ -654,7 +711,7 @@ public sealed class MainForm : Form
         TakeDisks();
         var s = new Sample(DateTime.Now, _stats.CpuPercent(), mem.Percent, t.Cpu, t.Gpu)
         {
-            CpuGhz = ghz, Disk = disk, ReadMb = read, WriteMb = write, DriveTemp = t.DriveTemp, DriveHealth = t.DriveHealth ?? "", DriveLife = t.DriveLife, RamTemp = t.RamTemp, Volts12 = Rail(12)?.Stat.Now, Volts5 = Rail(5)?.Stat.Now, Volts3 = Rail(3.3)?.Stat.Now, PcWatts = WholePc?.Stat.Now, GpuMhz = t.GpuMhz, GpuLoad = t.GpuLoad, GpuWatts = t.GpuWatts, CpuWatts = t.CpuWatts, Fps = _gpuTest?.Fps, NewErrors = fresh,
+            CpuGhz = ghz, Disk = disk, ReadMb = read, WriteMb = write, DriveTemp = t.DriveTemp, DriveHealth = t.DriveHealth ?? "", DriveLife = t.DriveLife, RamTemp = t.RamTemp, Vram = t.Vram, Volts12 = Rail(12)?.Stat.Now, Volts5 = Rail(5)?.Stat.Now, Volts3 = Rail(3.3)?.Stat.Now, PcWatts = WholePc?.Stat.Now, GpuMhz = t.GpuMhz, GpuLoad = t.GpuLoad, GpuWatts = t.GpuWatts, CpuWatts = t.CpuWatts, Fps = _gpuTest?.Fps, NewErrors = fresh,
             MemUsedGb = mem.UsedGb, MemTotalGb = mem.TotalGb, DriveUsedGb = space.UsedGb, DriveTotalGb = space.TotalGb,
         };
         foreach (var (name, value) in t.Temps)
@@ -680,13 +737,14 @@ public sealed class MainForm : Form
         try
         {
             _csv?.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"{s.Time:yyyy-MM-dd HH:mm:ss},{s.Cpu:0.0},{s.Mem:0.0},{mem.UsedGb:0.00},{s.CpuTemp:0.0},{s.GpuTemp:0.0},{s.CpuGhz:0.00},{s.GpuMhz:0},{s.GpuLoad:0},{s.GpuWatts:0},{s.Disk:0},{s.Fps:0.0},{s.CpuWatts:0},{Errors},{s.ReadMb:0.0},{s.WriteMb:0.0},{s.DriveTemp:0},{s.RamTemp:0},{s.Volts12:0.00},{s.Volts5:0.00},{s.Volts3:0.00},{s.PcWatts:0}"));
+                $"{s.Time:yyyy-MM-dd HH:mm:ss},{s.Cpu:0.0},{s.Mem:0.0},{mem.UsedGb:0.00},{s.CpuTemp:0.0},{s.GpuTemp:0.0},{s.CpuGhz:0.00},{s.GpuMhz:0},{s.GpuLoad:0},{s.GpuWatts:0},{s.Disk:0},{s.Fps:0.0},{s.CpuWatts:0},{Errors},{s.ReadMb:0.0},{s.WriteMb:0.0},{s.DriveTemp:0},{s.RamTemp:0},{s.Volts12:0.00},{s.Volts5:0.00},{s.Volts3:0.00},{s.PcWatts:0},{s.Vram?.Percent:0},{s.Vram?.Temp:0}"));
         }
         catch (IOException e) { Log("Logging stopped: " + e.Message); _csv = null; }
 
-        var tooHot = Heat.Tick(s, CpuLimit, CpuAmber, GpuLimit, GpuAmber, t.CpuThrottled, Nvml.Throttled(), CpuChoice > 0, _gpuTest?.Fps > 0, _driveTest != null, HaltOnError, Log);
+        var gpuSlow = Nvml.Throttled();
+        var tooHot = Heat.Tick(s, CpuLimit, CpuAmber, GpuLimit, GpuAmber, t.CpuThrottled, gpuSlow, CpuChoice > 0 && Steady(t.CpuThrottled), _gpuTest?.Fps > 0 && Steady(gpuSlow), _driveTest != null, HaltOnError, Log);
         if (tooHot != "") Stop(tooHot);
-        else if (DateTime.Now >= _ends) Stop("");
+        else if (TimeUp) Stop("");
         else _status.Text = Lang.T($"Running, {Errors} errors, {Span(_ends - DateTime.Now)} left");
     }
 
@@ -702,10 +760,16 @@ public sealed class MainForm : Form
 
     async Task RunAsync()
     {
-        if (CpuChoice <= 0 && GpuChoice <= 0 && SsdChoice <= 0 && !MemoryOn)
+        if (CpuChoice <= 0 && GpuChoice <= 0 && SsdChoice <= 0 && !MemoryOn && !VramOn)
         {
             Verdict = "Nothing selected to test";
             Log("Not started: everything is off. Turn on Memory, CPU, 3D GPU or SSD first.");
+            return;
+        }
+        if (PowerOn && CpuChoice <= 0 && GpuChoice <= 0)
+        {
+            Verdict = "The power test needs the CPU or 3D test";
+            Log("Not started: the power swing test needs the CPU test or the 3D test, better both. Turn one of them on.");
             return;
         }
         if (SsdChoice > 0 && DriveTest.Fit(DriveLevel.All[SsdChoice - 1]) < 1)
@@ -721,6 +785,7 @@ public sealed class MainForm : Form
         Totals = "";
         foreach (var a in new Array[] { _checked, _windowsFound }) Array.Clear(a);
         Heat.Reset();
+        ResetExtras();
         (_chosen[0], _chosen[1], _chosen[2], _chosen[3]) = (CpuChoice > 0, MemoryOn, GpuChoice > 0, SsdChoice > 0);
         _seenEvents.Clear();
         foreach (var w in Workers) w.Reset();
@@ -739,14 +804,15 @@ public sealed class MainForm : Form
                 csvPath = Path.Combine(LogDir, $"run_{_started:yyyy-MM-dd_HH-mm-ss}.csv");
                 _text = new StreamWriter(Path.ChangeExtension(csvPath, ".log")) { AutoFlush = true };
                 _csv = new StreamWriter(csvPath) { AutoFlush = true };
-                _csv.WriteLine("time,cpu_percent,memory_percent,memory_used_gb,cpu_temp_c,gpu_temp_c,cpu_ghz,gpu_mhz,gpu_load_percent,gpu_watts,disk_busy_percent,fps,cpu_watts,errors,drive_read_mb_s,drive_write_mb_s,drive_temp_c,ram_temp_c,rail_12v,rail_5v,rail_3v3,pc_watts");
+                _csv.WriteLine("time,cpu_percent,memory_percent,memory_used_gb,cpu_temp_c,gpu_temp_c,cpu_ghz,gpu_mhz,gpu_load_percent,gpu_watts,disk_busy_percent,fps,cpu_watts,errors,drive_read_mb_s,drive_write_mb_s,drive_temp_c,ram_temp_c,rail_12v,rail_5v,rail_3v3,pc_watts,vram_percent,vram_temp_c");
             }
             catch (Exception e) { csvPath = null; Log("No log file: " + e.Message); }
 
             Log($"PC Load Letter {Application.ProductVersion} on {Environment.MachineName}");
             Log($"Levels: CPU {_cpuLevel.SelectedItem}, memory {_memory.SelectedItem}, 3D GPU {_gpu.SelectedItem}, SSD {_ssd.SelectedItem}, for {Span(TimeSpan.FromMinutes((double)_minutes.Value))}");
             Log($"STARTED for {Span(TimeSpan.FromMinutes((double)_minutes.Value))}. Stops at CPU {CpuLimit:0}°C, GPU {GpuLimit:0}°C{(HaltOnError ? " or on the first error" : "; errors are counted, not stopped on")}.");
-            var cpu = _cpuLevel.SelectedIndex > 0 ? CpuLevel.All[_cpuLevel.SelectedIndex - 1] : null;
+            var cpu = _cpuLevel.SelectedIndex > 0 ? PowerOn ? CpuLevel.Swing : CpuLevel.All[_cpuLevel.SelectedIndex - 1] : null;
+            if (VramOn || PowerOn) Log($"Also on: {string.Join(", ", new[] { VramOn ? "video memory test" : "", PowerOn ? "power swing test" : "" }.Where(x => x != ""))}");
             int ram = MemoryOn ? (int)_ram.Value : 0;
             _test = await Task.Run(() => new StressTest(cpu, ram, Log));
             if (_sensors.Latest.Cpu is null)
@@ -764,12 +830,14 @@ public sealed class MainForm : Form
                 catch (Exception e) { Log("SSD test did not start: " + e.Message); }
             }
 
+            await StartExtras(csvPath is null ? "" : Path.ChangeExtension(csvPath, ".log"), run.Token);
             await Task.Delay(Timeout.Infinite, run.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception e) { Log("Error: " + e.Message); }
         finally
         {
+            await EndExtras();
             if (_gpuTest is { } gt)
             {
                 _gpuTest = null;
@@ -783,7 +851,7 @@ public sealed class MainForm : Form
                 var drive = _driveTest;
                 await Task.Run(() => { test.Dispose(); drive?.Dispose(); });
                 _done = (test.CpuErrors, test.MemoryErrors, drive?.Errors ?? 0);
-                Totals = TotalsText(test, drive);
+                Totals = TotalsText(test, drive) + _extraTotals;
                 NoteChecked(test, drive);
                 _driveTest = null;
                 if (drive != null) Log("SSD test file removed");
@@ -809,9 +877,10 @@ public sealed class MainForm : Form
     {
         Elapsed = DateTime.Now - _started;
         foreach (var st in Stats) st.Add(st.Get(s));
-        if (_test is { } t) Totals = TotalsText(t, _driveTest);
+        if (_test is { } t) Totals = TotalsText(t, _driveTest) + _extraTotals;
         NoteChecked(_test, _driveTest);
         if (_gpuTest is { } g) _gpuErrors = Math.Max(_gpuErrors, g.Errors);
+        TrackExtras();
         if ((int)Elapsed.TotalSeconds % 15 == 14) _ = CheckWindows();
         if (HaltOnError && Errors > 0) { Stop("HALTED: an error was found"); return; }
         // A heartbeat, so the log alone tells the story
@@ -837,9 +906,9 @@ public sealed class MainForm : Form
         Heat.End();
         long errors = Errors;
         Failed = errors > 0;
-        Verdict = Failed ? $"FAIL{(_why.StartsWith("HALTED") ? ", halted" : "")}: {errors} error{(errors == 1 ? "" : "s")}" : Heat.Red ? $"HEAT: {Heat.Line}" : _why == "" ? Word == "INCOMPLETE" ? "INCOMPLETE: no errors, but not tested: " + string.Join(", ", PartNames.Where((_, n) => PartState(n) == "NOT RUN")) : "STABLE: no errors" : "Stopped early, no errors";
+        Verdict = Failed ? $"FAIL{(_why.StartsWith("HALTED") ? ", halted" : "")}: {errors} error{(errors == 1 ? "" : "s")}" : Heat.Red ? $"HEAT: {Heat.Line}" : _why == "" ? Word == "INCOMPLETE" ? "INCOMPLETE: no errors, but not tested: " + string.Join(", ", Parts.Where(n => PartState(n) == "NOT RUN").Select(n => PartNames[n])) : "STABLE: no errors" : "Stopped early, no errors";
         Log($"{Verdict}. Ran {Span(Elapsed)}. {Totals}");
-        Log($"Result: {Word}. " + string.Join(", ", PartNames.Select((p, n) => $"{p} {PartState(n)}")));
+        Log($"Result: {Word}. " + string.Join(", ", Parts.Select(n => $"{PartNames[n]} {PartState(n)}")));
         foreach (var line in Heat.Summary()) Log(line);
         foreach (var st in Stats.Where(x => x.Count > 0)) Log($"  {st.Name}: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");
         foreach (var (of, st) in Fans.Where(f => f.Stat.Count > 0)) Log($"  {(of == "Motherboard" || st.Name.StartsWith("GPU") ? "" : of + " ")}{st.Name} speed: average {st.Format(st.Average)}, lowest {st.Format(st.Min)}, highest {st.Format(st.Max)}");
@@ -848,5 +917,5 @@ public sealed class MainForm : Form
         _ui.Post(_ => { _text?.Dispose(); _text = null; }, null); // after the lines above are written
     }
 
-    void SetInputs(bool on) { foreach (var c in new Control[] { _memory, _cpuLevel, _ssd, _ram, _minutes, _gpu }) c.Enabled = on; }
+    void SetInputs(bool on) { foreach (var c in new Control[] { _memory, _vram, _cpuLevel, _ssd, _ram, _minutes, _gpu }) c.Enabled = on; ShowUpdate(); }
 }

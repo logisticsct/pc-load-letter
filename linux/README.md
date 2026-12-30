@@ -1,16 +1,16 @@
 # PC Load Letter for Linux
-Version 1.0.2d. A stress test and hardware monitor for PCs, the sister of the Windows and Mac versions. Stable or not: no score.
+Version 1.0.3. A stress test and hardware monitor for PCs, the sister of the Windows and Mac versions. Stable or not: no score.
 
 New, and still being tested. Made for **Ubuntu 22.04 or newer** (64-bit Intel or AMD, with a desktop); other recent distributions should work too.
 
 ## Start it
 Nothing to install.
-1. Right-click `PCLoadLetter-1.0.2d-linux-x64.tar.gz` and choose **Extract**.
+1. Right-click `PCLoadLetter-1.0.3-linux-x64.tar.gz` and choose **Extract**.
 2. Open the new `PCLoadLetter` folder, right-click the file **PCLoadLetter** and choose **Run as a Program**.
 
 Or in a terminal:
 
-    tar xzf PCLoadLetter-1.0.2d-linux-x64.tar.gz
+    tar xzf PCLoadLetter-1.0.3-linux-x64.tar.gz
     ./PCLoadLetter/PCLoadLetter
 
 Keep the files in the folder together.
@@ -27,6 +27,8 @@ Plug a laptop into power for a long test.
 - **CPU**: every thread works out sums with a known answer, and every answer is checked. Moderate is busy half of the time, High all of the time, Max adds the heaviest math of the chip (AVX2 or AVX-512).
 - **Memory**: fills free memory (half of it unless you change that) with six patterns and reads every byte back. It stops at 92% in use.
 - **3D GPU**: draws the ray-traced printer with Vulkan and shows it in the drawer. Louie and the raccoons have their own scenes. A few times a second the chip also draws a small test picture, out of sight, that has one right answer; any wrong point in it is an error.
+- **Video memory** (off unless you turn it on): runs the same six patterns through about 80% of the graphics card's free memory, on the card itself. One wrong bit is a FAIL. Graphics built into the processor use the system RAM, which the memory test covers, so there it says "uses system RAM" and is skipped.
+- **Power swing test** (off unless you turn it on, at the top of the **Power** drawer): the CPU and 3D tests jump between idle and full load together for about 10 minutes, to catch a weak power supply. **Save your work first: a weak PC can shut off.** If that happens, the app says so the next time you open it. It never runs together with the SSD test.
 - **SSD**: writes a test file, reads it back and checks every byte. It only tests the drive your home folder is on. Moderate writes 4 GB, High at most 100 GB and Max at most 500 GB per run. Writing wears a drive a little, so it is off unless you turn it on.
 - **STABLE** means that everything you chose ran and made no error. **FAIL** means a wrong result. **INCOMPLETE** means that something did not get to run. Each part shows its own OK or FAIL.
 - **HEAT** in amber means the CPU is at 90°C or more, the graphics card at 85°C or more, or that heat is slowing one of them down. The test carries on, and the box goes back to STABLE when it recovers. **HEAT** in red is a result: 10 seconds of slowdown in a row, or 3 seconds at the limit (CPU 95°C, graphics card 90°C, SSD 85°C while it is tested). NVIDIA cards and Intel processors say themselves when heat slows them down. For the others the app goes by the signs: at least 12% slower than earlier in the run while the chip is close to its limit and has not cooled down. That is why it says "possible".

@@ -12,7 +12,7 @@ for kind in "osx-arm64 arm64 apple-silicon" "osx-x64 x86_64 intel"; do
   chmod 755 "$app/Contents/MacOS/"*
   "$sign" sign "$app" > "$dir/sign.txt" 2>&1 || { cat "$dir/sign.txt"; exit 1; }
   cp "$here/README.md" "$here/THIRD-PARTY.txt" "$license" "$dir/"
-  zip="$out/PCLoadLetter-1.0.2d-mac-$3.zip"; rm -f "$zip"
+  zip="$out/PCLoadLetter-1.0.3-mac-$3.zip"; rm -f "$zip"
   (cd "$dir" && zip -qry "$zip" "PC Load Letter.app" README.md THIRD-PARTY.txt LICENSE)
 done
 rm -rf "$here/../bin" "$here/../obj"
