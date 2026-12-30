@@ -86,11 +86,14 @@ public sealed class PrinterWindow : Form
         }
     }
 
+    readonly ManualResetEventSlim _go = new(true);
+
     void ReadInput()
     {
         while (Console.In.ReadLine() is { } line)
         {
             if (line.StartsWith("PLACE;")) { var n = line.Split(';').Skip(1).Select(int.Parse).ToArray(); Post(() => Place(new(n[0], n[1], n[2], n[3]), n[4], n[5] == 1, n[6] == 1)); continue; }
+            if (line.StartsWith("HOLD;")) { if (line.EndsWith('1')) _go.Reset(); else _go.Set(); continue; }
             if (line.StartsWith("LANG;")) { Post(() => { Lang.Load(); _hud.Invalidate(); }); continue; }
             var v = line.Split(';').Select(Sensors.Parse).ToArray();
             if (v.Length >= 4) Post(() => { (_hud.Temp, _hud.Load, _hud.Mhz, _hud.Watts) = (v[0], v[1], v[2], v[3]); _hud.Invalidate(); });
@@ -114,6 +117,7 @@ public sealed class PrinterWindow : Form
             int frames = 0;
             while (!_quit)
             {
+                if (!_go.IsSet) { _go.Wait(200); (mark, frames) = (clock.Elapsed.TotalSeconds, 0); continue; } // the power swing test wants quiet
                 r.Frame((float)clock.Elapsed.TotalSeconds);
                 frames++;
                 double now = clock.Elapsed.TotalSeconds;
@@ -195,6 +199,7 @@ sealed class PrinterRenderer : IDisposable
     readonly int _w, _h;
     readonly bool _tearing;
     uint _frame;
+    readonly ID3D11ShaderResourceView? _pics;
     int _next;
 
     public string AdapterName { get; }
@@ -223,7 +228,7 @@ sealed class PrinterRenderer : IDisposable
 
         _vs = _dev.CreateVertexShader(Shader("FullscreenVS"));
         _gen = _dev.CreatePixelShader(Shader("TextureGenPS"));
-        _scene = _dev.CreatePixelShader(Shader(Theme.Now.Louie ? "LouiePS" : Theme.Now.Raccoon ? "RaccoonPS" : "ScenePS"));
+        _scene = _dev.CreatePixelShader(Shader(Cutouts.SceneOf(Theme.Now)));
         _present = _dev.CreatePixelShader(Shader("PresentPS"));
         _check = _dev.CreatePixelShader(Shader("CheckPS"));
         _known = _dev.CreateTexture2D(new Texture2DDescription(TextureFormat, TestPicture.TextureSize, TestPicture.TextureSize, 1, 1, BindFlags.ShaderResource));
@@ -243,6 +248,14 @@ sealed class PrinterRenderer : IDisposable
         _ctx.PSSetSampler(0, _wrap);
         _ctx.RSSetState(_raster);
         _ctx.UpdateSubresource(TestPicture.Texture, _known, 0, TestPicture.TextureSize * 4);
+        // The pictures cut out for this skin's scene
+        if (Cutouts.FileOf(Theme.Now) is { } file)
+        {
+            var (wide, high, points) = Cutouts.Load(file);
+            var pics = _dev.CreateTexture2D(new Texture2DDescription(TextureFormat, (uint)wide, (uint)high, 1, 1, BindFlags.ShaderResource));
+            _ctx.UpdateSubresource(points, pics, 0, (uint)wide * 4);
+            _pics = _dev.CreateShaderResourceView(pics);
+        }
     }
 
     /// <summary>
@@ -267,7 +280,7 @@ sealed class PrinterRenderer : IDisposable
         return wrong;
     }
 
-    static IDXGIAdapter1 PickAdapter(IDXGIFactory2 factory)
+    public static IDXGIAdapter1 PickAdapter(IDXGIFactory2 factory)
     {
         // The card with the most memory of its own: the RTX card, not the graphics built into the CPU.
         IDXGIAdapter1? best = null;
@@ -280,7 +293,7 @@ sealed class PrinterRenderer : IDisposable
         return best ?? throw new InvalidOperationException("No graphics card with Direct3D 11 found.");
     }
 
-    static byte[] Shader(string name)
+    public static byte[] Shader(string name)
     {
         using var s = typeof(PrinterRenderer).Assembly.GetManifestResourceStream(name + ".cso")!;
         var b = new byte[s.Length];
@@ -358,6 +371,7 @@ sealed class PrinterRenderer : IDisposable
         _ctx.PSSetShaderResource(1, null!);
         _ctx.ClearRenderTargetView(_hdrRtv, new Color4(0, 0, 0, 0));
         _ctx.PSSetShader(_scene);
+        if (_pics != null) _ctx.PSSetShaderResource(2, _pics);
         _ctx.OMSetBlendState(_add);
         for (uint p = 0; p < _level.Passes; p++)
         {
@@ -366,7 +380,7 @@ sealed class PrinterRenderer : IDisposable
             _ctx.PSSetShaderResource(1, _textures[_next++ % _textures.Count].Srv);
             _next %= _textures.Count;
             Draw(_hdrRtv, _level.Resolution, _level.Resolution, 4,
-                new FrameData { Time = time, Pass = p, FrameNo = _frame, TexSize = TextureSize, Weight = 1f / _level.Passes, Res = _level.Resolution,
+                new FrameData { Time = Cutouts.Clock(Theme.Now, time), Pass = p, FrameNo = _frame, TexSize = TextureSize, Weight = 1f / _level.Passes, Res = _level.Resolution,
                     GlowR = Theme.Now.Glow.R / 255f, GlowG = Theme.Now.Glow.G / 255f, GlowB = Theme.Now.Glow.B / 255f, Style = Theme.Now.Festive ? 1 : Theme.Now.Hacker ? 2 : Theme.Now.Black ? 3 : 0 });
         }
         _frame++;

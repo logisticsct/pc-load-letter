@@ -9,6 +9,7 @@ public readonly record struct Readings(double? Cpu, double? Gpu, double? GpuMhz,
 {
     /// <summary>Whether the processor says that heat is slowing it down. Empty where it does not say.</summary>
     public bool? CpuThrottled { get; init; }
+    public VramInfo? Vram { get; init; }
     /// <summary>Every temperature sensor worth showing, most important first.</summary>
     public IReadOnlyList<(string Name, double Value)> Temps { get => field ?? []; init; } // a blank reading has no list
     /// <summary>Every voltage (V), current (A), power (W) and fan speed (RPM) sensor.</summary>
@@ -141,6 +142,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         var t = new Readings(Sensors.Parse(p[0]), Sensors.Parse(p[1]), Sensors.Parse(p[2]), Sensors.Parse(p[3]), Sensors.Parse(p[4]), Sensors.Parse(p[5]), Sensors.Parse(p[6]), Sensors.Parse(p[7]), p.Length > 9 ? p[8] : "", p.Length > 9 ? (int?)Sensors.Parse(p[9]) : null)
         {
             CpuThrottled = p.Length > 10 ? p[10] switch { "1" => true, "0" => false, _ => null } : null,
+            Vram = p.Length > 15 && p[15] != "" ? new(Sensors.Parse(p[11]), Sensors.Parse(p[12]), Sensors.Parse(p[13]), Sensors.Parse(p[14]), p[15]) : null,
             Powers = parts.Skip(1).Where(x => x.StartsWith('~')).Select(x => x.Split('=')).Where(x => x.Length == 2 && Sensors.Parse(x[1]) != null)
                 .Select(x => (Of: x[0].Split('~'), Value: Sensors.Parse(x[1])!.Value)).Where(x => x.Of.Length == 4).Select(x => (x.Of[1], x.Of[2], x.Of[3], x.Value)).ToList(),
             Temps = parts.Skip(1).Where(x => !x.StartsWith('~')).Select(x => x.Split('=')).Where(x => x.Length == 2 && Sensors.Parse(x[1]) != null)
@@ -250,7 +252,7 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
             {
                 Readings r = default;
                 Try("reading", () => r = Read(pc));
-                lock (_said) _out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{r.Cpu:0.0};{r.Gpu:0.0};{r.GpuMhz:0};{r.GpuLoad:0};{r.GpuWatts:0};{r.CpuWatts:0};{r.DriveTemp:0.0};{r.RamTemp:0.0};{r.DriveHealth};{r.DriveLife};{(r.CpuThrottled is { } slow ? slow ? "1" : "0" : "")}")
+                lock (_said) _out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{r.Cpu:0.0};{r.Gpu:0.0};{r.GpuMhz:0};{r.GpuLoad:0};{r.GpuWatts:0};{r.CpuWatts:0};{r.DriveTemp:0.0};{r.RamTemp:0.0};{r.DriveHealth};{r.DriveLife};{(r.CpuThrottled is { } slow ? slow ? "1" : "0" : "")};{r.Vram?.UsedGb:0.00};{r.Vram?.TotalGb:0.00};{r.Vram?.Temp:0};{r.Vram?.Mhz:0};{r.Vram?.Card}")
                     + string.Concat(r.Temps.Select(t => string.Create(CultureInfo.InvariantCulture, $"|{t.Name}={t.Value:0.0}")))
                     + string.Concat(r.Powers.Select(t => string.Create(CultureInfo.InvariantCulture, $"|~{t.Group}~{t.Name}~{t.Unit}={t.Value:0.000}"))));
                 if (n == 3) Describe(pc, r);
@@ -357,8 +359,18 @@ public sealed class SensorClient(Action<string> log, string keepFile) : IDisposa
         foreach (var hw in new[] { HardwareType.GpuNvidia, HardwareType.GpuAmd, HardwareType.GpuIntel })
             if (all.Any(a => a.Hw == hw))
                 return new(cpu, Pick(SensorType.Temperature, hw, "GPU Core", ""), Pick(SensorType.Clock, hw, "GPU Core"),
-                    Pick(SensorType.Load, hw, "GPU Core", "D3D 3D"), Pick(SensorType.Power, hw, "GPU Package", "GPU Core", ""), watts, _driveTemp, _ramTemp, _health.State, _health.Life) { CpuThrottled = throttled, Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
+                    Pick(SensorType.Load, hw, "GPU Core", "D3D 3D"), Pick(SensorType.Power, hw, "GPU Package", "GPU Core", ""), watts, _driveTemp, _ramTemp, _health.State, _health.Life) { CpuThrottled = throttled, Temps = temps, Vram = VideoMemory(pc, hw), Powers = [.. powers, .. _slowPowers, .. _controllers] };
         return new(cpu, null, null, null, null, watts, _driveTemp, _ramTemp, _health.State, _health.Life) { CpuThrottled = throttled, Temps = temps, Powers = [.. powers, .. _slowPowers, .. _controllers] };
+    }
+
+    /// <summary>The card with the most memory of its own.</summary>
+    static VramInfo? VideoMemory(Computer pc, HardwareType hw)
+    {
+        double? Of(IHardware h, SensorType kind, params string[] names) => names.Select(n => h.Sensors.FirstOrDefault(s => s.SensorType == kind && s.Name.Contains(n, StringComparison.OrdinalIgnoreCase) && s.Value > 0)?.Value).FirstOrDefault(v => v != null);
+        return pc.Hardware.Where(h => h.HardwareType == hw).Select(h => (Card: h.Name, Total: Of(h, SensorType.SmallData, "GPU Memory Total", "Dedicated Memory Total") / 1024, Hardware: h))
+            .Where(c => c.Total is > 0).OrderByDescending(c => c.Total)
+            .Select(c => (VramInfo?)new VramInfo(Of(c.Hardware, SensorType.SmallData, "GPU Memory Used", "Dedicated Memory Used") / 1024, c.Total,
+                Of(c.Hardware, SensorType.Temperature, "Memory Junction", "Memory") is > 5 and < 130 and var t ? t : null, Of(c.Hardware, SensorType.Clock, "GPU Memory"), Clean(c.Card).Replace(';', ' '))).FirstOrDefault();
     }
 
     static string Clean(string s) => s.Replace('|', ' ').Replace('=', ' ').Replace('~', ' ').Trim();

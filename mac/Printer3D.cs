@@ -54,6 +54,7 @@ public sealed unsafe class SharedView : IDisposable
 public static class Printer3D
 {
     static volatile bool _quit;
+    static readonly ManualResetEventSlim Go = new(true); // closed while the power swing test wants quiet
     static readonly Lock Out = new();
     static void Send(string s) { lock (Out) try { Console.Out.WriteLine(s); Console.Out.Flush(); } catch (IOException) { } }
 
@@ -63,7 +64,7 @@ public static class Printer3D
         var p = level.Split(',');
         var l = int.TryParse(p[0], out var i) && p.Length == 1 ? GpuLevel.All[Math.Clamp(i, 0, GpuLevel.All.Length - 1)]
             : new GpuLevel("Custom", int.Parse(p[0]), int.Parse(p[1]), int.Parse(p[2]), double.Parse(p[3], CultureInfo.InvariantCulture), int.Parse(p[4]));
-        new Thread(() => { try { while (Console.In.ReadLine() is not null) { } } catch (IOException) { } _quit = true; }) { IsBackground = true }.Start();
+        new Thread(() => { try { while (Console.In.ReadLine() is { } line) if (line.StartsWith("HOLD;")) { if (line.EndsWith('1')) Go.Reset(); else Go.Set(); } } catch (IOException) { } _quit = true; Go.Set(); }) { IsBackground = true }.Start();
         try { Work(l, file); }
         catch (Exception e) { Send("ERR;" + e.Message.ReplaceLineEndings(" ")); Environment.Exit(1); }
         Environment.Exit(0); // leaves the driver's cleanup to the system, which cannot hang
@@ -85,6 +86,7 @@ public static class Printer3D
         int frames = 0;
         while (!_quit)
         {
+            if (!Go.IsSet) { Go.Wait(); (mark, frames) = (clock.Elapsed.TotalSeconds, 0); }
             if (!r.Frame((float)clock.Elapsed.TotalSeconds, () => _quit)) break;
             frames++;
             double now = clock.Elapsed.TotalSeconds;
@@ -117,7 +119,7 @@ sealed unsafe class PrinterRenderer
     readonly Buffer* _cb, _back, _checkBack;
     readonly Sampler* _wrap;
     readonly Texture* _hdr, _out, _drawn;
-    readonly TextureView* _hdrTop, _hdrAll, _outView, _drawnView;
+    readonly TextureView* _pics, _hdrTop, _hdrAll, _outView, _drawnView;
     readonly BindGroup* _presentWith, _checkWith;
     readonly List<(nint Tex, nint View)> _textures = [];
     readonly Dictionary<(int, int), nint> _pairs = [];
@@ -167,19 +169,19 @@ sealed unsafe class PrinterRenderer
         _gpu.DeviceSetUncapturedErrorCallback(dev, Fault, null);
         _queue = _gpu.DeviceGetQueue(dev);
 
-        // The same four things for every shader: settings, two textures and a sampler
-        var slots = stackalloc BindGroupLayoutEntry[4];
+        // The same five things for every shader: settings, two textures, the skin's pictures and a sampler
+        var slots = stackalloc BindGroupLayoutEntry[5];
         slots[0] = new() { Binding = 0, Visibility = ShaderStage.Fragment, Buffer = new() { Type = BufferBindingType.Uniform, HasDynamicOffset = true, MinBindingSize = (ulong)sizeof(FrameData) } };
-        for (uint i = 1; i <= 2; i++) slots[i] = new() { Binding = i, Visibility = ShaderStage.Fragment, Texture = new() { SampleType = TextureSampleType.Float, ViewDimension = TextureViewDimension.Dimension2D } };
-        slots[3] = new() { Binding = 4, Visibility = ShaderStage.Fragment, Sampler = new() { Type = SamplerBindingType.Filtering } };
-        _layout = _gpu.DeviceCreateBindGroupLayout(dev, new BindGroupLayoutDescriptor { EntryCount = 4, Entries = slots });
+        for (uint i = 1; i <= 3; i++) slots[i] = new() { Binding = i, Visibility = ShaderStage.Fragment, Texture = new() { SampleType = TextureSampleType.Float, ViewDimension = TextureViewDimension.Dimension2D } };
+        slots[4] = new() { Binding = 4, Visibility = ShaderStage.Fragment, Sampler = new() { Type = SamplerBindingType.Filtering } };
+        _layout = _gpu.DeviceCreateBindGroupLayout(dev, new BindGroupLayoutDescriptor { EntryCount = 5, Entries = slots });
         var one = _layout;
         _pipes = _gpu.DeviceCreatePipelineLayout(dev, new PipelineLayoutDescriptor { BindGroupLayoutCount = 1, BindGroupLayouts = &one });
 
         var vs = Shader("FullscreenVS");
         var shrink = Shader(ShrinkCode);
         _gen = Pipeline(vs, "FullscreenVS", Shader("TextureGenPS"), "TextureGenPS", Color);
-        string scene = Theme.Now.Louie ? "LouiePS" : Theme.Now.Raccoon ? "RaccoonPS" : "ScenePS";
+        string scene = Cutouts.SceneOf(Theme.Now);
         _scene = Pipeline(vs, "FullscreenVS", Shader(scene), scene, Light, add: true);
         _present = Pipeline(vs, "FullscreenVS", Shader("PresentPS"), "PresentPS", Color);
         _check = Pipeline(vs, "FullscreenVS", Shader("CheckPS"), "CheckPS", Color);
@@ -194,6 +196,14 @@ sealed unsafe class PrinterRenderer
             AddressModeU = AddressMode.Repeat, AddressModeV = AddressMode.Repeat, AddressModeW = AddressMode.Repeat,
             MagFilter = FilterMode.Linear, MinFilter = FilterMode.Linear, MipmapFilter = MipmapFilterMode.Linear, LodMinClamp = 0, LodMaxClamp = 32, MaxAnisotropy = 1,
         });
+        // The pictures cut out for this skin's scene, or a single point where there are none
+        var (wide, high, points) = Cutouts.FileOf(Theme.Now) is { } file ? Cutouts.Load(file) : (1, 1, new byte[4]);
+        var pics = _gpu.DeviceCreateTexture(dev, new TextureDescriptor { Dimension = TextureDimension.Dimension2D, Format = Color, Usage = TextureUsage.TextureBinding | TextureUsage.CopyDst, MipLevelCount = 1, SampleCount = 1, Size = new((uint)wide, (uint)high, 1) });
+        var picsAt = new ImageCopyTexture { Texture = pics, Aspect = TextureAspect.All };
+        var picsRows = new TextureDataLayout { BytesPerRow = (uint)wide * 4, RowsPerImage = (uint)high };
+        var picsSize = new Extent3D((uint)wide, (uint)high, 1);
+        fixed (byte* from = points) _gpu.QueueWriteTexture(_queue, in picsAt, from, (nuint)points.Length, in picsRows, in picsSize);
+        _pics = Level(pics, Color, 0);
         _hdr = Make(level.Resolution, Light, TextureUsage.RenderAttachment | TextureUsage.TextureBinding);
         _out = Make(SharedView.Size, Color, TextureUsage.RenderAttachment | TextureUsage.CopySrc, mips: false);
         _hdrTop = Level(_hdr, Light, 0);
@@ -282,12 +292,13 @@ sealed unsafe class PrinterRenderer
 
     BindGroup* Bind(TextureView* a, TextureView* b)
     {
-        var e = stackalloc BindGroupEntry[4];
+        var e = stackalloc BindGroupEntry[5];
         e[0] = new() { Binding = 0, Buffer = _cb, Size = Uniforms };
         e[1] = new() { Binding = 1, TextureView = a };
         e[2] = new() { Binding = 2, TextureView = b };
-        e[3] = new() { Binding = 4, Sampler = _wrap };
-        return _gpu.DeviceCreateBindGroup(_dev, new BindGroupDescriptor { Layout = _layout, EntryCount = 4, Entries = e });
+        e[3] = new() { Binding = 3, TextureView = _pics };
+        e[4] = new() { Binding = 4, Sampler = _wrap };
+        return _gpu.DeviceCreateBindGroup(_dev, new BindGroupDescriptor { Layout = _layout, EntryCount = 5, Entries = e });
     }
 
     /// <summary>One draw over the whole target or a band of it, in a command buffer of its own. Returns its number, to wait for.</summary>
@@ -408,7 +419,7 @@ sealed unsafe class PrinterRenderer
             if (!_pairs.TryGetValue(pair, out var with)) _pairs[pair] = with = (nint)Bind((TextureView*)_textures[pair.Item1].View, (TextureView*)_textures[pair.Item2].View);
             var data = new FrameData
             {
-                Time = time, Pass = p, FrameNo = _frame, TexSize = TextureSize, Weight = 1f / _level.Passes, Res = _level.Resolution,
+                Time = Cutouts.Clock(Theme.Now, time), Pass = p, FrameNo = _frame, TexSize = TextureSize, Weight = 1f / _level.Passes, Res = _level.Resolution,
                 GlowR = Theme.Now.Glow.R / 255f, GlowG = Theme.Now.Glow.G / 255f, GlowB = Theme.Now.Glow.B / 255f, Style = Theme.Now.Festive ? 1 : Theme.Now.Hacker ? 2 : Theme.Now.Black ? 3 : 0,
             };
             if (!Bands(_hdrTop, _scene, (BindGroup*)with, _level.Resolution, data, p == 0, quit)) return false;

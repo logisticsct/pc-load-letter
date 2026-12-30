@@ -6,5 +6,5 @@ dir="$work/PCLoadLetter"; mkdir -p "$work"; rm -rf "${dir:?}"
 dotnet publish "$here/../PCLoadLetterLinux.csproj" -r linux-x64 -c Release -o "$dir" -v q -nologo
 cp "$here/README.md" "$here/THIRD-PARTY.txt" "$license" "$dir/"
 chmod 644 "$dir"/*; chmod 755 "$dir" "$dir/PCLoadLetter"
-tar -C "$work" --owner=0 --group=0 -czf "$out/PCLoadLetter-1.0.2d-linux-x64.tar.gz" PCLoadLetter
+tar -C "$work" --owner=0 --group=0 -czf "$out/PCLoadLetter-1.0.3-linux-x64.tar.gz" PCLoadLetter
 rm -rf "$here/../bin" "$here/../obj"

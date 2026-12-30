@@ -20,7 +20,7 @@ static unsafe class Nvidia
 
     [DllImport(Lib)] static extern int nvmlDeviceGetCurrentClocksThrottleReasons(nint device, ulong* reasons);
 
-    public sealed record Card(string Name, double? Temp, double? Load, double? Watts, double? Mhz, double? MemoryMhz, double MemoryBytes, List<double> Fans, bool? Slowed);
+    public sealed record Card(string Name, double? Temp, double? Load, double? Watts, double? Mhz, double? MemoryMhz, double MemoryBytes, double MemoryUsed, double? MemoryTemp, List<double> Fans, bool? Slowed);
 
     static readonly bool Works = Start();
     static bool Start()
@@ -45,12 +45,21 @@ static unsafe class Nvidia
             string called = nvmlDeviceGetName(d, name, 96) == 0 ? Marshal.PtrToStringUTF8((nint)name) ?? "NVIDIA" : "NVIDIA";
             double? temp = nvmlDeviceGetTemperature(d, 0, &v) == 0 ? v : null, load = nvmlDeviceGetUtilizationRates(d, two) == 0 ? two[0] : null,
                 watts = nvmlDeviceGetPowerUsage(d, &v) == 0 ? v / 1000.0 : null, mhz = nvmlDeviceGetClockInfo(d, 0, &v) == 0 ? v : null, memMhz = nvmlDeviceGetClockInfo(d, 2, &v) == 0 ? v : null;
-            double bytes = nvmlDeviceGetMemoryInfo(d, mem) == 0 ? mem[0] : 0;
+            double bytes = nvmlDeviceGetMemoryInfo(d, mem) == 0 ? mem[0] : 0, used = bytes > 0 ? mem[2] : 0;
             ulong why;
             bool? slowed = nvmlDeviceGetCurrentClocksThrottleReasons(d, &why) == 0 ? (why & 0x60) != 0 : null; // for heat, by the driver (0x20) or by the card itself (0x40)
-            all.Add(new(called, temp, load, watts, mhz, memMhz, bytes, Fans(d), slowed));
+            all.Add(new(called, temp, load, watts, mhz, memMhz, bytes, used, MemoryTemp(d), Fans(d), slowed));
         }
         return all;
+    }
+
+    [DllImport(Lib)] static extern int nvmlDeviceGetFieldValues(nint device, int count, Field* values);
+    [StructLayout(LayoutKind.Sequential)] struct Field { public uint Id, Scope; public long Time, Took; public int Type, Result; public ulong Value; }
+    static double? MemoryTemp(nint d)
+    {
+        var f = new Field { Id = 82 }; // NVML_FI_DEV_MEMORY_TEMP; most cards for the home do not give it
+        try { return nvmlDeviceGetFieldValues(d, 1, &f) == 0 && f.Result == 0 && (uint)f.Value is > 5 and < 130 and var t ? t : null; }
+        catch (EntryPointNotFoundException) { return null; }
     }
 
     static bool _noFans;

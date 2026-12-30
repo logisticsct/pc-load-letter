@@ -12,6 +12,8 @@ namespace PCLoadMonitor;
 public sealed record CpuLevel(string Name, int Percent, bool Heavy)
 {
     public static readonly CpuLevel[] All = [new("Moderate", 50, false), new("High", 100, false), new("Max", 100, true)];
+    /// <summary>What the power swing test jumps to: everything the processor can draw.</summary>
+    public static readonly CpuLevel Swing = new("Power swing", 100, true);
 }
 
 /// <summary>
@@ -25,6 +27,9 @@ public sealed unsafe class StressTest : IDisposable
         [("all zeros", 0), ("all ones", ulong.MaxValue), ("0101", 0x5555555555555555), ("1010", 0xAAAAAAAAAAAAAAAA), ("own address", 0), ("random", 0)];
 
     readonly CancellationTokenSource _cts = new();
+    readonly ManualResetEventSlim _go = new(true);
+    /// <summary>Nothing moves while it is held: the power swing test's quiet moments.</summary>
+    public void Hold(bool on) { if (on) _go.Reset(); else _go.Set(); }
     readonly List<Thread> _threads = [];
     readonly List<nint> _blocks = [];
     readonly Action<string> _log;
@@ -177,7 +182,8 @@ public sealed unsafe class StressTest : IDisposable
                 }
                 Interlocked.Increment(ref _cpuChecks);
                 _checks[thread]++;
-            } while (sw.ElapsedMilliseconds < percent && !_cts.IsCancellationRequested);
+            } while (sw.ElapsedMilliseconds < percent && _go.IsSet && !_cts.IsCancellationRequested);
+            if (!_go.IsSet) { _go.Wait(); continue; }
             if (percent < 100) Thread.Sleep((int)Math.Max(1, sw.ElapsedMilliseconds * (100 - percent) / percent));
         }
     }
@@ -239,6 +245,7 @@ public sealed unsafe class StressTest : IDisposable
         ulong seed = (ulong)(block + 1) * 0x9E3779B97F4A7C15 ^ (ulong)pass;
         for (long o = 0; o < Block && !_cts.IsCancellationRequested; o += Chunk)
         {
+            if (!_go.IsSet) _go.Wait();
             var q = (ulong*)(start + o);
             const int words = Chunk / 8;
             if ((o & (16 * Chunk - 1)) == 0) MemoryNow = $"{(write ? "Writing " : "Checking")}  0x{(nint)q:X12}  block {block + 1}/{_blocks.Count}  {Patterns[pattern].Name}";
@@ -283,6 +290,7 @@ public sealed unsafe class StressTest : IDisposable
     public void Dispose()
     {
         _cts.Cancel();
+        _go.Set();
         foreach (var t in _threads) t.Join();
         foreach (var b in _blocks) { Mac.LetGo(b, Block); NativeMemory.AlignedFree((void*)b); }
         _blocks.Clear();

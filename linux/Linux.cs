@@ -96,6 +96,17 @@ public static unsafe class Linux
         return Math.Max(1, Math.Min((m.TotalGb - m.UsedGb) * 0.5, m.TotalGb * 0.6)) * gb;
     }
 
+    /// <summary>How much of the graphics card's own memory is free, in bytes. Where nothing says, a safe small part.</summary>
+    public static double FreeVideoMemory(uint vendor)
+    {
+        if (vendor == 0x10DE && Nvidia.Cards().MaxBy(c => c.MemoryBytes) is { MemoryBytes: > 0 } card) return Math.Max(0, card.MemoryBytes - card.MemoryUsed);
+        var amd = In("/sys/class/drm", "card*").Select(c => (All: Number(c + "/device/mem_info_vram_total") ?? 0, Used: Number(c + "/device/mem_info_vram_used") ?? 0)).DefaultIfEmpty().MaxBy(c => c.All);
+        return amd.All > 0 ? Math.Max(0, amd.All - amd.Used) : 1.25e9;
+    }
+
+    /// <summary>A name for the time since the PC was started, new at every start.</summary>
+    public static string? BootId => Text("/proc/sys/kernel/random/boot_id");
+
     public static void FastCores() { } // Linux spreads busy threads over all cores by itself
 
     /// <summary>Holds memory in the chips, so that Linux cannot move it to the drive while it is being tested. Ubuntu lets a program hold an eighth or so.</summary>

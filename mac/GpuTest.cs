@@ -63,6 +63,13 @@ public sealed class GpuTest : IDisposable
         });
     }
 
+    /// <summary>Nothing moves while it is held: the power swing test's quiet moments.</summary>
+    public void Hold(bool on)
+    {
+        try { _proc.StandardInput.WriteLine(on ? "HOLD;1" : "HOLD;0"); _proc.StandardInput.Flush(); }
+        catch (Exception e) when (e is IOException or InvalidOperationException) { /* it is gone */ }
+    }
+
     public void Dispose()
     {
         _stopping = true;

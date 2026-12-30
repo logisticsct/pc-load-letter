@@ -10,6 +10,7 @@ static class Program
     static int Main(string[] args)
     {
         if (args is ["--sensors", .. var skip]) { SensorReader.Run(skip.FirstOrDefault() ?? "", skip.ElementAtOrDefault(1) ?? ""); return 0; }
+        if (args is ["--vram"]) { VramWorkerGpu.Start(); return 0; }
 #if LINUX
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create); // a new account may not have it yet, and everything is saved there
 #endif

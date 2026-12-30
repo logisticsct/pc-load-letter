@@ -1,0 +1,29 @@
+# What the About page lists: a version on a line of its own, newest first, then its changes. Each text also has its line in Languages.txt.
+1.0.3
+Check for updates in Settings, and this About page
+Video memory test: finds bad memory on the graphics card
+Power swing test: jumps between idle and full load, to catch a weak power supply
+New layout: every test has its switch under its own card
+Run time in one row, now with 1 and 5 minutes
+Fixed on Mac and Linux: a drawer could cover the dashboard when a test started
+
+1.0.2d
+HEAT replaces TOO HOT. FAIL is now only for wrong results, crashes and hardware faults
+Separate heat limits for the CPU and the graphics card
+The 3D test also checks the graphics card's calculations
+New skins: Neuralese and Neuralese English
+Fixed: the line under STABLE was cut off with the SSD test on
+
+1.0.2c
+Nine languages
+New skin: Dark Mode
+First Mac versions, for Apple silicon and Intel
+First Linux version, made for Ubuntu
+
+1.0.1a
+The first public version
+CPU, memory, 3D GPU and SSD tests, with one clear result
+Live temperatures, speeds, power, voltages and fan speeds
+Temperature and health of every drive, and Refresh
+Logs of every run, and Export Specs
+Seven skins, including Raccoon and Louie Mode

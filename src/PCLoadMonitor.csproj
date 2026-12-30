@@ -4,6 +4,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <DefineConstants>$(DefineConstants);$(ExtraDefines)</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -13,8 +14,8 @@
     <AssemblyTitle>PC Load Letter</AssemblyTitle>
     <RootNamespace>PCLoadMonitor</RootNamespace>
     <!-- Change both together, and only when the owner says so: the first is what people see, the second must be plain numbers -->
-    <InformationalVersion>1.0.2d</InformationalVersion>
-    <AssemblyVersion>1.0.2.4</AssemblyVersion>
+    <InformationalVersion>1.0.3</InformationalVersion>
+    <AssemblyVersion>1.0.3.0</AssemblyVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
@@ -33,6 +34,7 @@
     <EmbeddedResource Include="Printer.ico" LogicalName="Printer.ico" />
     <EmbeddedResource Include="Printer.png;PrinterBlack.png;PrinterNeural.png" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Languages.txt" LogicalName="Languages.txt" />
+    <EmbeddedResource Include="Changes.txt" LogicalName="Changes.txt" />
     <!-- The Braille and mathematics of DejaVu Sans, for Neuralese -->
     <EmbeddedResource Include="Dots.ttf;DotsBold.ttf" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Shaders/*.cso" LogicalName="%(Filename)%(Extension)" />

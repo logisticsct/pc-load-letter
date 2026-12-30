@@ -1,10 +1,10 @@
 # PC Load Letter for Mac
-Version 1.0.2d. A stress test and hardware monitor for Macs, the sister of the Windows version. Stable or not: no score.
+Version 1.0.3. A stress test and hardware monitor for Macs, the sister of the Windows version. Stable or not: no score.
 
 ## Which download?
 Apple menu > **About This Mac**:
-- it says **Chip: Apple M...** : `PCLoadLetter-1.0.2d-mac-apple-silicon.zip`
-- it says **Processor: ... Intel ...** : `PCLoadLetter-1.0.2d-mac-intel.zip`
+- it says **Chip: Apple M...** : `PCLoadLetter-1.0.3-mac-apple-silicon.zip`
+- it says **Processor: ... Intel ...** : `PCLoadLetter-1.0.3-mac-intel.zip`
 
 macOS 12 or newer. The 3D test is made for macOS 14 and newer; if it cannot start on yours, the app says so, calls the result INCOMPLETE instead of FAIL, and tests everything else.
 
@@ -29,6 +29,8 @@ Plug the Mac into power for a long test.
 - **CPU**: every thread works out sums with a known answer, and every answer is checked. Moderate is busy half of the time, High all of the time, Max adds the heaviest math of the chip (NEON on Apple silicon, AVX2 or AVX-512 on Intel).
 - **Memory**: fills free memory (half of it unless you change that) with six patterns and reads every byte back. It stops at 92% in use.
 - **3D GPU**: draws the ray-traced printer on Metal and shows it in the drawer. Louie and the raccoons have their own scenes. A few times a second the chip also draws a small test picture, out of sight, that has one right answer; any wrong point in it is an error.
+- **Video memory** (off unless you turn it on): runs the same six patterns through about 80% of the graphics card's free memory, on the card itself. One wrong bit is a FAIL. On Apple silicon and Intel graphics the video memory is the Mac's own RAM, which the memory test covers, so it says "uses system RAM" and is skipped. It works on Macs with an AMD graphics card.
+- **Power swing test** (off unless you turn it on, at the top of the **Power** drawer): the CPU and 3D tests jump between idle and full load together for about 10 minutes, to catch a weak power supply. **Save your work first: a weak Mac can shut off.** If that happens, the app says so the next time you open it. It never runs together with the SSD test.
 - **SSD**: writes a test file, reads it back and checks every byte. It only tests the Mac's own drive. Moderate writes 4 GB, High at most 100 GB and Max at most 500 GB per run. Writing wears a drive a little, so it is off unless you turn it on.
 - **STABLE** means that everything you chose ran and made no error. **FAIL** means a wrong result. **INCOMPLETE** means that something did not get to run. Each part shows its own OK or FAIL.
 - **HEAT** in amber means a chip is at 100°C or more, or that heat is slowing it down. The test carries on, and the box goes back to STABLE when it recovers. **HEAT** in red is a result: 10 seconds of slowdown in a row, or 3 seconds at the limit (105°C, or 85°C for the SSD while it is tested). The app goes by what macOS says and by the signs: at least 12% slower than earlier in the run while the chip is close to its limit and has not cooled down. That is why it says "possible".

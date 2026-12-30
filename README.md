@@ -1,10 +1,10 @@
 # PC Load Letter
 
-**A stress test and hardware monitor for Windows PCs, in one exe, and now for Macs and Linux.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD.
+**A stress test and hardware monitor for Windows PCs, in one exe, and now for Macs and Linux.** Press START and it loads the CPU, memory, graphics card and, if you want, the SSD, the video memory and the power supply.
 It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**, or **HEAT** if it ran too hot.
 
 ### [⬇ Download the latest version](https://github.com/logisticsct/pc-load-letter/releases/latest)
-Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.2d**, an early test version.
+Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Current version: **1.0.3**, an early test version.
 
 **Mac** (new, and still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start.
 
@@ -12,11 +12,18 @@ Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`. Curr
 
 The rest of this page is about the Windows version.
 
-![Promo: press START, get STABLE or FAIL, then drive health, temps, power, fans, nine languages, eight skins and the 3D printer](docs/promo.webp)
+![Promo: press START, get STABLE or FAIL, then drive health, temps, power, fans, nine languages, skins and the 3D printer](docs/promo.webp)
+
+## New in 1.0.3
+- **Video memory test**: finds bad memory on the graphics card
+- **Power swing test**: jumps between idle and full load, to catch a weak power supply
+- **Check for updates** in Settings, on by default: see [Updates](#updates) (Windows)
+- **New layout**: every test has its switch under its own card, and the run time is in one row, now with 1 and 5 minutes
+- **About**, at the bottom of Settings: what changed in each version (Windows)
 
 ## Why use it
 - **Lightweight and Portable** - no installer or annoying login
-- **Plain answers.** STABLE or FAIL for the PC, and OK or FAIL for the CPU, RAM, GPU and SSD, so you know which part let you down. No scores.
+- **Plain answers.** STABLE or FAIL for the PC, and OK or FAIL for the CPU, RAM, GPU, video memory and SSD, so you know which part let you down. No scores.
 - **It checks the work.** Every CPU result is compared with the known right answer, and memory and SSD data is read back and compared.
 - **Nothing starts by itself.** Until you press START, it only shows live readings.
 - **It stops when it should.** By default the first error, 10 seconds of thermal throttling or the heat limit ends the test.
@@ -29,12 +36,15 @@ The short version. Every button, card and setting is explained under [The dashbo
 | **CPU test** | One worker on every thread: Moderate, High or Max |
 | **Memory test** | Fills half of the free RAM with six patterns, reads it all back and logs the address of any wrong value |
 | **3D GPU test** | A ray-traced inkjet printer, with levels up to one sized for an RTX 5090. Shows FPS, temperature, load and power |
+| **Video memory test** | Fills about 80% of the free video memory with the same six patterns, on the graphics card itself, and checks every value. Off unless you turn it on |
+| **Power swing test** | Makes the CPU and graphics card jump between idle and full load together, to catch a weak power supply. Off unless you turn it on |
 | **SSD test** | Writes, reads back and compares every byte on the Windows drive. Off unless you turn it on |
 | **Live readings** | Now, average, lowest and highest for CPU, GPU and SSD: temperature, speed, power and load |
 | **Drive health** | Step through every drive in the PC, with or without a letter: disk number, SMART health, life left, temperature and speeds |
 | **Refresh** | Re-reads all sensors and drives, for example after plugging one in |
 | **Power** | 12V, 5V and 3.3V rails and wattage, where the hardware reports them |
 | **Fans** | Every fan and pump speed the app can find |
+| **Updates** | Looks on this page for a newer version when it opens, and installs it if you say so. Can be turned off |
 | **Export Specs** | A plain text file with the PC's specs, installed apps and last test results |
 | **Logs** | A log and a second-by-second CSV of every run |
 | **Nine languages** | English, Español, Français, Deutsch, Português, Русский, 中文, 日本語 and العربية, in the drop-down next to Refresh |
@@ -52,7 +62,7 @@ The short version. Every button, card and setting is explained under [The dashbo
 ![Graphite skin, with the 3D test running](docs/graphite.png)
 
 **Billiam Mode**: hacker green, with falling code.
-![Billiam Mode skin, with the Power drawer open](docs/billiam.png)
+![Billiam Mode skin, with the 3D test running](docs/billiam.png)
 
 **Dark Mode**: pure black with orange, and a black printer.
 ![Dark Mode skin, with the 3D test running](docs/dark-mode.png)
@@ -73,7 +83,7 @@ The short version. Every button, card and setting is explained under [The dashbo
 **Louie Mode**: a Doberman pharaoh in front of the pyramids, and another one chasing a crowd of chicken drumsticks.
 ![Louie Mode skin, with the 3D test running](docs/louie.png)
 
-*The screenshots show the real app with sample sensor readings, on a machine without a graphics card. That is why the FPS is so low; a real graphics card is far faster.*
+*The screenshots show the real app with sample sensor readings, on a Linux machine without a graphics card. The Windows version looks the same. The FPS is so low because there is no graphics card; a real one is far faster.*
 
 ## First run
 1. Open the exe. It is not code-signed, so Windows may warn you: More info > Run anyway.
@@ -90,7 +100,11 @@ Found a bug? Email **support@logisticsct.com**: see **Bug reports**.
   Addresses are the program's own (virtual), so they do not identify a particular memory stick.
 - **3D GPU**: a ray-traced inkjet printer (modelled on the HP DeskJet 2855e) with FPS, GPU temperature, load and power. It catches crashes and driver
   resets. A few times a second the card also draws a small test picture, out of sight, that has one right answer; any wrong point in it is an error.
-  That checks the card's calculations, not all of its video memory.
+  That checks the card's calculations; the next test checks its memory.
+- **Video memory** (Off or On; off unless you turn it on): takes about 80% of the video memory that is free and runs the same six patterns through it, on the graphics card itself,
+  over and over until the time is up. One wrong bit is a FAIL, "Possible bad video memory", with the place, the pattern and the pass in the log.
+  Graphics built into the processor use the system RAM, which the memory test already covers, so there it says "uses system RAM" and is skipped.
+- **Power swing** (Off or On; off unless you turn it on): see **Power swing test**.
 - **SSD** (off unless you turn it on; Moderate, High or Max): writes a temporary file of random data on the Windows drive, reads it back past
   Windows' cache and compares every byte. The file is deleted afterwards. Other drives are not tested.
 - **Windows' own hardware error log** (WHEA) is checked during the run.
@@ -117,10 +131,26 @@ A run ends **STABLE** (full time, no errors), **FAIL** (any error), **HEAT** (se
 Each run saves a `.log` and a second-by-second `.csv` in `Documents\PC Load Letter`.
 
 ## Stable or not
-The Performance card shows one big word for the PC, and OK or FAIL for the CPU, RAM, GPU and SSD, so you can see which part failed.
+The Performance card shows one big word for the PC, and OK or FAIL for the CPU, RAM, GPU, video memory and SSD, so you can see which part failed.
 - **STABLE**: every part you turned on has been checked, without an error. **FAIL**: any error. **HEAT**: it got too hot or slowed down from heat; see below.
 - **INCOMPLETE**: no errors, but a part you turned on was never checked, for example because the test was stopped too soon.
 - Some faults that Windows records do not say which part they came from. Those give FAIL without marking a part; the log has the details.
+
+## Power swing test
+Most tests load the PC steadily. A weak or worn power supply often holds up under a steady load and trips when the load jumps, as it does in games.
+The switch is at the top of the **POWER** drawer. **Save your work first: a weak PC can shut off or restart.**
+
+The CPU and 3D tests then go from idle to full load and back, together, for about 10 minutes:
+1. warm-up, one minute at full load
+2. slow jumps, 5 seconds each
+3. fast jumps, one second each
+4. random jumps, from a fifth of a second to three seconds
+
+- The Time run card shows the step. If you chose a shorter time than it needs, the app runs long enough for all four, and says so.
+- A **PSU** box joins the others: **OK, held up**, or **FAIL, power fault**. The line under the result shows how many jumps there were and the lowest 12V reading, where there is one.
+- If the PC goes down during this test, the app knows it the next time you open it: **FAIL**, "PC went down: power test", with the step and about how far it got.
+- It needs the CPU test or the 3D test, better both, at the level you choose. It never runs together with the SSD test, because a PC that goes down while it writes could lose files: turning one on turns the other off.
+- The heat limits still apply. A shutdown usually points at the power supply, but a faulty motherboard, graphics card or cable, or a very high overclock, can do it too.
 
 ## Heat
 **HEAT** is about temperature only; **FAIL** is kept for wrong results, crashes and hardware faults.
@@ -139,7 +169,8 @@ The Performance card shows one big word for the PC, and OK or FAIL for the CPU, 
 ## The dashboard
 ### Controls along the top
 - **START / STOP**: starts the test with the choices you made, and ends it. Stopping releases the memory and deletes the SSD test file.
-- **Memory, CPU, 3D GPU and SSD**: what to test and how hard; see **What it tests**. They cannot be changed during a test.
+- **Run for**: how long to test: 1, 5, 10 or 30 minutes, 1, 4 or 24 hours. 10 minutes unless you change it. Settings takes any other length.
+- What to test and how hard is chosen under each card: **CPU test**, **3D test**, **SSD test**, **RAM test** and **VRAM test**; see **What it tests**. They cannot be changed during a test.
 - **Refresh**: reads all sensors and drives anew, for example after plugging in a drive. There is no second admin prompt and a running test carries on; temperatures, and with them the heat cutoff, can pause for a few seconds.
 - **Language** (next to Refresh): English is the default. See **Languages**.
 - **Opacity**: makes the dashboard see-through, down to 40%, so you can keep an eye on what is behind it.
@@ -150,7 +181,7 @@ The Performance card shows one big word for the PC, and OK or FAIL for the CPU, 
 - The line above them shows how many **agents** are running, what the app is doing, the date, time and version. Each agent is one worker of the test: one per CPU thread, plus memory, GPU and SSD.
 
 ### Cards
-- **Time run**: how long the test has run and has left. Before a test, pick 10 or 30 minutes, 1, 4 or 24 hours; Settings takes any other length. The small line is the CPU load of the last minute. The ring shows how close the CPU or graphics card, whichever is closer, is to its heat limit: 100% ends the test.
+- **Time run**: how long the test has run and has left. Before a test it says how long it is set for. The small line is the CPU load of the last minute. The ring shows how close the CPU or graphics card, whichever is closer, is to its heat limit: 100% ends the test.
 - **Working**: how many CPU workers are running. **Checks / sec**: how many results they work out and compare each second. It is a sign of life, not a score. **RAM traffic**: how much memory has been written and read back, and how many times the whole set of patterns was finished.
 - **Errors**: every wrong result and hardware fault found in this run, and the **On error** switch. **Hottest**: the CPU or graphics card temperature, whichever is higher, and the two heat limits, CPU first.
 - **Workers**: every CPU worker with its thread, speed and any wrong results. Scroll with the mouse wheel.
@@ -160,6 +191,7 @@ The Performance card shows one big word for the PC, and OK or FAIL for the CPU, 
   CAUTION and BAD mean it is time to back up and plan a new drive. They do not change the STABLE or FAIL result. It needs the admin prompt, and drives behind some RAID or USB controllers show "not available".
 - **Memory card**: gigabytes and percent used, which of the six patterns is being written or checked, speed (MT/s) and the temperature of the hottest stick, if it has a sensor
   (see **RAM temperature: DDR4 and DDR5**).
+- **Video memory card**: gigabytes and percent used, the type (such as GDDR6X) and temperature where the card reports them, and the progress of the video memory test.
 - **Sensors**: every temperature the app found, with the lowest and highest. The dot is green, amber where the warning starts and red at the limit. If something is missing, a button here turns the sensors on or installs the driver.
 - **Performance**: the result of this or the last run; see **Stable or not**.
 - **Live radar**: the same workers; fast ones sit near the centre, slow ones near the edge, red ones made an error.
@@ -169,13 +201,14 @@ The Performance card shows one big word for the PC, and OK or FAIL for the CPU, 
 
 **Settings** is the tab on the dashboard's right edge (or the Settings button). It opens beside the dashboard and closes when a
 test starts. It holds:
-- **Skin**, and the same test choices as the bar at the top
+- **Skin**, and the same test choices as under the cards
 - **Memory to test**: how much of the free memory the memory test fills, 50% unless you change it
 - **Run for**: any length up to 24 hours, in minutes
 - **Stop if CPU hits** and **Stop if GPU hits**: the heat limits, 95°C and 90°C unless you change them
 - the buttons for **the CPU temperature driver**, explained further down
 - **History charts**: larger charts of CPU use, memory use and temperatures over the last five minutes; point at a line to read a value
-- **Export Specs**, **Credits** (everyone whose work is in the app) and **Logs**
+- **Check for updates when the app opens**, and **Check now**: see **Updates** below
+- **Export Specs**, **Credits** (everyone whose work is in the app), **Logs** and **About** (what changed in each version)
 
 The dashboard opens in the middle of the screen, or as far left of it as needed for an open drawer to fit beside it.
 
@@ -184,6 +217,16 @@ Below the Settings tab are the **POWER** and **FANS** tabs, described further do
 **3D TEST** is the bottom tab (or the 3D button). It opens when a test starts and closes when it ends. Closing it during a test
 only hides the printer: the graphics card keeps working. Before a test it lets you pick the 3D level. On a small screen the drawers open over
 the dashboard, and only one at a time if they do not fit.
+
+## Updates
+On Windows, the app asks this project's GitHub page for the newest version when it opens. If there is one, a window shows what is new.
+Nothing is downloaded until you press **Update now**. The app then downloads the new version, compares it with the SHA-256 that GitHub gives for it, puts it in
+place of the old one and opens again. Your settings and logs stay.
+
+- It only asks which version is the newest. Nothing about you or your PC is sent, beyond what any visit to a web page shows, such as your IP address.
+- To turn it off, untick **Check for updates when the app opens** in Settings. **Check now** still works.
+- Without internet the app works as always, and Settings says to connect to check for updates.
+- It never looks or updates while a test runs.
 
 ## Languages
 The drop-down next to **Refresh** changes the language of the app at once, also while a test runs, and the app remembers it.
@@ -218,6 +261,7 @@ The **POWER** tab on the right edge (or the **Power** button) shows:
 It can stay open beside the 3D test, so you can watch the rails sag under load. The rails and watts are also saved in each run's log and `.csv`.
 
 **What to expect**
+- The switch for the **Power swing test** is at the top of this drawer.
 - **Whole-PC watts** need a power supply with a USB data port that the app knows, such as Corsair HXi and RMi models or the MSI MEG Ai1300P,
   connected to a USB header. Laptops show it while running on battery. Other PCs have no sensor for it; a wall-plug meter is the way to measure it.
 - **Rails** come from the power supply if it reports them, otherwise from a chip on the motherboard. Laptops usually have none.
@@ -249,7 +293,7 @@ purpose when they are cool. A stopped fan does not end a test or make it FAIL. T
 - Close the maker's own program (NZXT CAM, iCUE and so on) if readings come and go: two programs can get in each other's way.
 
 ## Skins
-**HP Inkjet** (default), **Graphite**, **Dark Mode** (pure black with orange, and a black printer), **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code), **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them) and **Louie Mode** (pyramids at dusk, hieroglyphs, Dobermans dressed as pharaohs, some showing their teeth, and one of them chasing a stampede of chicken drumsticks), **Neuralese** (a glowing neural network, with every word in dots) and **Neuralese English** (the same look with English words). The choice is remembered and also colours the 3D window, from
+**HP Inkjet** (default), **Graphite**, **Dark Mode** (pure black with orange, and a black printer), **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code), **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them), **Louie Mode** (pyramids at dusk, hieroglyphs, Dobermans dressed as pharaohs, some showing their teeth, and one of them chasing a stampede of chicken drumsticks), **Neuralese** (a glowing neural network, with every word in dots) and **Neuralese English** (the same look with English words). The choice is remembered and also colours the 3D window, from
 the next test on. Christmas adds a hat and snow to the 3D scene, which makes it a little heavier: compare frame rates on the same skin.
 In **Louie Mode** the 3D printer makes way for Louie, a Doberman in a tuxedo and a gold collar, modelled after the real one. He sits between two obelisks with a pyramid behind him. Now and then he snarls.
 
@@ -366,7 +410,7 @@ The version number changes only when the owner decides to. It is in `Information
 With the .NET 10 SDK: `dotnet publish src -c Release -o .`
 After changing `Printer.hlsl`, recompile each entry point into `src/Shaders` with Microsoft's fxc,
 for example `fxc /T ps_5_0 /E ScenePS /Fo Shaders/ScenePS.cso Printer.hlsl` (`vs_5_0` for `FullscreenVS`).
-`ScenePS` is the printer, `RaccoonPS` the raccoons, `LouiePS` Louie and `CheckPS` the test picture, whose right answer is worked out in `src/TestPicture.cs`.
+`ScenePS` is the printer, `RaccoonPS` the raccoons, `LouiePS` Louie, `VramFillCS` and `VramCheckCS` (in `Vram.hlsl`, `cs_5_0`) the video memory test, and `CheckPS` the test picture, whose right answer is worked out in `src/TestPicture.cs`.
 
 ## Credits
 Built with:

@@ -12,8 +12,8 @@
     <Product>PC Load Letter</Product>
     <RootNamespace>PCLoadMonitor</RootNamespace>
     <!-- Change both together, and only when the owner says so: the first is what people see, the second must be plain numbers -->
-    <InformationalVersion>1.0.2d</InformationalVersion>
-    <AssemblyVersion>1.0.2.4</AssemblyVersion>
+    <InformationalVersion>1.0.3</InformationalVersion>
+    <AssemblyVersion>1.0.3.0</AssemblyVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
     <SelfContained>true</SelfContained>
@@ -33,7 +33,7 @@
     <Using Remove="System.Threading" />
     <Using Include="System.Threading" />
     <Compile Include="../mac/*.cs;../mac/Compat/*.cs" Exclude="../mac/Mac.cs;../mac/Native.cs;../mac/HardwareErrors.cs;../mac/Checks.cs;../mac/Demo.cs" LinkBase="Mac" />
-    <Compile Include="../src/Skins.cs;../src/Critters.cs;../src/Dobermans.cs;../src/Graph.cs;../src/AgentGlass.cs;../src/Lang.cs;../src/Heat.cs;../src/TestPicture.cs" LinkBase="Shared" />
+    <Compile Include="../src/Skins.cs;../src/Critters.cs;../src/Dobermans.cs;../src/Graph.cs;../src/AgentGlass.cs;../src/Lang.cs;../src/Heat.cs;../src/TestPicture.cs;../src/Extras.cs;../src/PowerSwing.cs;../src/VramTest.cs;../src/Cutouts.cs" LinkBase="Shared" />
     <EmbeddedResource Include="../mac/Shaders/*.spv;../mac/Fonts/*.ttf;../src/Printer.png;../src/PrinterBlack.png;../src/PrinterNeural.png;../src/Languages.txt;../src/Dots.ttf;../src/DotsBold.ttf" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

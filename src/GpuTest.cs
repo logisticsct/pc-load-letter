@@ -56,6 +56,8 @@ public sealed class GpuTest : IDisposable
     public void Send(Sample s) =>
         Tell(string.Create(CultureInfo.InvariantCulture, $"{s.GpuTemp:0.0};{s.GpuLoad:0};{s.GpuMhz:0};{s.GpuWatts:0}"));
 
+    /// <summary>Nothing moves while it is held: the power swing test's quiet moments.</summary>
+    public void Hold(bool on) => Tell(on ? "HOLD;1" : "HOLD;0");
     /// <summary>The language changed.</summary>
     public void Speak() => Tell("LANG;");
 

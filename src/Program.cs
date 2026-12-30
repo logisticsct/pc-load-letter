@@ -10,6 +10,7 @@ static class Program
             try { SensorClient.RunHelper(pipe, args.Length > 2 && int.TryParse(args[2], out int n) ? n : 0, args.Length > 3 ? args[3] : ""); } catch { /* main window shows that no data arrived */ }
             return;
         }
+        if (args is ["--vram"]) { VramWorkerD3D.Start(); return; }
         if (args is ["--remove-driver", var reader, .. var rest])
         {
             // rest: "force", then the pipe and keep-file of a sensor reader to start again afterwards

@@ -8,7 +8,7 @@ public static class Ui
     static Stream Resource(string name) => typeof(Ui).Assembly.GetManifestResourceStream(name)!;
     static readonly Image Printer = Image.FromStream(Resource("Printer.png")), BlackPrinter = Image.FromStream(Resource("PrinterBlack.png")), NeuralPrinter = Image.FromStream(Resource("PrinterNeural.png"));
     /// <summary>The picture beside the app's name: the printer, or the raccoon or Louie in their skins.</summary>
-    public static Image Mascot => Theme.Chosen.Louie ? Dobermans.InTuxedo : Theme.Chosen.Raccoon ? Critters.InTheCan : Theme.Chosen.Neural ? NeuralPrinter : Theme.Chosen.Black ? BlackPrinter : Printer;
+    public static Image Mascot => Theme.Chosen.Mascot is { } own ? Skin.Pic(own) : Theme.Chosen.Louie ? Dobermans.InTuxedo : Theme.Chosen.Raccoon ? Critters.InTheCan : Theme.Chosen.Neural ? NeuralPrinter : Theme.Chosen.Black ? BlackPrinter : Printer;
 
     public static GraphicsPath Rounded(RectangleF r, float radius)
     {
@@ -27,7 +27,7 @@ public static class Ui
 /// <summary>The app's main window, in the style of the agentglass dashboard. Everything is drawn from live data.</summary>
 public sealed class Dashboard : Control
 {
-    const int MinW = 1360, MinH = 900; // design size; larger windows give the panels more room, smaller ones scale down
+    const int MinW = 1360, MinH = 925; // design size; larger windows give the panels more room, smaller ones scale down
     const float Gap = 12, Pad = 15;
 
     static Color Ink => Theme.Ink;
@@ -135,7 +135,7 @@ public sealed class Dashboard : Control
         if (!_fonts.TryGetValue((family, px, style), out var f)) _fonts[(family, px, style)] = f = new Font(family, px, style, GraphicsUnit.Pixel);
         return f;
     }
-    Font Mono(float px, bool bold = false) => F(Theme.Mono, px, bold ? FontStyle.Bold : FontStyle.Regular);
+    Font Mono(float px, bool bold = false) => F(Theme.Mono, px, bold || Theme.Now.Bold ? FontStyle.Bold : FontStyle.Regular);
     Font Head(float px) => F("Segoe UI Semibold", px);
 
     static void Say(Graphics g, string s, Font f, Color c, float x, float y, float room = 0)
@@ -182,7 +182,7 @@ public sealed class Dashboard : Control
     {
         using var p = Ui.Rounded(r, Theme.Now.Corner);
         using var b = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), Color.FromArgb(Theme.Now.Solid, Theme.Now.CardTop), Color.FromArgb(Theme.Now.Solid, Theme.Surface), 90f);
-        using var edge = new Pen(tint ?? Theme.Edge);
+        using var edge = new Pen(tint ?? Theme.Edge, Theme.Now.Line * (Theme.Now.Line > 1 ? 1.5f : 1));
         g.FillPath(b, p);
         if (Theme.Now is { Trim: { } trim, Outside: false })
         {
@@ -291,10 +291,10 @@ public sealed class Dashboard : Control
         Theme.With(Theme.Now.Bar, () => TopBar(g, w));
         Toolbar(g, w, 44);
 
-        float full = w - Gap * 2, y1 = 84, h1 = 108, h4 = 148, chip = 164;
+        float full = w - Gap * 2, y1 = 84, h1 = 108, h4 = 139, chip = 164 + Foot;
         // Extra height goes half to the live log's row, half to the workers and memory
-        float y4 = h - Gap - h4, y2 = y1 + h1 + Gap, h3 = 186 + Math.Max(0, h - MinH) / 2, y3 = y4 - Gap - h3, h2 = y3 - Gap - y2;
-        _lanes = [new(0, y3 - 27, w, 28), new(0, y4 - 35, w, 36)];
+        float y4 = h - Gap - h4, y2 = y1 + h1 + Gap, h3 = 180 + Math.Max(0, h - MinH) / 2, y3 = y4 - Gap - h3, h2 = y3 - Gap - y2;
+        _lanes = [new(0, y3 - 25, w, 26), new(0, y4 - 35, w, 36)];
         Headline(g, new RectangleF(Gap, y1, full, h1));
 
         float side = 330, mid = full - side * 2 - Gap * 2;
@@ -302,7 +302,9 @@ public sealed class Dashboard : Control
         float cx = Gap + side + Gap, half = (mid - Gap) / 2;
         Chip(g, new RectangleF(cx, y2, half, chip), "CPU", "Processor", _s?.CpuGhz is { } ghz ? $"{ghz:0.00} GHz" : "-- GHz", _s?.CpuTemp, _s?.Cpu);
         Chip(g, new RectangleF(cx + half + Gap, y2, half, chip), "GPU", "Graphics", _s?.GpuMhz is { } mhz ? $"{mhz:0} MHz" : "-- MHz", _s?.GpuTemp, _s?.GpuLoad);
-        MemoryCard(g, new RectangleF(cx, y2 + chip + Gap, w - Gap - cx, h2 - chip - Gap));
+        float wide = (w - Gap - cx - Gap) / 2;
+        MemoryCard(g, new RectangleF(cx, y2 + chip + Gap, wide, h2 - chip - Gap));
+        VramCard(g, new RectangleF(cx + wide + Gap, y2 + chip + Gap, wide, h2 - chip - Gap));
         float rx = cx + mid + Gap;
         Storage(g, new RectangleF(rx, y2, side, chip));
 
@@ -429,17 +431,15 @@ public sealed class Dashboard : Control
 
     void Toolbar(Graphics g, float w, float y)
     {
-        bool idle = !_main.Running;
-        string[] levels = ["Off", "Moderate", "High", "Max"], right = ["°C", "Pin", "3D", "Fans", "Power", "Settings", "Logs"];
+        string[] right = ["°C", "Pin", "3D", "Fans", "Power", "Settings", "Logs"];
         float Right() => Wide(g, "Opacity", Mono(_small)) + 58 + right.Sum(n => Wide(g, n, Mono(_small)) + _air + 2);
-        float Left() => new[] { "Memory", "CPU", "3D GPU", "SSD" }.Sum(n => Wide(g, n, Mono(_small)) + 12 + _air) + new[] { "Off", "On" }.Concat(levels).Concat(levels).Concat(levels).Sum(n => Wide(g, n, Mono(_small)) + _air + 2);
         (_small, _air) = (11, 18);
-        while (Left() + Right() > w - Gap * 2 && _small > 8) { _small -= 0.25f; _air = Math.Max(8, _air - 1.5f); }
-        float x = Group(g, Gap + 2, y, "Memory", idle, ("Off", !_main.MemoryOn, () => _main.MemoryOn = false), ("On", _main.MemoryOn, () => _main.MemoryOn = true));
-        x = Group(g, x, y, "CPU", idle, new[] { "Off", "Moderate", "High", "Max" }.Select((n, i) => (n, _main.CpuChoice == i, (Action)(() => _main.CpuChoice = i))).ToArray());
-        x = Group(g, x, y, "3D GPU", idle, new[] { "Off", "Moderate", "High", "Max" }.Select((n, i) => (n, _main.GpuChoice == i, (Action)(() => _main.GpuChoice = i))).ToArray());
-        Group(g, x, y, "SSD", idle, new[] { "Off", "Moderate", "High", "Max" }.Select((n, i) => (n, _main.SsdChoice == i, (Action)(() => _main.SsdChoice = i))).ToArray());
-
+        float x = Gap + 2;
+        // How long to run. A length from the settings that is not one of these gets a place of its own at the end
+        var lengths = new List<(string Name, int Minutes)> { ("1m", 1), ("5m", 5), ("10m", 10), ("30m", 30), ("1h", 60), ("4h", 240), ("24h", 1440) };
+        if (lengths.All(l => l.Minutes != _main.Minutes)) lengths.Add((Length(_main.Minutes), _main.Minutes));
+        float room = Math.Min(75 + lengths.Count * 62, w - Gap * 3 - Right());
+        Row(g, new RectangleF(x, y, room, 28), "Run for", lengths.FindIndex(l => l.Minutes == _main.Minutes), [.. lengths.Select(l => l.Name)], n => _main.Minutes = lengths[n].Minutes);
 
         x = w - Gap - Right();
         Say(g, "Opacity", Mono(_small), Muted, x, y + 6);
@@ -479,14 +479,8 @@ public sealed class Dashboard : Control
         Card(g, a);
         Spaced(g, "TIME RUN", a.X + Pad, a.Y + 13);
         Say(g, $"{(int)_main.Elapsed.TotalHours:00}:{_main.Elapsed:mm\\:ss}", Mono(32, true), Accent, a.X + Pad - 1, a.Y + 29);
-        Say(g, run ? $"{(int)_main.Remaining.TotalHours}:{_main.Remaining:mm\\:ss} left" : "Run for", Mono(11), Muted, a.X + Pad, a.Y + 81);
-        if (!run)
-        {
-            float px = a.X + Pad + 54;
-            var lengths = new[] { ("10m", 10), ("30m", 30), ("1h", 60), ("4h", 240), ("24h", 1440) };
-            foreach (var (name, minutes) in lengths) px = Pill(g, px, a.Y + 75, "length" + name, name, _main.Minutes == minutes, () => _main.Minutes = minutes, can, Accent);
-            if (lengths.All(l => l.Item2 != _main.Minutes)) Say(g, Length(_main.Minutes), Mono(11), Accent, px + 4, a.Y + 81);
-        }
+        string left = !run ? $"set for {(_main.Minutes < 60 ? _main.Minutes + " min" : _main.Minutes % 60 == 0 ? _main.Minutes / 60 + " h" : Length(_main.Minutes))}" : _main.Swing is { } swing ? swing.Now : $"{(int)_main.Remaining.TotalHours}:{_main.Remaining:mm\\:ss} left";
+        Say(g, left, Mono(11), Muted, a.X + Pad, a.Y + 81, a.Right - 116 - a.X - Pad);
         float ring = a.Right - 62;
         var hist = _main.History.Skip(Math.Max(0, _main.History.Count - 60)).Select(s => (float?)s.Cpu).ToList();
         if (ring - 26 - (a.X + 190) > 60) Spark(g, new RectangleF(a.X + 190, a.Y + 34, ring - 26 - (a.X + 190), 42), hist, 60, Accent);
@@ -567,7 +561,7 @@ public sealed class Dashboard : Control
             var b = new RectangleF(r.X + 12, top + i * step, r.Width - 30, row);
             using (var p = Ui.Rounded(b, 9))
             using (var fill = new SolidBrush(Color.FromArgb(70, Theme.Page)))
-            using (var edge = new Pen(w.Errors > 0 ? Color.FromArgb(150, Hot) : Theme.Edge)) { g.FillPath(fill, p); g.DrawPath(edge, p); }
+            using (var edge = new Pen(w.Errors > 0 ? Color.FromArgb(150, Hot) : Theme.Edge, Theme.Now.Line)) { g.FillPath(fill, p); g.DrawPath(edge, p); }
             Fill(g, new RectangleF(b.X + 3, b.Y + 6, 3, row - 12), 1.5f, tone);
             Dot(g, b.X + 17, b.Y + 15, 8, tone);
             Say(g, $"cpu-worker-{w.Id:00}", Mono(12.5f), Ink, b.X + 28, b.Y + 7);
@@ -588,9 +582,46 @@ public sealed class Dashboard : Control
         }
     }
 
+    const float Foot = 32; // the row of choices under a card
+    static readonly string[] LevelNames = ["Off", "Moderate", "High", "Max"], OffOn = ["Off", "On"];
+
+    /// <summary>A labelled row of choices, filling the width it is given.</summary>
+    void Row(Graphics g, RectangleF r, string label, int chosen, string[] names, Action<int> pick)
+    {
+        bool idle = !_main.Running;
+        float at = Math.Min(Wide(g, label, Mono(11)), r.Width * 0.36f) + 12;
+        Say(g, label, Mono(11), Muted, r.X, r.Y + 6, at - 10);
+        var box = new RectangleF(r.X + at, r.Y, r.Width - at, r.Height - 2);
+        float each = (box.Width - 4) / names.Length, size = 11;
+        while (size > 8 && names.Any(n => Wide(g, n, Mono(size, true)) > each - 5)) size -= 0.5f;
+        Fill(g, box, 8, Theme.Raised);
+        using (var p = Ui.Rounded(box, 8)) using (var edge = new Pen(Theme.Edge, Theme.Now.Line)) g.DrawPath(edge, p);
+        for (int i = 0; i < names.Length; i++)
+        {
+            int n = i;
+            var cell = new RectangleF(box.X + 2 + i * each, box.Y + 2, each, box.Height - 4);
+            string id = label + names[i];
+            if (i == chosen) Fill(g, cell, 6, Theme.Track);
+            else if (idle && _hover == id) Fill(g, cell, 6, Theme.Surface);
+            TextMid(g, names[i], Mono(size, i == chosen), i == chosen ? Accent : idle ? Muted : Faint, cell);
+            if (idle) Zone(cell, id, () => pick(n));
+        }
+    }
+
+    /// <summary>The place for a row at the foot of a card. What is above it gets the rest of the card.</summary>
+    static RectangleF Under(ref RectangleF r)
+    {
+        var row = new RectangleF(r.X + Pad, r.Bottom - Foot - 3, r.Width - Pad * 2, 28);
+        r = r with { Height = r.Height - Foot };
+        return row;
+    }
+
     void Chip(Graphics g, RectangleF r, string part, string title, string speed, double? temp, double? load)
     {
         Card(g, r);
+        var under = Under(ref r);
+        if (part == "CPU") Row(g, under, "CPU test", _main.CpuChoice, LevelNames, n => _main.CpuChoice = n);
+        else Row(g, under, "3D test", _main.GpuChoice, LevelNames, n => _main.GpuChoice = n);
         Caption(g, r, part, title, "", r.Width - Pad * 2 - Wide(g, "000°C", Mono(17, true)) - 24 - Wide(g, speed, Mono(17, true)));
         Say(g, _main.ReadingSpan, Mono(9.5f), Faint, r.X + Pad, r.Y + 53, 84);
         var (amber, red) = part == "CPU" ? (_main.CpuAmber, _main.CpuLimit) : (_main.GpuAmber, _main.GpuLimit);
@@ -784,24 +815,64 @@ public sealed class Dashboard : Control
         var big = Mono(17, true);
         if (_s?.RamTemp is { } c) TextRight(g, Temp(c), big, c >= 85 ? Hot : Mint, r.Right - Pad, r.Y + 17); // 85°C is what most memory is rated for
         TextRight(g, _main.MemoryKind, big, Ink, r.Right - Pad - (_s?.RamTemp is null ? 0 : Wide(g, "000°C", big) + 14), r.Y + 17);
-        Meter(g, new RectangleF(r.X + Pad, r.Y + 60, r.Width - Pad * 2, 10), (_s?.Mem ?? 0) / 100);
-        Say(g, t is { Step: >= 0 } ? $"pass {t.Passes + 1}" : "test patterns", Mono(10.5f), Muted, r.X + Pad, r.Y + 90);
-        TextRight(g, t is { Step: >= 0 } ? $"{100 * (t.Step + t.StepDone) / 12:0}% of this pass" : _main.Running && _main.MemoryOn ? "reserving" : "idle", Mono(10.5f), Muted, r.Right - Pad, r.Y + 90);
+        Meter(g, new RectangleF(r.X + Pad, r.Y + 50, r.Width - Pad * 2, 8), (_s?.Mem ?? 0) / 100);
+        Say(g, t is { Step: >= 0 } ? $"pass {t.Passes + 1}" : "test patterns", Mono(10.5f), Muted, r.X + Pad, r.Y + 65);
+        TextRight(g, t is { Step: >= 0 } ? $"{100 * (t.Step + t.StepDone) / 12:0}% of this pass" : _main.Running && _main.MemoryOn ? "reserving" : "idle", Mono(10.5f), Muted, r.Right - Pad, r.Y + 65);
         var names = StressTest.PatternNames.ToArray();
         float w = (r.Width - Pad * 2 - 5 * 5) / 6;
         for (int i = 0; i < 6; i++)
         {
             float x = r.X + Pad + i * (w + 5);
             double done = t is { Step: >= 0 } ? Math.Clamp((t.Step + t.StepDone - i * 2) / 2, 0, 1) : 0;
-            Meter(g, new RectangleF(x, r.Y + 114, w, 9), done, Mint);
-            TextFit(g, names[i], Mono(9.5f), done is > 0 and < 1 ? Ink : Faint, new RectangleF(x, r.Y + 129, w + 4, 15));
+            Meter(g, new RectangleF(x, r.Y + 83, w, 8), done, Mint);
+            TextFit(g, names[i], Mono(9.5f), done is > 0 and < 1 ? Ink : Faint, new RectangleF(x, r.Y + 94, w + 4, 15));
         }
+        float foot = r.Bottom - 42;
+        Row(g, new RectangleF(r.X + Pad, foot, 230, 28), "RAM test", _main.MemoryOn ? 1 : 0, OffOn, n => _main.MemoryOn = n == 1);
+        if (_main.Running && _main.MemoryOn) Tested(g, r, foot, t?.MemoryErrors ?? 0, t is { MemoryTestedGb: >= 1 } ? $"{t.MemoryTestedGb:N0} GB" : "");
+    }
+
+    void Tested(Graphics g, RectangleF r, float y, long errors, string size)
+    {
+        string say = errors > 0 ? $"{Short(errors)} error{(errors == 1 ? "" : "s")}" : size == "" ? "" : $"{size} tested, no errors";
+        if (say != "") TextRight(g, say, Mono(11), errors > 0 ? Hot : Mint, r.Right - Pad, y + 6);
+    }
+
+    /// <summary>The graphics card's own memory, laid out like the card for the RAM beside it.</summary>
+    void VramCard(Graphics g, RectangleF r)
+    {
+        Card(g, r);
+        var t = _main.VramTest;
+        var now = _s?.Vram;
+        bool shared = _main.VramShared;
+        Caption(g, r, "VIDEO MEMORY", shared ? "uses system RAM" : now is { TotalGb: { } all } ? now is { UsedGb: { } used } ? $"{used:0.0} of {all:0} GB, {now?.Percent:0}%" : $"{all:0} GB" : "");
+        var big = Mono(17, true);
+        double? warm = now?.Temp;
+        if (warm is { } c) TextRight(g, Temp(c), big, c >= 105 ? Hot : c >= 95 ? Amber : Mint, r.Right - Pad, r.Y + 17); // most of it is rated for 105 to 110°C
+        TextRight(g, now?.Kind ?? "--", big, now is null ? Muted : Ink, r.Right - Pad - (warm is null ? 0 : Wide(g, "000°C", big) + 14), r.Y + 17);
+        Meter(g, new RectangleF(r.X + Pad, r.Y + 50, r.Width - Pad * 2, 8), (now?.Percent ?? 0) / 100);
+        bool busy = t is { Step: >= 0 };
+        Say(g, busy ? $"pass {t!.Passes + 1}" : "test patterns", Mono(10.5f), Muted, r.X + Pad, r.Y + 65);
+        TextRight(g, busy ? $"{100 * (t!.Step + t.StepDone) / 12:0}% of this pass" : shared ? "covered by the RAM test" : !_main.VramOn ? "test off" : !_main.Running ? "idle" : t is null or { Failed: false } ? "reserving" : "stopped", Mono(10.5f), Muted, r.Right - Pad, r.Y + 65);
+        var names = StressTest.PatternNames.ToArray();
+        float w = (r.Width - Pad * 2 - 5 * 5) / 6;
+        for (int i = 0; i < 6; i++)
+        {
+            float x = r.X + Pad + i * (w + 5);
+            double done = busy ? Math.Clamp((t!.Step + t.StepDone - i * 2) / 2, 0, 1) : 0;
+            Meter(g, new RectangleF(x, r.Y + 83, w, 8), done, Mint);
+            TextFit(g, names[i], Mono(9.5f), done is > 0 and < 1 ? Ink : Faint, new RectangleF(x, r.Y + 94, w + 4, 15));
+        }
+        float foot = r.Bottom - 42;
+        Row(g, new RectangleF(r.X + Pad, foot, 230, 28), "VRAM test", _main.VramOn ? 1 : 0, OffOn, n => _main.VramOn = n == 1);
+        if (t != null) Tested(g, r, foot, t.Errors, t.CheckedGb >= 0.1 ? $"{(t.CheckedGb < 10 ? t.CheckedGb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : t.CheckedGb.ToString("N0", System.Globalization.CultureInfo.InvariantCulture))} GB" : "");
     }
 
     /// <summary>One disk at a time: the one macOS is on, which the SSD test uses, and with the arrows every other one.</summary>
     void Storage(Graphics g, RectangleF r)
     {
         Card(g, r);
+        Row(g, Under(ref r), "SSD test", _main.SsdChoice, LevelNames, n => _main.SsdChoice = n);
         var s = _s;
         var view = _main.Disk;
         bool system = view is null || view.Now.System;
@@ -865,13 +936,15 @@ public sealed class Dashboard : Control
     {
         Card(g, r);
         bool run = _main.Running, any = _main.Stats.Count > 0;
-        Caption(g, r, "PERFORMANCE", run || !any ? "This run" : "Last run", run ? "checking now" : any ? "ran " + MainForm.Span(_main.Elapsed) : "");
+        var down = _main.Down;
+        Caption(g, r, "PERFORMANCE", down != null ? "Last run" : run || !any ? "This run" : "Last run", down != null ? "ran " + MainForm.Span(down.After) : run ? "checking now" : any ? "ran " + MainForm.Span(_main.Elapsed) : "");
 
         // The verdict, drawn like the START button
         string word = _main.Word;
-        var failed = MainForm.PartNames.Where((_, n) => _main.PartState(n) == "FAIL").ToList();
+        var failed = _main.Parts.Where(n => _main.PartState(n) == "FAIL").Select(n => MainForm.PartNames[n]).ToList();
         string why = word switch
         {
+            "FAIL" when down != null => "PC went down: power test",
             "FAIL" => failed.Count > 0 ? "Failed: " + string.Join(", ", failed) : Mac.Os + " logged a fault",
             "STABLE" => _main.Heat.Note != "" ? Units(_main.Heat.Note) : run ? "No errors so far" : _main.StoppedEarly ? "No errors, stopped early" : "No errors, full run",
             "HEAT" => Units(_main.Heat.Line), "TESTING" => "First checks running", "INCOMPLETE" => "Not everything ran", _ => "Press START to test",
@@ -892,23 +965,38 @@ public sealed class Dashboard : Control
             using (var b = new SolidBrush(Theme.Raised)) g.FillPath(b, p);
             var clip = g.Save();
             g.SetClip(p, CombineMode.Intersect);
-            for (int i = 0; i < 4; i++)
+            var parts = _main.Parts;
+            bool two = parts.Length > 5; // the power supply's makes six: two rows of three
+            int across = two ? 3 : parts.Length;
+            float cw = c.Width / across, ch = two ? c.Height / 2 : c.Height;
+            for (int n = 0; n < parts.Length; n++)
             {
+                int i = parts[n];
                 string state = _main.PartState(i);
-                var tone = state switch { "OK" => Mint, "FAIL" => Hot, "HEAT" => _main.Heat.RedAt(i) ? Hot : Amber, "NOT RUN" => Amber, _ => Faint };
-                float x = c.X + i * c.Width / 4;
-                if (state == "FAIL" || state == "HEAT" && _main.Heat.RedAt(i)) using (var red = new SolidBrush(Color.FromArgb(70, Hot))) g.FillRectangle(red, x, c.Y, c.Width / 4, c.Height);
-                if (i > 0) using (var line = new Pen(Theme.Edge)) g.DrawLine(line, x, c.Y, x, c.Bottom);
-                Say(g, MainForm.PartNames[i], Mono(10.5f), Ink, x + 10, c.Y + 11);
-                Say(g, state switch { "NOT RUN" or "WAIT" => "--", _ => state }, Mono(20, true), tone, x + 9, c.Y + 28, c.Width / 4 - 14);
+                bool red = state == "FAIL" || state == "HEAT" && _main.Heat.RedAt(i);
+                var tone = state switch { "OK" => Mint, "FAIL" => Hot, "HEAT" => red ? Hot : Amber, "NOT RUN" => Amber, _ => Faint };
+                float x = c.X + n % across * cw, y = c.Y + n / across * ch;
+                if (red) using (var back = new SolidBrush(Color.FromArgb(70, Hot))) g.FillRectangle(back, x, y, cw, ch);
+                using (var line = new Pen(Theme.Edge)) { if (n % across > 0) g.DrawLine(line, x, y, x, y + ch); if (n / across > 0) g.DrawLine(line, x, y, x + cw, y); }
                 long errors = _main.PartErrors(i);
-                Say(g, state switch { "OK" => "no errors", "FAIL" => $"{Short(errors)} error{(errors == 1 ? "" : "s")}", "HEAT" => Units(_main.Heat.Say(i)), "WAIT" => "waiting", "NOT RUN" => "not run", _ => "not tested" }, Mono(9), Muted, x + 10, c.Y + 58, c.Width / 4 - 13);
+                string big = state switch { "NOT RUN" or "WAIT" => "--", _ => state };
+                string small = state switch
+                {
+                    "OK" => i == MainForm.Psu ? "held up" : "no errors", "FAIL" => i == MainForm.Psu ? "power fault" : _main.Down != null ? "errors" : $"{Short(errors)} error{(errors == 1 ? "" : "s")}",
+                    "HEAT" => _main.Down != null ? "hot" : Units(_main.Heat.Say(i)), "WAIT" => "waiting", "NOT RUN" => "not run", _ => "not tested",
+                };
+                Say(g, MainForm.PartNames[i], Mono(10.5f), Ink, x + 10, y + (two ? 6 : 11));
+                if (two) TextRight(g, big, Mono(15, true), tone, x + cw - 8, y + 3);
+                else Say(g, big, Mono(20, true), tone, x + 9, y + 28, cw - 12);
+                float size = 9;
+                while (size > 7.5f && Wide(g, small, Mono(size)) > cw - 13) size -= 0.25f;
+                Say(g, small, Mono(size), Muted, x + 10, y + (two ? 24 : 58), cw - 11);
             }
             g.Restore(clip);
             using var edge = new Pen(Theme.Edge);
             g.DrawPath(edge, p);
         }
-        Say(g, any ? _main.Totals : "Each part shows OK or FAIL once it has been checked.", Mono(11), Muted, r.X + Pad, r.Y + 145, r.Width - Pad * 2);
+        Say(g, any || down != null ? _main.Finding : "Each part shows OK or FAIL once it has been checked.", Mono(11), Muted, r.X + Pad, r.Y + 145, r.Width - Pad * 2);
     }
 
     static List<PointF> Curve(RectangleF r, IReadOnlyList<float?> v, int slots)
