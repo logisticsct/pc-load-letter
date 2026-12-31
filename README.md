@@ -4,13 +4,13 @@
 It checks the CPU, memory and SSD results as it goes, watches the temperatures, and ends with one word: **STABLE** or **FAIL**, or **HEAT** if it ran too hot.
 
 ### [⬇ Download the latest version](https://github.com/logisticsct/pc-load-letter/releases/latest)
-**Windows** (version 1.0.4, an early test version): Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`.
+**Windows** (version 1.0.5, an early test version): Windows 10 or 11, 64-bit. No install: unzip it and open `PCLoadLetter.exe`.
 
 **Mac** (version 1.0.3, still being tested): macOS 12 or newer, with separate downloads for Apple silicon (M series) and Intel. See the [Mac README](mac/README.md) for the first start.
 
 **Linux** (version 1.0.3, still being tested): made for Ubuntu 22.04 or newer, 64-bit Intel or AMD. Nothing to install: extract it and run it. See the [Linux README](linux/README.md) for the first start and which sensors to expect.
 
-All downloads are on the same page. The Mac and Linux versions have the same tests, skins and languages as Windows. They do not have the larger text of 1.0.4, the update check or the About page.
+All downloads are on the same page. The Mac and Linux versions have the same tests and languages as Windows. They do not have the Boomer, Pepe and Soyjak skins, the larger text, the update check or the About page.
 
 The rest of this page is about the Windows version.
 
@@ -19,11 +19,14 @@ The rest of this page is about the Windows version.
   <img src="docs/promo.webp" width="100%" alt="Moving picture: press START, every test, STABLE, HEAT or FAIL, live readings, drive health, power, fans, nine languages, ten skins, updates and the 3D printer">
 </picture>
 
-## New for Windows (version 1.0.4)
+## New for Windows (version 1.0.5)
+- **Three new skins**: Boomer, Pepe and Soyjak. Boomer comes with a back yard cookout in the 3D test, and mowers driving over the cards
+
+If you have 1.0.3 or 1.0.4 on Windows, the app offers 1.0.5 by itself. You can also press **Check now** in Settings.
+
+**New in 1.0.4**
 - **Larger text** in the whole app. The window is the same size
 - **About PC Load Letter** and **Credits** are next to each other at the bottom of Settings, and the last line of About is no longer cut off
-
-If you have 1.0.3 on Windows, the app offers 1.0.4 by itself. You can also press **Check now** in Settings.
 
 **New in 1.0.3**
 - **Video memory test**: finds bad memory on the graphics card
@@ -59,7 +62,7 @@ The short version. Every button, card and setting is explained under [The dashbo
 | **Export Specs** | A plain text file with the PC's specs, installed apps and last test results |
 | **Logs** | A log and a second-by-second CSV of every run |
 | **Nine languages** | English, Español, Français, Deutsch, Português, Русский, 中文, 日本語 and العربية, in the drop-down next to Refresh |
-| **Ten skins** | HP Inkjet, Graphite, Dark Mode, Original Purple, Christmas, Billiam Mode, Raccoon, Louie Mode, Neuralese and Neuralese English |
+| **Thirteen skins** | HP Inkjet, Graphite, Dark Mode, Original Purple, Christmas, Billiam Mode, Raccoon, Louie Mode, Pepe, Soyjak, Boomer, Neuralese and Neuralese English |
 | **Heat watch** | Warns when the CPU or graphics card gets hot or slows down from heat, and stops at a limit you can set for each |
 
 ## Screenshots
@@ -304,13 +307,15 @@ purpose when they are cool. A stopped fan does not end a test or make it FAIL. T
 - Close the maker's own program (NZXT CAM, iCUE and so on) if readings come and go: two programs can get in each other's way.
 
 ## Skins
-**HP Inkjet** (default), **Graphite**, **Dark Mode** (pure black with orange, and a black printer), **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code), **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them), **Louie Mode** (pyramids at dusk, hieroglyphs, Dobermans dressed as pharaohs, some showing their teeth, and one of them chasing a stampede of chicken drumsticks), **Neuralese** (a glowing neural network, with every word in dots) and **Neuralese English** (the same look with English words). The choice is remembered and also colours the 3D window, from
+**HP Inkjet** (default), **Graphite**, **Dark Mode** (pure black with orange, and a black printer), **Original Purple**, **Christmas**, **Billiam Mode** (hacker green, with falling code), **Raccoon** (a moonlit forest behind glass cards, with raccoons looking over them) and **Louie Mode** (pyramids at dusk, hieroglyphs, Dobermans dressed as pharaohs, some showing their teeth, and one of them chasing a stampede of chicken drumsticks), **Neuralese** (a glowing neural network, with every word in dots), **Neuralese English** (the same look with English words), **Pepe** (neon pyramids, and Pepe behind the cards), **Soyjak** (yellow rays, thick outlines, and Soyjaks running along the cards) and **Boomer** (a computer from 1998, with a line of news and mowers driving over the cards). The choice is remembered and also colours the 3D window, from
 the next test on. Christmas adds a hat and snow to the 3D scene, which makes it a little heavier: compare frame rates on the same skin.
 In **Louie Mode** the 3D printer makes way for Louie, a Doberman in a tuxedo and a gold collar, modelled after the real one. He sits between two obelisks with a pyramid behind him. Now and then he snarls.
 
 In **Raccoon** the 3D printer makes way for a raccoon eating pizza in a trash can and her two kits. That scene is more than twice as heavy as the printer,
 so expect a lower FPS at the same level.
 The two Neuralese skins bring their own words. The next skin you pick gives your own language back. For another language on the Neuralese look, pick it next to **Refresh**.
+In **Pepe** the 3D printer makes way for Pepe on an altar in front of a temple, with worshippers bowing and Soyjaks running around him. In **Soyjak** it is the Soyjak with the pacifier, and the runners again.
+In **Boomer** it is a cookout in the back yard around a Windows 95 box, with mowers going round. That scene is heavier than the printer, so expect a lower FPS at the same level.
 To add a skin, add an entry in `src/Skins.cs`.
 
 ## The CPU temperature driver
@@ -421,7 +426,7 @@ The version number changes only when the owner decides to. It is in `Information
 With the .NET 10 SDK: `dotnet publish src -c Release -o .`
 After changing `Printer.hlsl`, recompile each entry point into `src/Shaders` with Microsoft's fxc,
 for example `fxc /T ps_5_0 /E ScenePS /Fo Shaders/ScenePS.cso Printer.hlsl` (`vs_5_0` for `FullscreenVS`).
-`ScenePS` is the printer, `RaccoonPS` the raccoons, `LouiePS` Louie, `VramFillCS` and `VramCheckCS` (in `Vram.hlsl`, `cs_5_0`) the video memory test, and `CheckPS` the test picture, whose right answer is worked out in `src/TestPicture.cs`.
+`ScenePS` is the printer, `RaccoonPS` the raccoons, `LouiePS` Louie, `PepePS`, `SoyjakPS` and `BoomerPS` (in `Cutouts.hlsl`) the Pepe, Soyjak and Boomer scenes, `VramFillCS` and `VramCheckCS` (in `Vram.hlsl`, `cs_5_0`) the video memory test, and `CheckPS` the test picture, whose right answer is worked out in `src/TestPicture.cs`.
 
 ## Credits
 Built with:

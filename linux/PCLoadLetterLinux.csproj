@@ -34,6 +34,6 @@
     <Using Include="System.Threading" />
     <Compile Include="../mac/*.cs;../mac/Compat/*.cs" Exclude="../mac/Mac.cs;../mac/Native.cs;../mac/HardwareErrors.cs;../mac/Checks.cs;../mac/Demo.cs" LinkBase="Mac" />
     <Compile Include="../src/Skins.cs;../src/Critters.cs;../src/Dobermans.cs;../src/Graph.cs;../src/AgentGlass.cs;../src/Lang.cs;../src/Heat.cs;../src/TestPicture.cs;../src/Extras.cs;../src/PowerSwing.cs;../src/VramTest.cs;../src/Cutouts.cs" LinkBase="Shared" />
-    <EmbeddedResource Include="../mac/Shaders/*.spv;../mac/Fonts/*.ttf;../src/Printer.png;../src/PrinterBlack.png;../src/PrinterNeural.png;../src/Languages.txt;../src/Dots.ttf;../src/DotsBold.ttf" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../mac/Shaders/*.spv;../mac/Fonts/*.ttf;../src/Printer.png;../src/PrinterBlack.png;../src/PrinterNeural.png;../src/Pictures/*.cut;../src/Pictures/*.png;../src/Languages.txt;../src/Dots.ttf;../src/DotsBold.ttf" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

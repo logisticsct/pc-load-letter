@@ -14,8 +14,8 @@
     <AssemblyTitle>PC Load Letter</AssemblyTitle>
     <RootNamespace>PCLoadMonitor</RootNamespace>
     <!-- Change both together, and only when the owner says so: the first is what people see, the second must be plain numbers -->
-    <InformationalVersion>1.0.4</InformationalVersion>
-    <AssemblyVersion>1.0.4.0</AssemblyVersion>
+    <InformationalVersion>1.0.5</InformationalVersion>
+    <AssemblyVersion>1.0.5.0</AssemblyVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
@@ -33,6 +33,7 @@
     <EmbeddedResource Include="ThirdParty/PawnIO_setup.exe" LogicalName="PawnIO_setup.exe" />
     <EmbeddedResource Include="Printer.ico" LogicalName="Printer.ico" />
     <EmbeddedResource Include="Printer.png;PrinterBlack.png;PrinterNeural.png" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Pictures/*" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Languages.txt" LogicalName="Languages.txt" />
     <EmbeddedResource Include="Changes.txt" LogicalName="Changes.txt" />
     <!-- The Braille and mathematics of DejaVu Sans, for Neuralese -->

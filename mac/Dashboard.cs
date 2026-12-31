@@ -329,7 +329,7 @@ public sealed class Dashboard : Control
         using (var strip = new LinearGradientBrush(new RectangleF(0, 0, w, 32), Color.FromArgb(run || bad ? 50 : 18, tone), Color.FromArgb(run || bad ? 28 : 8, tone), 90f)) g.FillRectangle(strip, 0, 0, w, 32);
         using (var edge = new Pen(Color.FromArgb(120, tone))) g.DrawLine(edge, 0, 32, w, 32);
 
-        if (Theme.Now.Hacker || Theme.Now.Raccoon || Theme.Now.Louie || Theme.Now.Neural) // keep the picture behind the toolbar from fighting with its text
+        if (Theme.Now.Hacker || Theme.Now.Raccoon || Theme.Now.Louie || Theme.Now.Neural || Theme.Now.Pepe || Theme.Now.Soyjak) // keep the picture behind the toolbar from fighting with its text
             using (var shade = new SolidBrush(Color.FromArgb(205, Theme.Page))) g.FillRectangle(shade, 0, 0, w, 80);
         string clock = DateTime.Now.ToString(Lang.Now == 0 ? "MMM d, yyyy  h:mm tt" : "yyyy-MM-dd  h:mm tt", System.Globalization.CultureInfo.InvariantCulture); // always AM or PM
         string build = "v" + Application.ProductVersion;

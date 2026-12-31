@@ -58,7 +58,7 @@ public sealed class PowerMenu : Control
         g.ScaleTransform(K, K);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        using var title = new Font("Segoe UI Semibold", 17, GraphicsUnit.Pixel);
+        using var title = new Font(Theme.Title, 17, GraphicsUnit.Pixel);
         using var small = new Font(Theme.Mono, 10, GraphicsUnit.Pixel);
         using var text = new Font(Theme.Mono, 11, GraphicsUnit.Pixel);
         using var bold = new Font(Theme.Mono, 11, FontStyle.Bold, GraphicsUnit.Pixel);

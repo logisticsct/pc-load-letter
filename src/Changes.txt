@@ -1,4 +1,8 @@
 # What the About page lists: a version on a line of its own, newest first, then its changes. Each text also has its line in Languages.txt.
+1.0.5
+New skins: Boomer, Pepe and Soyjak
+Boomer: a back yard cookout in the 3D test, and mowers driving over the cards
+
 1.0.4
 Larger text in the whole app
 

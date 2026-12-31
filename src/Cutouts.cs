@@ -7,8 +7,8 @@ namespace PCLoadMonitor;
 public static class Cutouts
 {
     /// <summary>Which picture file and shader a skin's 3D test uses, and nothing for skins that have no pictures in it.</summary>
-    public static string? FileOf(Skin s) => null; // none of these skins has any
-    public static string SceneOf(Skin s) => s.Louie ? "LouiePS" : s.Raccoon ? "RaccoonPS" : "ScenePS";
+    public static string? FileOf(Skin s) => s.Pepe ? "Pepe.cut" : s.Soyjak ? "Soyjak.cut" : s.Retro ? "Boomer.cut" : null;
+    public static string SceneOf(Skin s) => s.Pepe ? "PepePS" : s.Soyjak ? "SoyjakPS" : s.Retro ? "BoomerPS" : s.Louie ? "LouiePS" : s.Raccoon ? "RaccoonPS" : "ScenePS";
     /// <summary>Seconds for the scene. Those with pictures start over every hour, which keeps their movements exact on long runs.</summary>
     public static float Clock(Skin s, float seconds) => FileOf(s) is null ? seconds : seconds % 3600;
 
