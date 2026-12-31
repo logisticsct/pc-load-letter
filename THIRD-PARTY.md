@@ -76,3 +76,7 @@ otherwise to promote the sale, use or other dealings in this Font Software
 without prior written authorization from the Gnome Foundation or Bitstream
 Inc., respectively. For further information, contact: fonts at gnome dot
 org.
+
+## Pictures of the skins
+The files in `src/Pictures/` are not covered by the GPL license of PC Load Letter.
+Windows and the Windows logo are trademarks of Microsoft, which has no part in this app.

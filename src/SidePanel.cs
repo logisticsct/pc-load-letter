@@ -198,7 +198,7 @@ public sealed class GpuMenu : Control
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.DrawImage(Ui.Mascot, new RectangleF(150, 14, 120, 120));
-        using var title = new Font("Segoe UI Semibold", 21, GraphicsUnit.Pixel);
+        using var title = new Font(Theme.Title, 21, GraphicsUnit.Pixel);
         using var text = new Font(Theme.Mono, 13.4f, GraphicsUnit.Pixel);
         using var name = new Font(Theme.Mono, 15, FontStyle.Bold, GraphicsUnit.Pixel);
         using var ink = new SolidBrush(Theme.Ink);
@@ -206,7 +206,7 @@ public sealed class GpuMenu : Control
         using var accent = new SolidBrush(Theme.Accent);
         using var mid = new StringFormat { Alignment = StringAlignment.Center };
         Lang.Put(g, "3D GPU test", title, ink, new RectangleF(0, 142, 420, 28), mid);
-        string say = Idle ? _main.GpuChoice > 0 ? Theme.Now.Louie ? "Pick a level, then press START. Louie guards the pyramid here." : Theme.Now.Raccoon ? "Pick a level, then press START. The raccoons eat here." : "Pick a level, then press START. The printer runs here." : "The 3D test is off. Pick a level to turn it on."
+        string say = Idle ? _main.GpuChoice > 0 ? Theme.Now.Pepe ? "Pick a level, then press START. Pepe has his temple here." : Theme.Now.Soyjak ? "Pick a level, then press START. The Soyjaks run here." : Theme.Now.Retro ? "Pick a level, then press START. The boomers are grilling here." : Theme.Now.Louie ? "Pick a level, then press START. Louie guards the pyramid here." : Theme.Now.Raccoon ? "Pick a level, then press START. The raccoons eat here." : "Pick a level, then press START. The printer runs here." : "The 3D test is off. Pick a level to turn it on."
             : _main.GpuChoice > 0 ? _main.GpuStopped ? "The 3D test is not running. See the live log." : "Starting the 3D test..." : "The 3D test is off for this run.";
         Lang.Put(g, say, text, muted, new RectangleF(10, 174, 400, 40), mid);
         for (int i = 0; i < 4; i++)

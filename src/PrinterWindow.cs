@@ -148,7 +148,7 @@ public sealed class PrinterWindow : Form
             var g = e.Graphics;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             float k = DeviceDpi / 96f;
-            using var big = new Font("Segoe UI Semibold", 15f);
+            using var big = new Font(Theme.Title, 15f);
             using var small = new Font(Theme.Mono, 9.5f);
             using var ink = new SolidBrush(Theme.Ink);
             using var edge = new Pen(Theme.Accent);

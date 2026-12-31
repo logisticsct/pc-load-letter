@@ -31,7 +31,7 @@ public sealed class FansMenu : Control
         g.ScaleTransform(Width / (float)W, Width / (float)W);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        using var title = new Font("Segoe UI Semibold", 17, GraphicsUnit.Pixel);
+        using var title = new Font(Theme.Title, 17, GraphicsUnit.Pixel);
         using var small = new Font(Theme.Mono, 10, GraphicsUnit.Pixel);
         using var text = new Font(Theme.Mono, 11, GraphicsUnit.Pixel);
         using var name = new Font(Theme.Mono, 12, FontStyle.Bold, GraphicsUnit.Pixel);

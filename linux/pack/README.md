@@ -35,7 +35,7 @@ Plug a laptop into power for a long test.
 - **Drawers** on the right: Settings, Power, Fans and the 3D test. Esc closes them.
 - **SSD card**: the arrows step through every drive, with its SMART health where the drive or its enclosure gives it. Most USB enclosures do not.
 - **Refresh** looks for sensors and drives again. **Pin** keeps the window on top; it is off at first.
-- **Skins** (HP Inkjet, Graphite, Dark Mode (pure black with orange, and a black printer), Original Purple, Christmas, Billiam Mode, Raccoon, Louie Mode, Neuralese (a glowing neural network with every word in dots) and Neuralese English (the same look in English)), **Export Specs**, **Credits** and the history charts are in Settings.
+- **Skins** (HP Inkjet, Graphite, Dark Mode (pure black with orange, and a black printer), Original Purple, Christmas, Billiam Mode, Raccoon, Louie Mode, Neuralese (a glowing neural network with every word in dots), Neuralese English (the same look in English), Pepe and Soyjak), **Export Specs**, **Credits** and the history charts are in Settings.
 
 ## Moderate, High or Max?
 All three levels check every result in the same way. The difference is how hard they push the PC.

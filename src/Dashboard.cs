@@ -27,7 +27,7 @@ public static class Ui
     public static GraphicsPath Rounded(RectangleF r, float radius)
     {
         var p = new GraphicsPath();
-        float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+        float d = Theme.Now.Retro ? 0 : Math.Min(radius * 2, Math.Min(r.Width, r.Height));
         if (d <= 0) { p.AddRectangle(r); return p; }
         p.AddArc(r.X, r.Y, d, d, 180, 90);
         p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
@@ -66,10 +66,11 @@ public sealed class Dashboard : Form
     string _hover = "", _filter = "All";
     int _logBack, _workerTop; // scroll positions
     RectangleF _logArea, _workerArea, _radar, _language;
-    RectangleF[] _lanes = []; // along the top of the two lowest rows of cards, where a skin may run something
+    RectangleF[] _lanes = []; // along the top of the two lowest rows of cards, where a skin may run something; with a Ticker, that line first and then every row, from the lowest up
     float _angle;
 
-    float K => Math.Min(ClientSize.Width / (float)MinW, ClientSize.Height / (float)MinH);
+    static float Perch => Theme.Now.Ticker > 0 ? 18 : 0; // more air above the two lowest rows, for those who stand there
+    float K => Math.Min(ClientSize.Width / (float)MinW, ClientSize.Height / (MinH + Theme.Now.Ticker + 2 * Perch));
 
     public Dashboard(MainForm main)
     {
@@ -173,7 +174,13 @@ public sealed class Dashboard : Form
     /// <summary>Small text is drawn a good fifth larger than its number says.</summary>
     static float Up(float px) => px <= 12.5f ? px * 1.22f : px <= 13 ? 15 : px;
     Font Mono(float px, bool bold = false) => F(Theme.Mono, Up(px), bold || Theme.Now.Bold ? FontStyle.Bold : FontStyle.Regular);
-    Font Head(float px) => F("Segoe UI Semibold", px);
+    Font Head(float px) => Theme.Now.Font is { } own ? F(own, px, FontStyle.Bold) : F("Segoe UI Semibold", px);
+    static void Bevel(Graphics g, RectangleF r, bool sunk = false)
+    {
+        using var light = new Pen(Color.White, 2); using var dark = new Pen(Color.FromArgb(64, 64, 64), 2);
+        g.DrawLines(sunk ? dark : light, new PointF[] { new(r.X + 1, r.Bottom), new(r.X + 1, r.Y + 1), new(r.Right, r.Y + 1) });
+        g.DrawLines(sunk ? light : dark, new PointF[] { new(r.X, r.Bottom - 1), new(r.Right - 1, r.Bottom - 1), new(r.Right - 1, r.Y) });
+    }
 
     static void Say(Graphics g, string s, Font f, Color c, float x, float y, float room = 0)
     {
@@ -228,19 +235,30 @@ public sealed class Dashboard : Form
             trim(g, r);
             g.Restore(clip);
         }
-        g.DrawPath(edge, p);
+        if (Theme.Now.Retro) { g.FillRectangle(Brushes.Black, r.Right, r.Y + 2, 1.5f, r.Height); g.FillRectangle(Brushes.Black, r.X + 2, r.Bottom, r.Width - 0.5f, 1.5f); Bevel(g, r); } else g.DrawPath(edge, p);
         if (Theme.Now is { Trim: { } snow, Outside: true }) snow(g, r); // goes over the edge of the card
     }
 
     void Spaced(Graphics g, string caps, float x, float y)
     {
         caps = Lang.T(caps);
+        if (Theme.Now.Retro) { Heading(g, caps, x, y); return; }
         if (Lang.Arabic(caps)) { Say(g, caps, Mono(10.5f), Ink, x, y); return; } // its letters join
         foreach (var c in caps)
         {
             Say(g, c.ToString(), Mono(10.5f), Ink, x, y);
             x += Wide(g, c.ToString(), Mono(10.5f)) + 1.5f;
         }
+    }
+
+    /// <summary>A heading on a blue bar, as Retro has it.</summary>
+    void Heading(Graphics g, string caps, float x, float y, float room = 0)
+    {
+        var f = Mono(10, true); float w = Wide(g, caps, f) + 12;
+        if (room > 0) w = Math.Min(w, room);
+        var r = new RectangleF(x, y - 3, w, 17);
+        using (var b = new LinearGradientBrush(new RectangleF(r.X - 1, r.Y, r.Width + 2, r.Height), Color.FromArgb(0, 0, 128), Color.FromArgb(10, 95, 174), 0f)) g.FillRectangle(b, r);
+        Say(g, caps, f, Color.FromArgb(255, 255, 107), x + 6, y - 2.5f, room > 0 ? room - 8 : 0);
     }
 
     void Caption(Graphics g, RectangleF r, string caps, string title, string right = "", float room = 0)
@@ -254,11 +272,19 @@ public sealed class Dashboard : Form
 
     float _small = 11, _air = 18; // the toolbar's text and the space around it; less where a language needs longer words
 
+    static readonly Color Navy = Color.FromArgb(0, 0, 128);
     float Pill(Graphics g, float x, float y, string id, string text, bool on, Action click, bool enabled = true, Color? color = null)
     {
         var f = Mono(_small);
         var r = new RectangleF(x, y, Wide(g, text, f) + _air, 24);
         bool hot = _hover == id && enabled;
+        if (Theme.Now.Retro)
+        {
+            Fill(g, r, 0, on ? color is { } c && c != Accent ? c : Navy : hot ? Color.White : Color.FromArgb(212, 208, 200)); Bevel(g, r);
+            TextMid(g, text, f, on ? Color.White : enabled ? Accent : Faint, r);
+            if (enabled) Zone(r, id, click);
+            return r.Right + 2;
+        }
         if (on || hot) Fill(g, r, 7, on ? Theme.Track : Theme.Raised);
         TextMid(g, text, f, on ? color ?? Ink : enabled ? Muted : Faint, r);
         if (enabled) Zone(r, id, click);
@@ -303,7 +329,8 @@ public sealed class Dashboard : Form
         if (Theme.Now.Chase is { } chase)
         {
             Setup(e.Graphics);
-            for (int i = 0; i < _lanes.Length; i++) if (Scaled(_lanes[i]).IntersectsWith(e.ClipRectangle)) chase(e.Graphics, _lanes[i], i);
+            int lanes = _choosing && Theme.Now.Ticker > 0 ? 1 : _lanes.Length; // nothing drives over the open list of languages
+            for (int i = 0; i < lanes; i++) if (Scaled(_lanes[i]).IntersectsWith(e.ClipRectangle)) chase(e.Graphics, _lanes[i], i);
         }
     }
 
@@ -320,6 +347,7 @@ public sealed class Dashboard : Form
         _zones.Clear();
         g.Clear(Theme.Page);
         Theme.Now.Backdrop?.Invoke(g, w, h);
+        h -= Theme.Now.Ticker;
         if (Theme.Now.Backdrop is null) using (var line = new Pen(Color.FromArgb(9, 255, 255, 255)))
         {
             for (float x = 0; x < w; x += 24) g.DrawLine(line, x, 0, x, h);
@@ -330,8 +358,9 @@ public sealed class Dashboard : Form
 
         float full = w - Gap * 2, y1 = 80, h1 = 108, h4 = 134, chip = 170 + Foot;
         // Extra height goes half to the live log's row, half to the workers and memory
-        float y4 = h - Gap - h4, y2 = y1 + h1 + Gap, h3 = 180 + Math.Max(0, h - MinH) / 2, y3 = y4 - Gap - h3, h2 = y3 - Gap - y2;
+        float y4 = h - Gap - h4, y2 = y1 + h1 + Gap, h3 = 180 + Math.Max(0, h - MinH - 2 * Perch) / 2, y3 = y4 - Gap - Perch - h3, h2 = y3 - Gap - Perch - y2;
         _lanes = [new(0, y3 - 25, w, 26), new(0, y4 - 35, w, 36)];
+        if (Theme.Now.Ticker > 0) _lanes = [new(0, h, w, Theme.Now.Ticker), new(0, y4 - 57, w, 61), new(0, y3 - 57, w, 61), new(0, y2 - 57, w, 61), new(0, y1 - 57, w, 61)];
         Headline(g, new RectangleF(Gap, y1, full, h1));
 
         float side = 330, mid = full - side * 2 - Gap * 2;
@@ -366,7 +395,7 @@ public sealed class Dashboard : Form
         using (var strip = new LinearGradientBrush(new RectangleF(0, 0, w, 32), Color.FromArgb(run || bad ? 50 : 18, tone), Color.FromArgb(run || bad ? 28 : 8, tone), 90f)) g.FillRectangle(strip, 0, 0, w, 32);
         using (var edge = new Pen(Color.FromArgb(120, tone))) g.DrawLine(edge, 0, 32, w, 32);
 
-        if (Theme.Now.Hacker || Theme.Now.Raccoon || Theme.Now.Louie || Theme.Now.Neural) // keep the picture behind the toolbar from fighting with its text
+        if (Theme.Now.Hacker || Theme.Now.Raccoon || Theme.Now.Louie || Theme.Now.Neural || Theme.Now.Pepe || Theme.Now.Soyjak) // keep the picture behind the toolbar from fighting with its text
             using (var shade = new SolidBrush(Color.FromArgb(205, Theme.Page))) g.FillRectangle(shade, 0, 0, w, 80);
         string clock = DateTime.Now.ToString(Lang.Now == 0 ? "MMM d, yyyy  h:mm tt" : "yyyy-MM-dd  h:mm tt", System.Globalization.CultureInfo.InvariantCulture); // always AM or PM
         string build = "v" + Application.ProductVersion;
@@ -498,6 +527,18 @@ public sealed class Dashboard : Form
         (_small, _air) = (11, 18);
     }
 
+    /// <summary>START on a skin's own picture.</summary>
+    void GoFlag(Graphics g, RectangleF go, Action<Graphics, RectangleF> flag, bool can, bool run, bool over)
+    {
+        flag(g, go);
+        var box = new RectangleF(go.X + 112, go.Y + 24, go.Width - 124, go.Height - 48);
+        using (var b = new SolidBrush(!can ? Color.FromArgb(60, 59, 110) : run ? over ? Color.FromArgb(205, 0, 0) : Color.FromArgb(168, 0, 0) : over ? Color.FromArgb(0, 0, 160) : Color.FromArgb(60, 59, 110))) g.FillRectangle(b, box);
+        string word = !can ? "STOPPING" : run ? "STOP" : "START", under = !can ? "Finishing up" : run ? "End the test" : "Run the stress test";
+        var big = F(Theme.Mono, can ? 34 : 28, FontStyle.Bold | FontStyle.Italic); var up = new RectangleF(box.X, box.Y - 1, box.Width, 40);
+        TextMid(g, word, big, Color.Black, up with { X = up.X + 2, Y = up.Y + 2 }); TextMid(g, word, big, Color.FromArgb(255, 215, 0), up);
+        TextMid(g, under, Mono(11, true), Color.White, new RectangleF(box.X, box.Y + 36, box.Width, 20));
+    }
+
     void Headline(Graphics g, RectangleF r)
     {
         // Start
@@ -507,8 +548,12 @@ public sealed class Dashboard : Form
         using (var p = Ui.Rounded(go, Theme.Now.Corner))
         using (var b = new LinearGradientBrush(go, color, Shade(color, over ? 0.95f : 0.8f), 90f))
         using (var edge = new Pen(over && can ? Ink : color, 2)) { g.FillPath(b, p); g.DrawPath(edge, p); }
-        TextMid(g, !can ? "STOPPING" : run ? "STOP" : "START", Mono(38, true), can ? Theme.On(color) : Muted, new RectangleF(go.X, go.Y + 4, go.Width, 66));
-        TextMid(g, !can ? "Finishing up" : run ? "End the test and release everything" : "Run the stress test", Mono(11.5f), can ? Theme.On(color) : Muted, new RectangleF(go.X, go.Y + 66, go.Width, 24));
+        if (Theme.Now.Go is { } flag) GoFlag(g, go, flag, can, run, over);
+        else
+        {
+            TextMid(g, !can ? "STOPPING" : run ? "STOP" : "START", Mono(38, true), can ? Theme.On(color) : Muted, new RectangleF(go.X, go.Y + 4, go.Width, 66));
+            TextMid(g, !can ? "Finishing up" : run ? "End the test and release everything" : "Run the stress test", Mono(11.5f), can ? Theme.On(color) : Muted, new RectangleF(go.X, go.Y + 66, go.Width, 24));
+        }
         if (Theme.Now is { Festive: true, Trim: { } snow }) snow(g, go);
         if (can) Zone(go, "go", _main.Toggle);
 
@@ -547,7 +592,7 @@ public sealed class Dashboard : Form
         {
             float cx = c.X + i * c.Width / 3;
             if (i > 0) using (var line = new Pen(Theme.Edge)) g.DrawLine(line, cx, c.Y + 1, cx, c.Bottom - 1);
-            Say(g, cells[i].Item1, Mono(10), Ink, cx + 13, c.Y + 13, c.Width / 3 - 18);
+            if (Theme.Now.Retro) Heading(g, Lang.T(cells[i].Item1), cx + 12, c.Y + 14, c.Width / 3 - 16); else Say(g, cells[i].Item1, Mono(10), Ink, cx + 13, c.Y + 13, c.Width / 3 - 18);
             Say(g, cells[i].Item2, Mono(21, true), cells[i].Item4, cx + 13, c.Y + 34);
             Say(g, cells[i].Item3, Mono(10), Muted, cx + 13, c.Y + 78, c.Width / 3 - 18);
         }
@@ -564,7 +609,7 @@ public sealed class Dashboard : Form
         void Alarm(float ax, string caps, string value, bool on, Color tone)
         {
             Dot(g, ax + 17, d.Y + 40, 8, on ? tone : Faint);
-            Say(g, caps, Mono(10.5f), Ink, ax + 32, d.Y + 14, d.Width / 2 - 36);
+            if (Theme.Now.Retro) Heading(g, Lang.T(caps), ax + 32, d.Y + 15, d.Width / 2 - 36); else Say(g, caps, Mono(10.5f), Ink, ax + 32, d.Y + 14, d.Width / 2 - 36);
             Say(g, value, Mono(21, true), on ? tone : Ink, ax + 32, d.Y + 32);
         }
         Alarm(d.X, "ERRORS", $"{_main.Errors}", bad, Hot);
@@ -599,7 +644,7 @@ public sealed class Dashboard : Form
             var tone = w.Errors > 0 ? Hot : w.Live ? Mint : Faint;
             var b = new RectangleF(r.X + 12, top + i * step, r.Width - 30, row);
             using (var p = Ui.Rounded(b, 9))
-            using (var fill = new SolidBrush(Color.FromArgb(70, Theme.Page)))
+            using (var fill = new SolidBrush(Theme.Now.Retro ? Theme.Raised : Color.FromArgb(70, Theme.Page)))
             using (var edge = new Pen(w.Errors > 0 ? Color.FromArgb(150, Hot) : Theme.Edge, Theme.Now.Line)) { g.FillPath(fill, p); g.DrawPath(edge, p); }
             Fill(g, new RectangleF(b.X + 3, b.Y + 6, 3, row - 12), 1.5f, tone);
             Dot(g, b.X + 17, b.Y + 16.5f, 8, tone);
@@ -635,7 +680,8 @@ public sealed class Dashboard : Form
         while (size > 8 && names.Sum(n => Wide(g, n, Mono(size, true)) + 8) > box.Width - 4) size -= 0.5f;
         bool even = names.All(n => Wide(g, n, Mono(size, true)) <= each - 8);
         float spare = (box.Width - 4 - names.Sum(n => Wide(g, n, Mono(size, true)))) / names.Length;
-        Fill(g, box, 8, Theme.Raised);
+        Fill(g, box, 8, Theme.Now.Retro ? Color.White : Theme.Raised);
+        if (Theme.Now.Retro) Bevel(g, box, true); else
         using (var p = Ui.Rounded(box, 8)) using (var edge = new Pen(Theme.Edge, Theme.Now.Line)) g.DrawPath(edge, p);
         for (int i = 0; i < names.Length; i++)
         {
@@ -643,9 +689,9 @@ public sealed class Dashboard : Form
             float own = even ? each : Wide(g, names[i], Mono(size, true)) + spare;
             var cell = new RectangleF(at2, box.Y + 2, own, box.Height - 4); at2 += own;
             string id = label + names[i];
-            if (i == chosen) Fill(g, cell, 6, Theme.Track);
+            if (i == chosen) Fill(g, cell, 6, Theme.Now.Retro ? Navy : Theme.Track);
             else if (idle && _hover == id) Fill(g, cell, 6, Theme.Surface);
-            TextMid(g, names[i], Mono(size, i == chosen), i == chosen ? Accent : idle ? Muted : Faint, cell);
+            TextMid(g, names[i], Mono(size, i == chosen), i == chosen ? Theme.Now.Retro ? Color.White : Accent : idle ? Muted : Faint, cell);
             if (idle) Zone(cell, id, () => pick(n));
         }
     }
@@ -719,7 +765,7 @@ public sealed class Dashboard : Form
         using (var p = Ui.Rounded(tag, 12))
         using (var b = new SolidBrush(Color.FromArgb(follow ? 45 : 12, follow ? Mint : Muted)))
         using (var edge = new Pen(follow ? Mint : Theme.Edge)) { g.FillPath(b, p); g.DrawPath(edge, p); }
-        TextMid(g, follow ? "● Following live" : "Back to live", Mono(10.5f), follow ? Mint : Ink, tag);
+        TextMid(g, follow ? Theme.Now.Font is null ? "● Following live" : Lang.T("● Following live").Replace('●', '•') : "Back to live", Mono(10.5f), follow ? Mint : Ink, tag);
         Zone(tag, "follow", () => _logBack = 0);
 
         // The address being worked on this instant
