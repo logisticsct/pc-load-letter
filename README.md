@@ -97,6 +97,15 @@ The short version. Every button, card and setting is explained under [The dashbo
 **Louie Mode**: a Doberman pharaoh in front of the pyramids, and another one chasing a crowd of chicken drumsticks.
 ![Louie Mode skin, with the 3D test running](docs/louie.png)
 
+**Boomer**: a computer from 1998, with mowers driving over the cards and a cookout in the back yard.
+![Boomer skin, with the 3D test running](docs/boomer.png)
+
+**Pepe**: neon pyramids, and Pepe in his temple.
+![Pepe skin, with the 3D test running](docs/pepe.png)
+
+**Soyjak**: yellow rays, and Soyjaks running along the cards.
+![Soyjak skin, with the 3D test running](docs/soyjak.png)
+
 *The screenshots show the real Windows app with sample sensor readings, on a machine without a graphics card. The FPS is so low because there is no graphics card; a real one is far faster.*
 
 ## First run
